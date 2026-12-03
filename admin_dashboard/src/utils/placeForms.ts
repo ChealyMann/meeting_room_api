@@ -43,7 +43,7 @@ export function officeFormOf(office: LocationOut): OfficeForm {
 export function officeProblems(form: OfficeForm): Record<string, string> {
   const problems: Record<string, string> = {}
   nameProblems(form, problems)
-  if (!form.province) problems.province = 'Choose a province.'
+  if (!form.province) problems.province = 'Choose a province/city.'
   tooLong(form.address, 200, 'address', problems)
   tooLong(form.map_query, 500, 'map_query', problems)
   tooLong(form.description, 1000, 'description', problems)
@@ -96,7 +96,7 @@ export function buildingFormOf(building: BuildingDetail): BuildingForm {
 
 export function buildingProblems(form: BuildingForm): Record<string, string> {
   const problems: Record<string, string> = {}
-  if (form.location_id === null) problems.location_id = 'Choose an office.'
+  if (form.location_id === null) problems.location_id = 'Choose a site.'
   nameProblems(form, problems)
   tooLong(form.short_name, 20, 'short_name', problems)
   checkOrder(form.sort_order, problems)
@@ -150,7 +150,7 @@ export function floorFormOf(floor: FloorDetail): FloorForm {
 
 export function floorProblems(form: FloorForm): Record<string, string> {
   const problems: Record<string, string> = {}
-  if (form.location_id === null) problems.location_id = 'Choose an office.'
+  if (form.location_id === null) problems.location_id = 'Choose a site.'
   if (form.building_id === null) problems.building_id = 'Choose a building.'
   const label = form.floor_label.trim()
   if (!label) problems.floor_label = 'Enter the floor name.'

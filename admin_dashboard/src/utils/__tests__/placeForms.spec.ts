@@ -37,7 +37,7 @@ describe('office form', () => {
     expect(officeProblems(emptyOfficeForm())).toEqual({
       name_kh: 'Enter the Khmer name.',
       name_en: 'Enter the English name.',
-      province: 'Choose a province.',
+      province: 'Choose a province/city.',
     })
   })
 
@@ -88,7 +88,7 @@ const BUILDING = {
 describe('building form', () => {
   it('needs an office and both names', () => {
     expect(buildingProblems(emptyBuildingForm())).toEqual({
-      location_id: 'Choose an office.',
+      location_id: 'Choose a site.',
       name_kh: 'Enter the Khmer name.',
       name_en: 'Enter the English name.',
     })
@@ -143,7 +143,7 @@ const FLOOR = {
 describe('floor form', () => {
   it('needs an office, a building and a name', () => {
     expect(floorProblems(emptyFloorForm())).toEqual({
-      location_id: 'Choose an office.',
+      location_id: 'Choose a site.',
       building_id: 'Choose a building.',
       floor_label: 'Enter the floor name.',
     })

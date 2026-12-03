@@ -34,7 +34,7 @@ const emit = defineEmits<{ saved: [office: LocationOut]; close: [] }>()
 const LABELS: Record<string, string> = {
   name_kh: 'Khmer name',
   name_en: 'English name',
-  province: 'Province',
+  province: 'Province/City',
   address: 'Address',
   map_query: 'Map text',
   description: 'Description',
@@ -66,7 +66,7 @@ const provinces = ref<ProvinceRef[]>([])
 onMounted(async () => {
   provinces.value = await listProvinces(api)
 })
-// A province the list does not have shows as "Unknown province" (the picker's own words).
+// A province the list does not have shows as "Unknown province/city" (the picker's own words).
 const provinceOptions = computed(() => provinces.value.map((p) => ({ value: p.code, label: p.name_en, keywords: p.name_kh })))
 
 function close() {
@@ -140,7 +140,7 @@ async function turn(active: boolean) {
   <SidePanel
     ref="panel"
     :open="true"
-    :title="office ? office.name_kh : 'New office'"
+    :title="office ? office.name_kh : 'New site'"
     :subtitle="office?.name_en"
     :serial="serial('OF', office?.id ?? null)"
     @close="close"
@@ -168,7 +168,7 @@ async function turn(active: boolean) {
 
       <section class="group" aria-labelledby="g-where">
         <h3 id="g-where">Where</h3>
-        <BaseField id="province" label="Province" :error="errors.province">
+        <BaseField id="province" label="Province/City" :error="errors.province">
           <template #default="{ describedBy, invalid }">
             <SearchPicker
               id="province"
@@ -211,14 +211,14 @@ async function turn(active: boolean) {
         class="toggle"
         :active="office.is_active"
         :name="office.name_en"
-        kind="office"
+        kind="site"
         :count="() => countActiveRooms(api, { location_id: office!.id })"
         :turn="turn"
         :blocked="dirty ? 'Save or cancel your changes first.' : undefined"
       />
       <BaseButton variant="quiet" @click="close">Cancel</BaseButton>
       <BaseButton variant="primary" type="submit" form="office-form" :busy="saving" :disabled="!!office && !dirty">
-        {{ saving ? (office ? 'Saving' : 'Creating') : office ? 'Save changes' : 'Create office' }}
+        {{ saving ? (office ? 'Saving' : 'Creating') : office ? 'Save changes' : 'Create site' }}
       </BaseButton>
     </template>
   </SidePanel>

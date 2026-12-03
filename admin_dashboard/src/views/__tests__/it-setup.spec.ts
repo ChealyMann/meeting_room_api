@@ -456,6 +456,6 @@ describe('IT setup', () => {
     expect(panel()!.querySelector('#tabpanel-details')!.textContent).not.toMatch(/set up/i)
     expect(panel()!.textContent).not.toContain('07:30')
     const facts = [...panel()!.querySelectorAll('#tabpanel-details .details dt')].map((d) => d.textContent?.trim())
-    expect(facts).toEqual(['Room', 'Where', 'Office', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
+    expect(facts).toEqual(['Room', 'Where', 'Site', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
   })
 })

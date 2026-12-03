@@ -38,7 +38,7 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [floor: FloorDetail]; close: [] }>()
 
 const LABELS: Record<string, string> = {
-  location_id: 'Office',
+  location_id: 'Site',
   building_id: 'Building',
   floor_label: 'Floor name',
   sort_order: 'Order',
@@ -180,7 +180,7 @@ async function turn(active: boolean) {
 
       <section class="group" aria-labelledby="g-where">
         <h3 id="g-where">Where</h3>
-        <BaseField id="location_id" label="Office" :error="errors.location_id">
+        <BaseField id="location_id" label="Site" :error="errors.location_id">
           <template #default="{ describedBy, invalid }">
             <OfficePicker
               id="location_id"

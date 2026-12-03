@@ -40,7 +40,7 @@ export function departmentFormOf(department: DepartmentOut): DepartmentForm {
 /** Problems to show before sending, by field. Empty when the form can be sent. */
 export function departmentProblems(form: DepartmentForm): Record<string, string> {
   const problems: Record<string, string> = {}
-  if (form.location_id === null) problems.location_id = 'Choose an office.'
+  if (form.location_id === null) problems.location_id = 'Choose a site.'
   nameProblems(form, problems)
   checkOrder(form.sort_order, problems)
   return problems

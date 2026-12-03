@@ -122,7 +122,7 @@ function pick(p: { date: string; a: number; b: number }) {
               <div><Clock :size="14" aria-hidden="true" /><dt>Open</dt><dd><span class="num">{{ openText }}</span> every day</dd></div>
               <div><Tag :size="14" aria-hidden="true" /><dt>Room type</dt><dd>{{ room.category.name_en }}</dd></div>
               <div><Building2 :size="14" aria-hidden="true" /><dt>Building</dt><dd>{{ room.building.name_en }}</dd></div>
-              <div><MapPin :size="14" aria-hidden="true" /><dt>Office</dt><dd>{{ room.location.name_en }}</dd></div>
+              <div><MapPin :size="14" aria-hidden="true" /><dt>Site</dt><dd>{{ room.location.name_en }}</dd></div>
               <div v-if="room.owner"><User :size="14" aria-hidden="true" /><dt>Owner</dt><dd>{{ room.owner.name_en }}</dd></div>
             </dl>
           </section>

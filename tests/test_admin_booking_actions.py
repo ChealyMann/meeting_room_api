@@ -145,7 +145,7 @@ def test_active_protocol_blocks_the_admin(
         response = post(client, auth_headers(admin), b, action)
         assert error(response) == (403, "FORBIDDEN")
         assert response.json()["error"]["message"] == (
-            "This office has an active Protocol. Ask them to decide."
+            "This site has an active Protocol. Ask them to decide."
         )
 
 

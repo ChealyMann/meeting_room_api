@@ -377,14 +377,14 @@ describe('BookingPanel Admin actions', () => {
 
   it('shows a 403 on approve and reloads the actions', async () => {
     actions = { cancel: true, approve: true, reject: true, stage: 'PROTOCOL' }
-    actionAnswer = () => json({ error: { code: 'FORBIDDEN', message: 'This office has an active Protocol. Ask them to decide.', fields: {} } }, 403)
+    actionAnswer = () => json({ error: { code: 'FORBIDDEN', message: 'This site has an active Protocol. Ask them to decide.', fields: {} } }, 403)
     await mountAt('/bookings?id=12')
 
     await click(panelButton('Approve'))
     expect(step()?.textContent).toContain('You act for Protocol')
     await click(step()!.querySelector<HTMLElement>('button.confirm')!)
 
-    expect(step()?.textContent).toContain('This office has an active Protocol. Ask them to decide.')
+    expect(step()?.textContent).toContain('This site has an active Protocol. Ask them to decide.')
     expect(calls.filter((c) => c.endsWith('/actions'))).toHaveLength(2)
   })
 

@@ -60,7 +60,7 @@ const officeOn = (id: number) => props.office === id && props.building === 'all'
   <div class="pl">
     <label v-if="searchable" class="pl-search">
       <Search :size="16" aria-hidden="true" />
-      <input v-model="query" type="search" placeholder="Search an office or building" aria-label="Search an office or building" />
+      <input v-model="query" type="search" placeholder="Search a site or building" aria-label="Search a site or building" />
     </label>
     <div class="pl-list">
       <button
@@ -71,7 +71,7 @@ const officeOn = (id: number) => props.office === id && props.building === 'all'
         :class="{ on: office === 'all' && building === 'all' }"
         @click="emit('pick', 'all', 'all')"
       >
-        <span class="t"><b>All offices</b></span>
+        <span class="t"><b>All sites</b></span>
         <Check v-if="office === 'all' && building === 'all'" :size="16" class="ck" aria-hidden="true" />
       </button>
       <template v-for="x in found" :key="x.office.id">
@@ -100,7 +100,7 @@ const officeOn = (id: number) => props.office === id && props.building === 'all'
           </button>
         </div>
       </template>
-      <p v-if="nothing" class="pl-none">No office or building matches "{{ query.trim() }}"</p>
+      <p v-if="nothing" class="pl-none">No site or building matches "{{ query.trim() }}"</p>
     </div>
   </div>
 </template>

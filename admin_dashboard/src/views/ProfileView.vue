@@ -82,7 +82,7 @@ const namedRows = computed(() => {
     { label: 'Position', name: user.position },
     { label: 'Division', name: user.division },
     { label: 'Department', name: user.department },
-    { label: 'Province', name: user.province },
+    { label: 'Province/City', name: user.province },
     { label: 'Roles', name: roles },
   ]
 })

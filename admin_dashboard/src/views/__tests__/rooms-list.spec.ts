@@ -181,7 +181,7 @@ describe('RoomsView list', () => {
     const { wrapper } = await mountAt('/?location_id=999')
 
     expect(roomCalls[roomCalls.length - 1]).toContain('location_id=999')
-    expect(wrapper.get('button#filter-office').text()).toBe('Unknown office')
+    expect(wrapper.get('button#filter-office').text()).toBe('Unknown site')
   })
 
   it('filters by room type, owner, bookable and private with the pickers', async () => {

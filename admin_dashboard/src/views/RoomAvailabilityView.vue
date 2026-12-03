@@ -354,7 +354,7 @@ async function decide() {
         </div>
       </div>
       <TableSkeleton v-else-if="loading && rooms === null" :columns="SKELETON_COLUMNS" />
-      <EmptyState v-else-if="rooms && !myRooms.length" title="No rooms to show." text="Rooms of your province show here." />
+      <EmptyState v-else-if="rooms && !myRooms.length" title="No rooms to show." text="Rooms of your province/city show here." />
       <EmptyState v-else-if="rooms && !rows.length" title="No room matches these filters." text="Try another search or building.">
         <BaseButton @click="clearFilters">Clear filters</BaseButton>
       </EmptyState>

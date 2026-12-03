@@ -82,7 +82,7 @@ const invited = computed(() => {
           <dd>{{ room.floor.floor_label }} <span class="sub">{{ room.building.name_en }}</span></dd>
         </div>
         <div>
-          <dt>Office</dt>
+          <dt>Site</dt>
           <dd>
             {{ room.location.name_en }}, {{ room.province.name_en }}
             <span v-if="mapUrl" class="sub">

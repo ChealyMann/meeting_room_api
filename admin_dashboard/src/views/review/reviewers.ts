@@ -64,7 +64,7 @@ export const REVIEWERS: Record<ReviewerKey, Reviewer> = {
     key: 'protocol',
     waitingStatus: 'PENDING_PROTOCOL',
     waitingLabel: 'Waiting for Protocol',
-    emptyText: 'New bookings in your province show here.',
+    emptyText: 'New bookings in your province/city show here.',
     team: true,
     list: (f) => listProtocolBookingPage(api, f),
     approve: (id, body) => protocolApprove(api, id, body),

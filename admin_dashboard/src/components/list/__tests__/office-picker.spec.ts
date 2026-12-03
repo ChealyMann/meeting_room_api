@@ -37,15 +37,15 @@ async function open(wrapper: ReturnType<typeof mountPicker>) {
 }
 
 describe('OfficePicker', () => {
-  it('shows "All offices" and lists main offices first, then the branches, without the ones that are off', async () => {
+  it('shows "All sites" and lists main offices first, then the branches, without the ones that are off', async () => {
     const wrapper = mountPicker()
-    expect(trigger(wrapper).text()).toBe('All offices')
+    expect(trigger(wrapper).text()).toBe('All sites')
 
     await open(wrapper)
 
     expect(trigger(wrapper).attributes('aria-expanded')).toBe('true')
     expect(document.activeElement?.getAttribute('role')).toBe('combobox')
-    expect(options(wrapper)).toEqual(['All offices', 'Head Office', 'Battambang Branch', 'Siem Reap Branch'])
+    expect(options(wrapper)).toEqual(['All sites', 'Head Office', 'Battambang Branch', 'Siem Reap Branch'])
     expect(wrapper.find('[role="separator"]').exists()).toBe(true)
   })
 
@@ -61,7 +61,7 @@ describe('OfficePicker', () => {
     expect(options(wrapper)).toEqual(['Head Office'])
 
     await wrapper.get('[role="combobox"]').setValue('zzz')
-    expect(wrapper.text()).toContain('No office matches “zzz”.')
+    expect(wrapper.text()).toContain('No site matches “zzz”.')
   })
 
   it('chooses with a click, closes and gives focus back to the button', async () => {
@@ -116,7 +116,7 @@ describe('OfficePicker', () => {
   it('clears the chosen office with ×', async () => {
     const wrapper = mountPicker(5)
 
-    await wrapper.get('button[aria-label="Show all offices"]').trigger('click')
+    await wrapper.get('button[aria-label="Show all sites"]').trigger('click')
 
     expect(wrapper.emitted('update:modelValue')).toEqual([[null]])
   })
@@ -129,6 +129,6 @@ describe('OfficePicker', () => {
     off.unmount()
 
     const gone = mountPicker(99)
-    expect(trigger(gone).text()).toBe('Unknown office')
+    expect(trigger(gone).text()).toBe('Unknown site')
   })
 })

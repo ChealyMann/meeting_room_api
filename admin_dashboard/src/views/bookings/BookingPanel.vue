@@ -46,7 +46,7 @@ const INFO_LABELS: Array<[string, string]> = [
   ['position', 'Position'],
   ['division', 'Division'],
   ['department', 'Department'],
-  ['office', 'Office'],
+  ['office', 'Site'],
   ['email', 'Email'],
   ['phone', 'Phone'],
 ]

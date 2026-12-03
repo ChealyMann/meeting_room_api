@@ -120,7 +120,7 @@ const SKELETON_COLUMNS = ['72px', '1.6fr', '1.2fr', '64px', '96px', '32px']
             <tr>
               <th class="col-serial" scope="col">Serial</th>
               <th scope="col">Building</th>
-              <th scope="col">Office</th>
+              <th scope="col">Site</th>
               <th class="num col-order" scope="col">Order</th>
               <th scope="col">State</th>
               <th scope="col"><span class="sr-only">Actions</span></th>

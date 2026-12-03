@@ -224,7 +224,7 @@ test('a record slides in as smoothly as a new one: no form built while it moves'
 
   // The form is built (lots of script) before the slide starts, never while the panel moves.
   // Frame length alone is not checked: under the 6x slow-down the browser itself sometimes
-  // pauses for 50ms+ (no script in it), on a "New office" panel just as much.
+  // pauses for 50ms+ (no script in it), on a "New site" panel just as much.
   const before = longFrames.filter((f) => f.end <= slideStart)
   const during = longFrames.filter((f) => f.end > slideStart && f.start < slideEnd)
   expect(Math.max(0, ...before.map((f) => f.scriptMs))).toBeGreaterThan(50)

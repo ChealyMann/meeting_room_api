@@ -171,8 +171,8 @@ describe('DecidedList', () => {
   })
 
   it.each([
-    ['APPROVED', 'No approved bookings yet', 'Bookings approved in your province show here.'],
-    ['REJECTED', 'No rejected bookings', 'Bookings rejected in your province show here.'],
+    ['APPROVED', 'No approved bookings yet', 'Bookings approved in your province/city show here.'],
+    ['REJECTED', 'No rejected bookings', 'Bookings rejected in your province/city show here.'],
   ] as const)('says when there is nothing on %s', async (decision, title, text) => {
     answer = { items: [], total: 0 }
     const { wrapper } = await mountList(decision)

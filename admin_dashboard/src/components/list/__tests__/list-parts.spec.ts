@@ -98,17 +98,17 @@ describe('EmptyState and TableSkeleton', () => {
   /** An empty state on the page whose route is `name`. */
   const onPage = (name: string, props: Record<string, unknown> = {}) =>
     mount(EmptyState, {
-      props: { title: 'No offices yet', text: 'Add the first office.', ...props },
-      slots: { default: '<button>New office</button>' },
+      props: { title: 'No sites yet', text: 'Add the first site.', ...props },
+      slots: { default: '<button>New site</button>' },
       global: { provide: { [routeLocationKey as symbol]: { name } } },
     })
 
   it("shows the page's own icon in a hidden seal, the heading, the text and the actions", () => {
     const wrapper = onPage('offices')
 
-    expect(wrapper.text()).toContain('No offices yet')
-    expect(wrapper.text()).toContain('Add the first office.')
-    expect(wrapper.find('button').text()).toBe('New office')
+    expect(wrapper.text()).toContain('No sites yet')
+    expect(wrapper.text()).toContain('Add the first site.')
+    expect(wrapper.find('button').text()).toBe('New site')
     expect(wrapper.get('.seal').attributes('aria-hidden')).toBe('true')
     expect(wrapper.findComponent(Landmark).exists()).toBe(true)
     expect(wrapper.find('svg.watermark').exists()).toBe(false)

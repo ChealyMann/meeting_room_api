@@ -32,7 +32,7 @@ def list_floors(
 @router.get(
     "/{floor_id}",
     response_model=FloorDetail,
-    summary="See one floor, with its building, office and province",
+    summary="See one floor, with its building, site and province/city",
 )
 def get_floor(floor_id: IdPath, current: AnyUser, session: DbSession) -> FloorDetail:
     return FloorDetail.from_model(floor_service.get_floor(session, floor_id))

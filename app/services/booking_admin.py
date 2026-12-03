@@ -14,7 +14,7 @@ from app.services.booking import ENDED_MESSAGE
 from app.services.booking_scheduling import active_protocol_count
 from app.services.records import not_found
 
-COVERED_MESSAGE = "This office has an active Protocol. Ask them to decide."
+COVERED_MESSAGE = "This site has an active Protocol. Ask them to decide."
 ADMIN_REJECT_REASON = "Rejected by the Admin."
 
 

@@ -23,7 +23,7 @@ def _page(result: dict) -> Page[LocationOut]:
     return Page[LocationOut](**{**result, "items": items})
 
 
-@router.get("", response_model=Page[LocationOut], summary="List offices")
+@router.get("", response_model=Page[LocationOut], summary="List sites")
 def list_locations(
     current: AnyUser,
     session: DbSession,
@@ -40,12 +40,12 @@ def list_locations(
     return _page(result)
 
 
-@router.get("/{location_id}", response_model=LocationOut, summary="See one office")
+@router.get("/{location_id}", response_model=LocationOut, summary="See one site")
 def get_location(location_id: IdPath, current: AnyUser, session: DbSession) -> LocationOut:
     return LocationOut.from_model(location_service.get_location(session, location_id))
 
 
-@router.post("", response_model=LocationOut, status_code=201, summary="Create an office")
+@router.post("", response_model=LocationOut, status_code=201, summary="Create a site")
 def create_location(body: LocationCreate, current: AdminUser, session: DbSession) -> LocationOut:
     location = location_service.create_location(session, body.model_dump())
     return LocationOut.from_model(location)
@@ -54,7 +54,7 @@ def create_location(body: LocationCreate, current: AdminUser, session: DbSession
 @router.patch(
     "/{location_id}",
     response_model=LocationOut,
-    summary="Change an office, or turn it off or on",
+    summary="Change a site, or turn it off or on",
 )
 def update_location(
     location_id: IdPath, body: LocationUpdate, current: AdminUser, session: DbSession

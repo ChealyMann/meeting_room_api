@@ -26,11 +26,11 @@ test('add an office, a building and a floor, then make the office inactive and a
 
   await openGroup(page, 'Places')
   await page.getByRole('link', { name: 'Offices' }).click()
-  await page.getByRole('button', { name: 'New office' }).first().click()
+  await page.getByRole('button', { name: 'New site' }).first().click()
   await panel.locator('#name_kh').fill(`ការិយាល័យ ${stamp}`)
   await panel.locator('#name_en').fill(office)
   await pick(page, 'province', { first: true })
-  await panel.getByRole('button', { name: 'Create office' }).click()
+  await panel.getByRole('button', { name: 'Create site' }).click()
   await expect(page.getByRole('status')).toContainText(`${office} saved`)
   await page.getByPlaceholder('Search name or address').fill(office)
   await expect(page.locator('tbody tr')).toHaveCount(1)

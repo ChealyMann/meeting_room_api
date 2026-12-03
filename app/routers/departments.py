@@ -44,7 +44,7 @@ def create_department(
 @router.patch(
     "/{department_id}",
     response_model=DepartmentOut,
-    summary="Change a department, move it to another office, or turn it off or on",
+    summary="Change a department, move it to another site, or turn it off or on",
 )
 def update_department(
     department_id: IdPath, body: DepartmentUpdate, current: AdminUser, session: DbSession

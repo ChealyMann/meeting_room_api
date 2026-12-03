@@ -77,14 +77,14 @@ def test_create_defaults(client, as_admin, office):
 def test_create_under_unknown_location(client, as_admin, office):
     response = client.post(URL, json=new(office, location_id=999_999), headers=as_admin)
     assert _error(response) == (422, "VALIDATION_ERROR")
-    assert _fields(response) == {"location_id": "Office not found."}
+    assert _fields(response) == {"location_id": "Site not found."}
 
 
 def test_create_under_inactive_location(client, as_admin, make_location):
     office = make_location(is_active=False)
     response = client.post(URL, json=new(office), headers=as_admin)
     assert _error(response) == (409, "INACTIVE_REFERENCE")
-    assert _fields(response) == {"location_id": "This office is inactive."}
+    assert _fields(response) == {"location_id": "This site is inactive."}
 
 
 @pytest.mark.parametrize("name", ["Building C", "building c"])
@@ -275,7 +275,7 @@ def test_move_to_inactive_location(client, as_admin, building, make_location):
 def test_move_to_unknown_location(client, as_admin, building):
     response = patch(client, as_admin, building, {"location_id": 999_999})
     assert _error(response) == (422, "VALIDATION_ERROR")
-    assert _fields(response) == {"location_id": "Office not found."}
+    assert _fields(response) == {"location_id": "Site not found."}
 
 
 def test_move_into_a_name_clash(client, as_admin, building, make_location, make_building):
@@ -315,7 +315,7 @@ def test_reactivate_under_inactive_location(client, as_admin, building, office, 
     db_session.flush()
     response = patch(client, as_admin, building, {"is_active": True})
     assert _error(response) == (409, "INACTIVE_REFERENCE")
-    assert _fields(response) == {"is_active": "The office is inactive."}
+    assert _fields(response) == {"is_active": "The site is inactive."}
 
 
 def test_reactivate_while_moving_to_active_location(

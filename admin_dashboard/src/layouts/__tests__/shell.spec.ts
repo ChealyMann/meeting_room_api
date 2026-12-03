@@ -25,7 +25,7 @@ function makeRouter() {
           { path: 'bookings', name: 'bookings', component: Page, meta: { title: 'Bookings' } },
           { path: 'food-list', name: 'food-list', component: Page, meta: { title: 'Food list' } },
           { path: 'room-availability', name: 'room-availability', component: Page, meta: { title: 'Room availability' } },
-          { path: 'offices', name: 'offices', component: Page, meta: { title: 'Offices' } },
+          { path: 'offices', name: 'offices', component: Page, meta: { title: 'Sites' } },
           { path: 'buildings', name: 'buildings', component: Page, meta: { title: 'Buildings' } },
           { path: 'floors', name: 'floors', component: Page, meta: { title: 'Floors' } },
           { path: 'room-types', name: 'room-types', component: Page, meta: { title: 'Room types' } },
@@ -77,11 +77,11 @@ describe('AppShell', () => {
     expect(rooms.text()).toContain('Rooms')
   })
 
-  it('links Offices and marks it on its page', async () => {
+  it('links Sites and marks it on its page', async () => {
     const { wrapper } = await mountShell('/offices')
 
     const current = wrapper.get('a[aria-current="page"]')
-    expect(current.text()).toContain('Offices')
+    expect(current.text()).toContain('Sites')
     expect(current.attributes('href')).toBe('/offices')
   })
 
@@ -139,7 +139,7 @@ describe('AppShell sidebar groups', () => {
 
     expect(fold(wrapper, 'Places').attributes('aria-expanded')).toBe('true')
     expect(fold(wrapper, 'Catalog').attributes('aria-expanded')).toBe('false')
-    expect(linkLabels(wrapper)).toContain('Offices')
+    expect(linkLabels(wrapper)).toContain('Sites')
     expect(linkLabels(wrapper)).not.toContain('Room types')
     expect(fold(wrapper, 'Catalog').text()).toContain('5')
   })

@@ -11,7 +11,7 @@ router = APIRouter(prefix="/provinces", tags=["Location"])
 @router.get(
     "",
     response_model=ItemList[ProvinceRef],
-    summary="List the 25 provinces (fixed list, not paged)",
+    summary="List the 25 provinces and cities (fixed list, not paged)",
 )
 def list_provinces(current: AnyUser) -> ItemList[ProvinceRef]:
     items = [ProvinceRef.model_validate(province._asdict()) for province in PROVINCES]
