@@ -72,11 +72,12 @@ def assign_staff(
 def mark_ready(
     ticket_id: IdPath,
     body: ReadyBody,
-    current: ITLeadUser,
+    current: ITUser,
     session: DbSession,
     settings: AppSettings,
 ) -> ITTicketItem:
-    """T11. IT Lead only. `version` is the booking's. Needs at least one active assigned IT
-    Staff (409 INVALID_TRANSITION). The booking becomes CONFIRMED with a door pass."""
+    """T11. An IT Staff assigned to the setup, or the IT Lead as a backup (owner, 3 Dec 2026);
+    other IT Staff get 404. `version` is the booking's. Needs at least one active assigned IT Staff
+    (409 INVALID_TRANSITION). Marks the setup only; `ready_by` names who pressed it."""
     ticket = it_ticket.mark_ready(session, current, ticket_id, body.version)
     return it_ticket.build_ticket_items([ticket], settings)[0]

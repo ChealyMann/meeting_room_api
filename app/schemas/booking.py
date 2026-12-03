@@ -211,6 +211,8 @@ class ITOut(ResponseModel):
     forwarded_at: UtcDateTime | None
     assigned_at: UtcDateTime | None
     ready_at: UtcDateTime | None
+    # Who pressed Ready: an assigned IT Staff, or the IT Lead as a backup (owner, 3 Dec 2026).
+    ready_by: PersonRef | None
 
 
 class ReviewOut(ResponseModel):

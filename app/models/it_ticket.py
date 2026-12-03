@@ -27,6 +27,11 @@ class ITTicket(IdMixin, TimestampMixin, Base):
     forwarded_at: Mapped[datetime | None] = mapped_column(DateTime)
     assigned_at: Mapped[datetime | None] = mapped_column(DateTime)
     ready_at: Mapped[datetime | None] = mapped_column(DateTime)
+    # Who pressed Ready: an assigned IT Staff, or the IT Lead as a backup (owner, 3 Dec 2026).
+    ready_by: Mapped[int | None] = mapped_column(
+        UnsignedInt, ForeignKey("users.id", ondelete="RESTRICT", onupdate="RESTRICT"), index=True
+    )
 
     booking: Mapped["Booking"] = relationship(back_populates="it_ticket")
     staff: Mapped[list["User"]] = relationship(secondary=it_ticket_staff, order_by="User.name_en")
+    ready_user: Mapped["User | None"] = relationship(foreign_keys=[ready_by])
