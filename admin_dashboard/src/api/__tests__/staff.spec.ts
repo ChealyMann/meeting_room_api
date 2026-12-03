@@ -43,11 +43,11 @@ describe('Staff API', () => {
   it('lists active food packages and IT services in one page of 100', async () => {
     const m = answer({ ...PAGE, items: [{ id: 1 }] })
     const items = await listActiveServices(client(m), 'catering')
-    expect(urlOf(m)).toBe(`${BASE}/api/v1/catering-packages?page=1&size=100`)
+    expect(urlOf(m)).toBe(`${BASE}/api/v1/catering-packages?is_active=true&page=1&size=100`)
     expect(items).toEqual([{ id: 1 }])
     const n = answer(PAGE)
     await listActiveServices(client(n), 'it')
-    expect(urlOf(n)).toBe(`${BASE}/api/v1/it-services?page=1&size=100`)
+    expect(urlOf(n)).toBe(`${BASE}/api/v1/it-services?is_active=true&page=1&size=100`)
   })
 
   it('lists holidays between two days, asking each year once', async () => {

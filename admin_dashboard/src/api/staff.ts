@@ -62,9 +62,11 @@ export function getDaySchedule(client: ApiClient, day: string, roomIds?: number[
   return client.request<ItemList<RoomDaySchedule>>('GET', '/api/v1/room-schedule' + toQuery({ date: day, room_ids: roomIds }))
 }
 
-/** Active food packages or IT services; one page of 100 holds them all. */
+/** Active food packages or IT services; one page of 100 holds them all. Ask for active ones:
+ * the API sends turned-off ones too when the person is also an Admin. */
 export async function listActiveServices(client: ApiClient, kind: ServiceKind): Promise<ServiceOut[]> {
-  const page = await client.request<Page<ServiceOut>>('GET', SERVICE_PATHS[kind] + toQuery({ page: 1, size: 100 }))
+  const query = toQuery({ is_active: true, page: 1, size: 100 })
+  const page = await client.request<Page<ServiceOut>>('GET', SERVICE_PATHS[kind] + query)
   return page.items
 }
 

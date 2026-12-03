@@ -111,17 +111,38 @@ async function loadWeek() {
   busy.value = schedule.items
   holidays.value = offDays
 }
+/**
+ * Food and IT lists. They are not needed for step 1: a list that fails keeps what it had (empty
+ * at first), and the booking goes on. A picked item that an Admin turned off meanwhile is taken
+ * off the booking with a toast, so Send does not fail on it at the end.
+ */
+async function loadServices() {
+  const [f, i] = await Promise.all([
+    listActiveServices(api, 'catering').catch(() => null),
+    listActiveServices(api, 'it').catch(() => null),
+  ])
+  const gone = [...dropTurnedOff('foods', foods.value, f), ...dropTurnedOff('its', its.value, i)]
+  if (f) foods.value = f
+  if (i) its.value = i
+  if (gone.length === 1) toast.show(`${gone[0]} is no longer offered and was taken off your booking.`)
+  else if (gone.length) toast.show(`${joinNames(gone)} are no longer offered and were taken off your booking.`)
+  if (gone.length && draft.step === 4) void runCheck() // "After you send" may change (no IT, no IT setup)
+}
+/** Takes picks missing from `fresh` off the draft; returns their names. Nothing when `fresh` failed. */
+function dropTurnedOff(list: 'foods' | 'its', old: ServiceOut[], fresh: ServiceOut[] | null): string[] {
+  if (!fresh) return []
+  const gone = draft[list].filter((id) => !fresh.some((s) => s.id === id))
+  if (!gone.length) return []
+  draft[list] = draft[list].filter((id) => !gone.includes(id))
+  return gone.map((id) => old.find((s) => s.id === id)?.name ?? 'An item')
+}
+const joinNames = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]!)
+
 onMounted(async () => {
   try {
     room.value = await getRoom(api, roomId)
     await loadWeek()
-    // Food and IT lists are not needed for step 1: a failure leaves them empty, the booking goes on.
-    const [f, i] = await Promise.all([
-      listActiveServices(api, 'catering').catch(() => []),
-      listActiveServices(api, 'it').catch(() => []),
-    ])
-    foods.value = f
-    its.value = i
+    await loadServices()
   } catch {
     failed.value = true
   }
@@ -130,8 +151,9 @@ watch(
   () => days.value.join(),
   () => loadWeek().catch(() => (failed.value = true)),
 )
-// Quiet refresh: a time someone else just booked turns busy here with no click.
-useLiveRefresh(() => (room.value ? loadWeek() : undefined))
+// Quiet refresh: a time someone else just booked turns busy here, and food or IT an Admin turned
+// off or on leaves or joins the lists, with no click.
+useLiveRefresh(() => (room.value ? Promise.all([loadWeek(), loadServices()]) : undefined))
 
 function add(s: PickedSession) {
   addSession(s)
@@ -186,19 +208,21 @@ const problemStep = computed(() => {
   const fields = Object.keys(check.value?.problem?.fields ?? {})
   return fields.map(stepOfField).find((n) => n !== null) ?? null
 })
+async function runCheck() {
+  check.value = null
+  checking.value = true
+  try {
+    check.value = await checkBooking(api, toCheckBody())
+  } catch (error) {
+    message.value = error instanceof ApiError ? error.message : 'The booking could not be checked.'
+  } finally {
+    checking.value = false
+  }
+}
 watch(
   () => draft.step,
-  async (step) => {
-    if (step !== 4) return
-    check.value = null
-    checking.value = true
-    try {
-      check.value = await checkBooking(api, toCheckBody())
-    } catch (error) {
-      message.value = error instanceof ApiError ? error.message : 'The booking could not be checked.'
-    } finally {
-      checking.value = false
-    }
+  (step) => {
+    if (step === 4) void runCheck()
   },
 )
 const PATH: Record<BookingStep, string> = {
