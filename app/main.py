@@ -33,6 +33,7 @@ from app.routers import (
     owner_bookings,
     positions,
     protocol_bookings,
+    protocol_messages,
     provinces,
     public_holidays,
     roles,
@@ -111,6 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(it_tickets.router)
     api.include_router(it_staff.router)
     api.include_router(protocol_bookings.router)
+    api.include_router(protocol_messages.router)
     api.include_router(owner_bookings.router)
     api.include_router(catering_orders.router)
     api.include_router(public_holidays.router)

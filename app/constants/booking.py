@@ -42,6 +42,13 @@ class ReviewDecision(StrEnum):
     NOT_REQUIRED = "NOT_REQUIRED"
 
 
+class ReviewMessageKind(StrEnum):
+    """What a Protocol's saved message is for: an approve note or a reject reason."""
+
+    APPROVE = "APPROVE"
+    REJECT = "REJECT"
+
+
 class RejectedBy(StrEnum):
     PROTOCOL = "PROTOCOL"
     OWNER = "OWNER"

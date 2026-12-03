@@ -23,6 +23,7 @@ from app.models.it_ticket_staff import it_ticket_staff
 from app.models.location import Location
 from app.models.position import Position
 from app.models.public_holiday import PublicHoliday
+from app.models.review_message import ReviewMessage
 from app.models.role import Role
 from app.models.room import Room
 from app.models.room_equipment import room_equipment
@@ -54,6 +55,7 @@ __all__ = [
     "Location",
     "Position",
     "PublicHoliday",
+    "ReviewMessage",
     "Role",
     "Room",
     "RoomPhoto",
