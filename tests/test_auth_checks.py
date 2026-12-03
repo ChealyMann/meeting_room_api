@@ -187,9 +187,9 @@ def test_role_changes_apply_on_next_request(routes, client, make_user, auth_head
 
 
 def test_role_codes_in_seed_order(routes, client, make_user, auth_headers):
-    user = make_user(roles=["IT_STAFF", "STAFF", "ADMIN", "PITIKA"])
+    user = make_user(roles=["IT_STAFF", "STAFF", "ADMIN", "PROTOCOL"])
     response = client.get("/t/any", headers=auth_headers(user))
-    assert response.json()["roles"] == ["ADMIN", "STAFF", "PITIKA", "IT_STAFF"]
+    assert response.json()["roles"] == ["ADMIN", "STAFF", "PROTOCOL", "IT_STAFF"]
 
 
 def test_require_roles_rejects_unknown_codes():

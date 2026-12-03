@@ -15,13 +15,13 @@ export interface SessionState {
 export type NavResult = true | { name: string; query?: Record<string, string> }
 
 /** The roles that may use the dashboard. The others (Staff, …) see "No access". */
-export const DASHBOARD_ROLES = ['ADMIN', 'PITIKA', 'ROOM_OWNER', 'IT_LEAD', 'IT_STAFF']
+export const DASHBOARD_ROLES = ['ADMIN', 'PROTOCOL', 'ROOM_OWNER', 'IT_LEAD', 'IT_STAFF']
 
-/** Where a user lands: Rooms for an Admin, To review for a Pitika, the owner To review for a
+/** Where a user lands: Rooms for an Admin, To review for a Protocol, the owner To review for a
  *  Room owner, else No access. */
 export function homeFor(roles: string[]): string {
   if (roles.includes('ADMIN')) return 'home'
-  if (roles.includes('PITIKA')) return 'review'
+  if (roles.includes('PROTOCOL')) return 'review'
   if (roles.includes('ROOM_OWNER')) return 'owner-review'
   if (roles.includes('IT_LEAD')) return 'it-setup'
   if (roles.includes('IT_STAFF')) return 'my-tasks'
@@ -42,7 +42,7 @@ export function resolveNavigation(to: Nav, s: SessionState): NavResult {
     return to.name === 'no-access' ? true : { name: 'no-access' }
   }
   if (to.name === 'sign-in' || to.name === 'no-access') return { name: home }
-  // A page for other roles (an Admin list for a Pitika, the Pitika queue for an Admin).
+  // A page for other roles (an Admin list for a Protocol, the Protocol queue for an Admin).
   if (to.meta.roles && !to.meta.roles.some((role) => s.roles.includes(role))) return { name: home }
   return true
 }

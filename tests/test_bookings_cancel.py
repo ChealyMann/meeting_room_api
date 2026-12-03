@@ -36,7 +36,7 @@ def blocking_flags(db_session, booking_id) -> list[bool]:
 
 
 def test_cancel_pending(client, frozen, db_session, make_booking, room, booker, auth_headers):
-    booking = make_booking(room, booker, status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(room, booker, status=BookingStatus.PENDING_PROTOCOL)
     response = cancel(client, auth_headers(booker), booking, reason="Plans changed")
     assert response.status_code == 200
     data = response.json()
@@ -116,14 +116,14 @@ def test_stale_version(client, frozen, make_booking, room, booker, auth_headers)
 
 
 def test_others_cannot_cancel(
-    client, frozen, make_booking, make_user, make_pitika, make_bookable_room, booker, auth_headers
+    client, frozen, make_booking, make_user, make_protocol, make_bookable_room, booker, auth_headers
 ):
-    pitika = make_pitika()
+    protocol = make_protocol()
     owner = make_user(roles=["ROOM_OWNER"])
     private = make_bookable_room(private=True, owner=owner)
     booking = make_booking(private, booker, status=BookingStatus.PENDING_OWNER)
     admin = make_user(roles=["ADMIN"])
-    for user in (pitika, owner, admin):
+    for user in (protocol, owner, admin):
         response = cancel(client, auth_headers(user), booking)
         assert error(response) == (403, "FORBIDDEN")
         message = response.json()["error"]["message"]
@@ -150,8 +150,8 @@ def test_cancel_reason_rules(client, frozen, make_booking, room, booker, auth_he
     assert response.json()["cancel_reason"] is None
 
 
-def test_cancelled_time_free_again(client, frozen, make_pitika, room, booker, auth_headers):
-    make_pitika()
+def test_cancelled_time_free_again(client, frozen, make_protocol, room, booker, auth_headers):
+    make_protocol()
     headers = auth_headers(booker)
     first = book(client, headers, room.id).json()
     assert book(client, headers, room.id).status_code == 409

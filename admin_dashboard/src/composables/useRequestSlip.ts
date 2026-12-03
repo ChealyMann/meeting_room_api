@@ -1,5 +1,5 @@
 // The request slip (ប័ណ្ណស្នើ) of a confirmed booking, as a Word file. Only a CONFIRMED booking
-// has one (a completed meeting is still CONFIRMED); the booker, the Admin and the Pitika of the
+// has one (a completed meeting is still CONFIRMED); the booker, the Admin and the Protocol of the
 // room's province may download it.
 import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
 

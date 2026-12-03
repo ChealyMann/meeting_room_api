@@ -768,7 +768,7 @@ def _booking(session, make_user, make_room, **values) -> Booking:
         "meeting_type": "INTERNAL",
         "attendees": 5,
         "route": "R1",
-        "status": "PENDING_PITIKA",
+        "status": "PENDING_PROTOCOL",
         **values,
     }
     booking = Booking(**values)

@@ -116,7 +116,7 @@ def test_private_to_shared_with_pending_r2(
 ):
     for _ in range(2):
         make_booking(
-            private_room, booker, status=BookingStatus.PENDING_PITIKA, route=BookingRoute.R2
+            private_room, booker, status=BookingStatus.PENDING_PROTOCOL, route=BookingRoute.R2
         )
     response = patch(client, as_admin, f"rooms/{private_room.id}", {"is_private": False})
     assert error(response) == (409, "HAS_PENDING_OWNER_BOOKINGS")
@@ -127,8 +127,8 @@ def test_private_to_shared_with_pending_r2(
 def test_private_to_shared_with_other_bookings(
     client, frozen, as_admin, private_room, booker, make_booking
 ):
-    # Waiting for Pitika on another route, or already past the owner: allowed.
-    make_booking(private_room, booker, status=BookingStatus.PENDING_PITIKA, route=BookingRoute.R1)
+    # Waiting for Protocol on another route, or already past the owner: allowed.
+    make_booking(private_room, booker, status=BookingStatus.PENDING_PROTOCOL, route=BookingRoute.R1)
     make_booking(private_room, booker, status=BookingStatus.CONFIRMED, route=BookingRoute.R2)
     make_booking(
         private_room,
@@ -184,7 +184,7 @@ def test_turn_off_place_with_future_bookings(
 ):
     # Two sessions of one booking count once; a second room in the same floor counts too.
     two_days = ((DAY, time(9), time(10)), (date(2026, 11, 11), time(9), time(10)))
-    make_booking(room, booker, status=BookingStatus.PENDING_PITIKA, sessions=two_days)
+    make_booking(room, booker, status=BookingStatus.PENDING_PROTOCOL, sessions=two_days)
     neighbour = make_room(room.floor)
     make_booking(neighbour, booker, status=BookingStatus.SETUP_IN_PROGRESS)
     path, place_id, word = _place(room, place)
@@ -249,7 +249,7 @@ def test_move_with_future_bookings(
     make_location,
     move,
 ):
-    make_booking(room, booker, status=BookingStatus.PENDING_PITIKA)
+    make_booking(room, booker, status=BookingStatus.PENDING_PROTOCOL)
     floor = room.floor
     building = floor.building
     path, place_id, field, value, word = {
@@ -341,7 +341,7 @@ def test_shared_rooms_still_cleared(client, as_admin, owner, make_bookable_room,
 def test_booker_turned_off_cancels_bookings(
     client, frozen, as_admin, room, booker, make_booking, make_user, db_session
 ):
-    pending = make_booking(room, booker, status=BookingStatus.PENDING_PITIKA)
+    pending = make_booking(room, booker, status=BookingStatus.PENDING_PROTOCOL)
     confirmed = make_booking(
         room, booker, status=BookingStatus.CONFIRMED, sessions=((DAY, time(11), time(12)),)
     )
@@ -357,7 +357,7 @@ def test_booker_turned_off_cancels_bookings(
     someone_elses = make_booking(
         room,
         make_user(roles=["STAFF"]),
-        status=BookingStatus.PENDING_PITIKA,
+        status=BookingStatus.PENDING_PROTOCOL,
         sessions=((DAY, time(15), time(16)),),
     )
 
@@ -377,7 +377,7 @@ def test_booker_turned_off_cancels_bookings(
     for untouched, status in (
         (completed, BookingStatus.CONFIRMED),
         (rejected, BookingStatus.REJECTED),
-        (someone_elses, BookingStatus.PENDING_PITIKA),
+        (someone_elses, BookingStatus.PENDING_PROTOCOL),
     ):
         booking = db_session.get(Booking, untouched.id, populate_existing=True)
         assert (booking.status, booking.version) == (status, 1)
@@ -393,15 +393,15 @@ def test_booker_turned_off_cancels_bookings(
 def test_owner_check_comes_before_cancelling(
     client, frozen, as_admin, owner, private_room, room, make_booking, db_session
 ):
-    booking = make_booking(room, owner, status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(room, owner, status=BookingStatus.PENDING_PROTOCOL)
     response = patch(client, as_admin, f"users/{owner.id}", {"is_active": False})
     assert error(response) == (409, "OWNER_HAS_PRIVATE_ROOMS")
     booking = db_session.get(Booking, booking.id, populate_existing=True)
-    assert booking.status == BookingStatus.PENDING_PITIKA
+    assert booking.status == BookingStatus.PENDING_PROTOCOL
 
 
 def test_other_user_changes_cancel_nothing(client, frozen, as_admin, room, booker, make_booking):
-    make_booking(room, booker, status=BookingStatus.PENDING_PITIKA)
+    make_booking(room, booker, status=BookingStatus.PENDING_PROTOCOL)
     response = patch(client, as_admin, f"users/{booker.id}", {"name_en": "Renamed"})
     assert response.status_code == 200
     assert response.json()["bookings_cancelled"] == []

@@ -46,13 +46,13 @@ def check_no_future_bookings(
 
 
 def pending_owner_count(session: Session, room_id: int, *, locking: bool = False) -> int:
-    """Bookings waiting for the room owner, plus R2 bookings still waiting for Pitika
+    """Bookings waiting for the room owner, plus R2 bookings still waiting for Protocol
     (they reach the owner next, B-14). `locking`: see `_share_locked`."""
     query = select(func.count(Booking.id)).where(
         Booking.room_id == room_id,
         or_(
             Booking.status == BookingStatus.PENDING_OWNER,
-            (Booking.status == BookingStatus.PENDING_PITIKA) & (Booking.route == BookingRoute.R2),
+            (Booking.status == BookingStatus.PENDING_PROTOCOL) & (Booking.route == BookingRoute.R2),
         ),
     )
     return session.scalar(_share_locked(query, locking))

@@ -20,7 +20,7 @@ START = datetime.combine(DAY, time(9))  # the default session of make_booking
 
 @pytest.fixture
 def booking(make_user, make_bookable_room, make_booking):
-    def build(status=BookingStatus.PENDING_PITIKA, **kwargs):
+    def build(status=BookingStatus.PENDING_PROTOCOL, **kwargs):
         return make_booking(
             make_bookable_room(), make_user(roles=["STAFF"]), status=status, **kwargs
         )
@@ -84,7 +84,7 @@ def test_not_started_untouched(freeze_now, booking, db_session):
         db_session.refresh(b)
         assert b.version == version
     assert (pending.status, setup.status) == (
-        BookingStatus.PENDING_PITIKA,
+        BookingStatus.PENDING_PROTOCOL,
         BookingStatus.SETUP_IN_PROGRESS,
     )
 
@@ -116,7 +116,7 @@ def test_skips_changed_booking(monkeypatch, freeze_now, booking, db_session):
 
     assert result == ExpiryResult(rejected=[others[0].id], confirmed=[others[1].id])
     db_session.refresh(changed)
-    assert changed.status == BookingStatus.PENDING_PITIKA
+    assert changed.status == BookingStatus.PENDING_PROTOCOL
     assert changed.rejection is None
 
 

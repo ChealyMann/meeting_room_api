@@ -42,7 +42,7 @@ def test_seed_creates_six_roles_in_order(session):
         ("ADMIN", "Admin", "Admin"),
         ("ROOM_OWNER", "Room owner", "Room owner"),
         ("STAFF", "Staff", "Staff"),
-        ("PITIKA", "Pitika", "Pitika"),
+        ("PROTOCOL", "Protocol", "Protocol"),
         ("IT_LEAD", "IT Lead", "IT Lead"),
         ("IT_STAFF", "IT Staff", "IT Staff"),
     ]

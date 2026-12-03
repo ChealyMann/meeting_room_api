@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Approved and Rejected tabs of To review (spec 2026-11-05-pitika-decided-design): the
+// The Approved and Rejected tabs of To review (spec 2026-11-05-protocol-decided-design): the
 // bookings this reviewer decided, under decision days, newest first, as the same soft rows as the
 // Waiting tab (owner decision, 6 Nov 2026): the meeting time, the photo with the reference, the
 // note as a tag, then my decision with its time and where the booking is now. Read only: a row
@@ -26,7 +26,7 @@ import ReviewPanel from '../bookings/ReviewPanel.vue'
 import { REVIEWERS, type Reviewer } from './reviewers'
 
 const props = defineProps<{
-  /** Whose decisions: the Pitika's or the room owner's (defaults to the Pitika). */
+  /** Whose decisions: the Protocol's or the room owner's (defaults to the Protocol). */
   reviewer?: Reviewer
   decision: 'APPROVED' | 'REJECTED'
   /** Room id → its cover photo: the thumbnail for the row, full size for the panel's header. */
@@ -37,7 +37,7 @@ const props = defineProps<{
 const { list, result, loading, error, filtered, load } = useResourceList<DecidedBookingItem>(
   { room_id: 'int', from: 'string', to: 'string', q: 'string' },
   (params) =>
-    (props.reviewer ?? REVIEWERS.pitika).decided({
+    (props.reviewer ?? REVIEWERS.protocol).decided({
       decision: props.decision,
       room_id: params.room_id as number | undefined,
       from: params.from as string | undefined,
@@ -63,9 +63,9 @@ const shortDay = (day: string) => {
   return day.slice(0, 4) === today.value.slice(0, 4) ? text.slice(0, -5) : text
 }
 const hhmm = (time: string) => time.slice(0, 5)
-// A team's list (Pitika) holds every decision of the province: each says who decided.
+// A team's list (Protocol) holds every decision of the province: each says who decided.
 const session = useSessionStore()
-const team = computed(() => (props.reviewer ?? REVIEWERS.pitika).team)
+const team = computed(() => (props.reviewer ?? REVIEWERS.protocol).team)
 const by = (b: DecidedBookingItem) => {
   const who = b.decided_by
   if (!who) return ''
@@ -89,7 +89,7 @@ watch(
       const answer = await getBooking(api, id)
       if (request === latest) detail.value = answer // an older answer that comes late is dropped
     } catch {
-      if (request === latest) panel.close() // gone, or not this Pitika's: nothing to show
+      if (request === latest) panel.close() // gone, or not this Protocol's: nothing to show
     }
   },
   { immediate: true },
@@ -181,8 +181,8 @@ watch(
       :key="`decided-${detail.id}`"
       :booking="detail"
       :photo-path="covers[detail.room.id]?.url ?? null"
-      :note="(reviewer ?? REVIEWERS.pitika).panelNote(detail)"
-      :lead-card="(reviewer ?? REVIEWERS.pitika).leadCard"
+      :note="(reviewer ?? REVIEWERS.protocol).panelNote(detail)"
+      :lead-card="(reviewer ?? REVIEWERS.protocol).leadCard"
       read-only
       @close="panel.close"
     />

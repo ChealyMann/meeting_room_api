@@ -54,13 +54,13 @@ export const NAV_GROUPS: NavGroup[] = [
       // Every Staff user books here, so these two come first (owner decision, 12 Nov 2026).
       { label: 'Find a room', icon: 'search', route: 'find-room', roles: ['STAFF'], pages: ['staff-room', 'book'] },
       { label: 'My bookings', icon: 'calendar-clock', route: 'my-bookings', roles: ['STAFF'] },
-      { label: 'To review', icon: 'inbox', route: 'review', roles: ['PITIKA'] },
+      { label: 'To review', icon: 'inbox', route: 'review', roles: ['PROTOCOL'] },
       { label: 'To review', icon: 'inbox', route: 'owner-review', roles: ['ROOM_OWNER'] },
       { label: 'IT setup', icon: 'wrench', route: 'it-setup', roles: ['IT_LEAD'] },
       { label: 'My tasks', icon: 'list-checks', route: 'my-tasks', roles: ['IT_STAFF'] },
-      { label: 'Bookings', icon: 'calendar-check', route: 'bookings', roles: ['ADMIN', 'PITIKA', 'ROOM_OWNER'] },
-      { label: 'Food list', icon: 'utensils-crossed', route: 'food-list', roles: ['ADMIN', 'PITIKA'] },
-      { label: 'Room availability', icon: 'calendar-range', route: 'room-availability', roles: ['ADMIN', 'PITIKA'] },
+      { label: 'Bookings', icon: 'calendar-check', route: 'bookings', roles: ['ADMIN', 'PROTOCOL', 'ROOM_OWNER'] },
+      { label: 'Food list', icon: 'utensils-crossed', route: 'food-list', roles: ['ADMIN', 'PROTOCOL'] },
+      { label: 'Room availability', icon: 'calendar-range', route: 'room-availability', roles: ['ADMIN', 'PROTOCOL'] },
       { label: 'Rooms', icon: 'door-open', route: 'home' },
     ],
   },
@@ -135,19 +135,19 @@ export const NAV_ICONS: Record<string, Component> = {
   'shield-check': ShieldCheck,
 }
 
-/** The menu for these role codes: items the roles may see, and groups that keep any. A Pitika
+/** The menu for these role codes: items the roles may see, and groups that keep any. A Protocol
  *  who also owns a room sees the owner page as "My rooms", so there are not two "To review". */
 export function navFor(roles: string[]): NavGroup[] {
   const sees = (item: NavItem) => (item.roles ?? ['ADMIN']).some((role) => roles.includes(role))
   const named = (item: NavItem): NavItem =>
-    item.route === 'owner-review' && roles.includes('PITIKA') ? { ...item, label: 'My rooms', icon: 'door-open' } : item
+    item.route === 'owner-review' && roles.includes('PROTOCOL') ? { ...item, label: 'My rooms', icon: 'door-open' } : item
   return NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter(sees).map(named) })).filter((group) => group.items.length > 0)
 }
 
 /** The rail's subtitle: the first dashboard role the user has, in the home order. */
 export function roleTitle(roles: string[]): string {
   if (roles.includes('ADMIN')) return 'Admin'
-  if (roles.includes('PITIKA')) return 'Pitika'
+  if (roles.includes('PROTOCOL')) return 'Protocol'
   if (roles.includes('ROOM_OWNER')) return 'Room owner'
   if (roles.includes('IT_LEAD')) return 'IT Lead'
   if (roles.includes('IT_STAFF')) return 'IT Staff'

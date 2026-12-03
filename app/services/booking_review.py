@@ -1,4 +1,4 @@
-"""Review of bookings by Pitika (spec 9.11: T3, T4, T5, T6) and by the room owner
+"""Review of bookings by Protocol (spec 9.11: T3, T4, T5, T6) and by the room owner
 (spec 9.13: T7, T8, T9): list, approve and reject. Also the Admin's read-only list of
 every booking (B-32), which shares the list query."""
 
@@ -109,7 +109,7 @@ def _add_review(
     )
 
 
-def approve_pitika_stage(
+def approve_protocol_stage(
     session: Session,
     booking: Booking,
     version: int,
@@ -118,14 +118,14 @@ def approve_pitika_stage(
     *,
     by_admin: bool = False,
 ) -> None:
-    """The write of a Pitika approval (T3, T4, T5), checks done by the caller: R2 goes on to the
+    """The write of a Protocol approval (T3, T4, T5), checks done by the caller: R2 goes on to the
     owner, any other route to IT setup or confirmed; the food order is decided too (BR-APR-06)."""
     if booking.route == BookingRoute.R2:
         transitions.advance(session, booking, version, status=BookingStatus.PENDING_OWNER)
     else:
         transitions.after_last_review(session, booking, version)
     now = now_utc()
-    _add_review(booking, ReviewStage.PITIKA, actor, notes, now, by_admin=by_admin)
+    _add_review(booking, ReviewStage.PROTOCOL, actor, notes, now, by_admin=by_admin)
     order = booking.catering_order
     if order is not None:
         order.decided_by = actor.id
@@ -147,10 +147,10 @@ def approve_owner_stage(
     _add_review(booking, ReviewStage.OWNER, actor, notes, now_utc(), by_admin=by_admin)
 
 
-# --- Pitika ----------------------------------------------------------------------------
+# --- Protocol ----------------------------------------------------------------------------
 
 
-def list_pitika_bookings(
+def list_protocol_bookings(
     session: Session,
     current: CurrentUser,
     page: int,
@@ -161,8 +161,8 @@ def list_pitika_bookings(
     room_id: int | None,
     q: str | None,
 ) -> dict:
-    """Bookings of rooms in the Pitika's province. No province means an empty list."""
-    province = booking_access.pitika_province(current)
+    """Bookings of rooms in the Protocol's province. No province means an empty list."""
+    province = booking_access.protocol_province(current)
     rooms = booking_access.room_ids_in_province(province)
     return _list_in_rooms(session, rooms, page, size, status, date_from, date_to, room_id, q)
 
@@ -178,8 +178,8 @@ def _my_review(current: CurrentUser, stage: ReviewStage):
 
 
 def _stage_review(stage: ReviewStage):
-    """The join condition for anyone's review at `stage`: every Pitika of the province, and an
-    Admin deciding as a backup (owner, 17 Nov 2026: Pitikas see each other's decisions)."""
+    """The join condition for anyone's review at `stage`: every Protocol of the province, and an
+    Admin deciding as a backup (owner, 17 Nov 2026: Protocols see each other's decisions)."""
     return and_(BookingReview.booking_id == Booking.id, BookingReview.stage == stage)
 
 
@@ -198,7 +198,7 @@ def _list_decided(
     mine: bool = True,
 ) -> dict:
     """Bookings in `rooms` approved or rejected (`decision`) at `stage`, newest decision first:
-    by this user (`mine`), or by anyone (the Pitika's province)."""
+    by this user (`mine`), or by anyone (the Protocol's province)."""
     joined = _my_review(current, stage) if mine else _stage_review(stage)
     query = (
         select(Booking)
@@ -226,7 +226,7 @@ def _decided_summary(
 ) -> dict[str, int]:
     """Bookings in `rooms` waiting at `waiting_status` now, and the approvals and rejections at
     `stage` today (the Phnom Penh day): this user's own (`mine`, Admin backups not counted), or
-    everyone's (the Pitika's province, Admin backups counted)."""
+    everyone's (the Protocol's province, Admin backups counted)."""
     waiting = session.scalar(
         select(func.count(Booking.id)).where(
             Booking.room_id.in_(rooms), Booking.status == waiting_status
@@ -251,7 +251,7 @@ def _decided_summary(
     }
 
 
-def list_pitika_decided(
+def list_protocol_decided(
     session: Session,
     current: CurrentUser,
     page: int,
@@ -262,57 +262,57 @@ def list_pitika_decided(
     room_id: int | None,
     q: str | None,
 ) -> dict:
-    """Bookings any Pitika of the province (or an Admin as a backup) approved or rejected
-    (`decision`) in rooms of this Pitika's current province, newest decision first. No province
+    """Bookings any Protocol of the province (or an Admin as a backup) approved or rejected
+    (`decision`) in rooms of this Protocol's current province, newest decision first. No province
     means an empty list."""
-    rooms = booking_access.room_ids_in_province(booking_access.pitika_province(current))
+    rooms = booking_access.room_ids_in_province(booking_access.protocol_province(current))
     return _list_decided(
-        session, current, ReviewStage.PITIKA, rooms, page, size, decision, date_from, date_to,
+        session, current, ReviewStage.PROTOCOL, rooms, page, size, decision, date_from, date_to,
         room_id, q, mine=False,
     )  # fmt: skip
 
 
-def pitika_summary(session: Session, current: CurrentUser) -> dict[str, int]:
-    """Waiting bookings in the Pitika's province now, and the province's approvals and
-    rejections at the Pitika stage today (every Pitika, and Admin backups; the Phnom Penh day).
+def protocol_summary(session: Session, current: CurrentUser) -> dict[str, int]:
+    """Waiting bookings in the Protocol's province now, and the province's approvals and
+    rejections at the Protocol stage today (every Protocol, and Admin backups; the Phnom Penh day).
     No province: all 0."""
-    rooms = booking_access.room_ids_in_province(booking_access.pitika_province(current))
+    rooms = booking_access.room_ids_in_province(booking_access.protocol_province(current))
     return _decided_summary(
-        session, current, ReviewStage.PITIKA, rooms, BookingStatus.PENDING_PITIKA, mine=False
+        session, current, ReviewStage.PROTOCOL, rooms, BookingStatus.PENDING_PROTOCOL, mine=False
     )
 
 
 def _load_in_province(session: Session, current: CurrentUser, booking_id: int) -> Booking:
-    """404 when the booking is missing or its room is outside the Pitika's province (B-08).
+    """404 when the booking is missing or its room is outside the Protocol's province (B-08).
     The booking is read for a write (B-31)."""
     booking = booking_access.load_booking_for_write(session, booking_id)
-    province = booking_access.pitika_province(current)
+    province = booking_access.protocol_province(current)
     if province is None or booking_access.room_province(booking.room) != province:
         raise not_found()
     return booking
 
 
-def pitika_approve(
+def protocol_approve(
     session: Session, current: CurrentUser, booking_id: int, notes: str | None, version: int
 ) -> Booking:
     """T3 (R2: on to the owner), T4 (IT setup) or T5 (confirmed). BR-APR-03: not after the
     first session started."""
     booking = _load_in_province(session, current, booking_id)
-    _check_waiting(booking, version, BookingStatus.PENDING_PITIKA)
+    _check_waiting(booking, version, BookingStatus.PENDING_PROTOCOL)
     _check_not_started(booking)
-    approve_pitika_stage(session, booking, version, current, notes)
+    approve_protocol_stage(session, booking, version, current, notes)
     session.commit()
     return booking
 
 
-def pitika_reject(
+def protocol_reject(
     session: Session, current: CurrentUser, booking_id: int, reason: str, version: int
 ) -> Booking:
-    """T6. Allowed at any time while the booking waits for Pitika."""
+    """T6. Allowed at any time while the booking waits for Protocol."""
     booking = _load_in_province(session, current, booking_id)
-    _check_waiting(booking, version, BookingStatus.PENDING_PITIKA)
+    _check_waiting(booking, version, BookingStatus.PENDING_PROTOCOL)
     transitions.reject(
-        session, booking, version, RejectedBy.PITIKA, current.id, reason, ReviewStage.PITIKA
+        session, booking, version, RejectedBy.PROTOCOL, current.id, reason, ReviewStage.PROTOCOL
     )
     session.commit()
     return booking

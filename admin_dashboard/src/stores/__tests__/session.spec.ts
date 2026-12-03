@@ -249,14 +249,14 @@ describe('useSessionStore and drafts', () => {
 describe('bookingsSource', () => {
   it.each([
     [['ROOM_OWNER'], 'owner'],
-    [['PITIKA', 'ROOM_OWNER'], 'pitika'],
+    [['PROTOCOL', 'ROOM_OWNER'], 'protocol'],
     [['ADMIN', 'ROOM_OWNER'], 'admin'],
-    [['PITIKA'], 'pitika'],
+    [['PROTOCOL'], 'protocol'],
   ])('%j reads the %s list', (codes, source) => {
     setActivePinia(createPinia())
     const session = useSessionStore()
     session.user = { roles: codes.map((code) => ({ code })) } as never
     expect(session.bookingsSource).toBe(source)
-    expect(session.pitikaOnly).toBe(source === 'pitika')
+    expect(session.protocolOnly).toBe(source === 'protocol')
   })
 })

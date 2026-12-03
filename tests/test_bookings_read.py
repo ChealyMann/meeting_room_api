@@ -11,7 +11,7 @@ NEXT_DAY = DAY + timedelta(days=1)
 
 
 @pytest.fixture
-def private_booking(make_user, make_pitika, make_bookable_room, make_booking):
+def private_booking(make_user, make_protocol, make_bookable_room, make_booking):
     """An R2 booking with IT, in a private Phnom Penh room, waiting for the owner."""
 
     def build(forwarded=True):
@@ -31,16 +31,16 @@ def private_booking(make_user, make_pitika, make_bookable_room, make_booking):
     return build
 
 
-@pytest.mark.parametrize("viewer", ["booker", "admin", "owner", "pitika", "it_lead"])
+@pytest.mark.parametrize("viewer", ["booker", "admin", "owner", "protocol", "it_lead"])
 def test_detail_visible_to_allowed_roles(
-    client, frozen, private_booking, make_user, make_pitika, auth_headers, viewer
+    client, frozen, private_booking, make_user, make_protocol, auth_headers, viewer
 ):
     booking, booker, owner = private_booking()
     users = {
         "booker": lambda: booker,
         "admin": lambda: make_user(roles=["ADMIN"]),
         "owner": lambda: owner,
-        "pitika": lambda: make_pitika(province="PHNOM_PENH"),
+        "protocol": lambda: make_protocol(province="PHNOM_PENH"),
         "it_lead": lambda: make_user(roles=["IT_LEAD"]),
     }
     response = client.get(f"{URL}/{booking.id}", headers=auth_headers(users[viewer]()))
@@ -50,14 +50,14 @@ def test_detail_visible_to_allowed_roles(
     assert data["status"] == "PENDING_OWNER"
 
 
-@pytest.mark.parametrize("viewer", ["staff", "other_pitika", "it_lead_before_forward"])
+@pytest.mark.parametrize("viewer", ["staff", "other_protocol", "it_lead_before_forward"])
 def test_detail_404_for_others(
-    client, frozen, private_booking, make_user, make_pitika, auth_headers, viewer
+    client, frozen, private_booking, make_user, make_protocol, auth_headers, viewer
 ):
     booking, _booker, _owner = private_booking(forwarded=viewer != "it_lead_before_forward")
     users = {
         "staff": lambda: make_user(roles=["STAFF"]),
-        "other_pitika": lambda: make_pitika(province="SIEM_REAP"),
+        "other_protocol": lambda: make_protocol(province="SIEM_REAP"),
         "it_lead_before_forward": lambda: make_user(roles=["IT_LEAD"]),
     }
     response = client.get(f"{URL}/{booking.id}", headers=auth_headers(users[viewer]()))
@@ -74,7 +74,7 @@ def test_detail_shape(client, frozen, make_user, make_bookable_room, make_bookin
     booking = make_booking(
         room,
         booker,
-        status=BookingStatus.PENDING_PITIKA,
+        status=BookingStatus.PENDING_PROTOCOL,
         sessions=((NEXT_DAY, time(9), time(10)), (DAY, time(14), time(15))),
         catering=True,
         meeting_purpose="Plan",
@@ -137,7 +137,9 @@ def test_mine_newest_first_and_q(
 ):
     booker = make_user(roles=["STAFF"])
     room = make_bookable_room()
-    first = make_booking(room, booker, status=BookingStatus.PENDING_PITIKA, meeting_title="Budget")
+    first = make_booking(
+        room, booker, status=BookingStatus.PENDING_PROTOCOL, meeting_title="Budget"
+    )
     second = make_booking(
         room,
         booker,
@@ -145,7 +147,7 @@ def test_mine_newest_first_and_q(
         sessions=((NEXT_DAY, time(9), time(10)),),
         meeting_title="Weekly sync",
     )
-    make_booking(room, make_user(roles=["STAFF"]), status=BookingStatus.PENDING_PITIKA,
+    make_booking(room, make_user(roles=["STAFF"]), status=BookingStatus.PENDING_PROTOCOL,
                  sessions=((DAY, time(11), time(12)),))  # fmt: skip
     headers = auth_headers(booker)
 
@@ -165,11 +167,11 @@ def test_mine_newest_first_and_q(
 
 
 def test_mine_orders_by_created_at(
-    client, freeze_now, make_pitika, make_user, make_bookable_room, auth_headers
+    client, freeze_now, make_protocol, make_user, make_bookable_room, auth_headers
 ):
     """`created_at` comes from the app clock, so the newest sent comes first even when
     its id is lower."""
-    make_pitika()
+    make_protocol()
     booker = make_user(roles=["STAFF"])
     room = make_bookable_room()
     headers = auth_headers(booker)
@@ -189,7 +191,7 @@ def test_mine_orders_by_created_at(
 
 def test_mine_item_shape(client, frozen, make_user, make_bookable_room, make_booking, auth_headers):
     booker = make_user(roles=["STAFF"])
-    booking = make_booking(make_bookable_room(), booker, status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(make_bookable_room(), booker, status=BookingStatus.PENDING_PROTOCOL)
     item = client.get(f"{URL}/mine", headers=auth_headers(booker)).json()["items"][0]
     assert set(item) == {
         "id", "reference_code", "room", "meeting_title", "meeting_type", "route", "status",
@@ -209,7 +211,7 @@ def test_mine_status_completed(
         room, booker, status=BookingStatus.CONFIRMED, sessions=((NEXT_DAY, time(9), time(10)),)
     )
     pending = make_booking(
-        room, booker, status=BookingStatus.PENDING_PITIKA, sessions=((DAY, time(11), time(12)),)
+        room, booker, status=BookingStatus.PENDING_PROTOCOL, sessions=((DAY, time(11), time(12)),)
     )
     freeze_now(datetime(2026, 11, 10, 10, 0))  # the last end of `ended`
     headers = auth_headers(booker)
@@ -221,7 +223,7 @@ def test_mine_status_completed(
 
     assert ids("COMPLETED") == [ended.id]
     assert ids("CONFIRMED") == [later.id]
-    assert ids("PENDING_PITIKA") == [pending.id]
+    assert ids("PENDING_PROTOCOL") == [pending.id]
     assert ids("CANCELLED") == []
     detail = client.get(f"{URL}/{ended.id}", headers=headers).json()
     assert (detail["status"], detail["display_status"]) == ("CONFIRMED", "COMPLETED")
@@ -239,7 +241,7 @@ def test_mine_paging(client, frozen, make_user, make_bookable_room, make_booking
     booker = make_user(roles=["STAFF"])
     room = make_bookable_room()
     for hour in (9, 11, 13):
-        make_booking(room, booker, status=BookingStatus.PENDING_PITIKA,
+        make_booking(room, booker, status=BookingStatus.PENDING_PROTOCOL,
                      sessions=((DAY, time(hour), time(hour + 1)),))  # fmt: skip
     data = client.get(f"{URL}/mine", params={"size": 2, "page": 2}, headers=auth_headers(booker))
     assert (len(data.json()["items"]), data.json()["total"]) == (1, 3)
@@ -258,7 +260,7 @@ def test_mine_query_count_does_not_grow(
     def add(n):
         for _ in range(n):
             make_booking(
-                make_bookable_room(), booker, status=BookingStatus.PENDING_PITIKA, catering=True,
+                make_bookable_room(), booker, status=BookingStatus.PENDING_PROTOCOL, catering=True,
                 it=True,
             )  # fmt: skip
         db_session.expire_all()

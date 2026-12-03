@@ -34,7 +34,7 @@ describe('itState', () => {
 
   it('is null with no IT help, before IT has it, and once the booking stopped', () => {
     expect(itState(booking('CONFIRMED', null), NOW)).toBeNull()
-    expect(itState(booking('PENDING_PITIKA', { forwarded_at: null }), NOW)).toBeNull()
+    expect(itState(booking('PENDING_PROTOCOL', { forwarded_at: null }), NOW)).toBeNull()
     expect(itState(booking('CANCELLED', { status: 'ASSIGNED' }), NOW)).toBeNull()
     expect(itState(booking('REJECTED', {}), NOW)).toBeNull()
   })

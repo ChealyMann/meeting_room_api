@@ -19,10 +19,10 @@ def admin(make_user):
 
 @pytest.fixture
 def booking(make_user, make_bookable_room, make_booking):
-    """A booking waiting for Pitika; `build(room=None, **options)`."""
+    """A booking waiting for Protocol; `build(room=None, **options)`."""
 
     def build(room=None, **options):
-        options.setdefault("status", BookingStatus.PENDING_PITIKA)
+        options.setdefault("status", BookingStatus.PENDING_PROTOCOL)
         return make_booking(room or make_bookable_room(), make_user(roles=["STAFF"]), **options)
 
     return build
@@ -98,7 +98,7 @@ def test_room_and_q(
     first = booking(room, meeting_title="Budget")
     second = booking(sessions=((NEXT_DAY, time(9), time(10)),))
     named = make_booking(make_bookable_room(), make_user(roles=["STAFF"], name_en="Sokha Chan"),
-                         status=BookingStatus.PENDING_PITIKA)  # fmt: skip
+                         status=BookingStatus.PENDING_PROTOCOL)  # fmt: skip
     headers = auth_headers(admin)
     assert ids(client, headers, room_id=room.id) == [first.id]
     assert ids(client, headers, q="budg") == [first.id]
@@ -112,7 +112,7 @@ def test_sorted_by_first_start(client, frozen, admin, booking, auth_headers):
     assert ids(client, auth_headers(admin)) == [early.id, late.id]
 
 
-@pytest.mark.parametrize("role", ["STAFF", "PITIKA", "ROOM_OWNER", "IT_LEAD"])
+@pytest.mark.parametrize("role", ["STAFF", "PROTOCOL", "ROOM_OWNER", "IT_LEAD"])
 def test_not_admin_403(client, frozen, make_user, auth_headers, role):
     response = client.get(LIST, headers=auth_headers(make_user(roles=[role])))
     assert response.status_code == 403
@@ -129,7 +129,7 @@ def test_query_count_does_not_grow(
 
     def add(n):
         for _ in range(n):
-            make_booking(make_bookable_room(), booker, status=BookingStatus.PENDING_PITIKA,
+            make_booking(make_bookable_room(), booker, status=BookingStatus.PENDING_PROTOCOL,
                          catering=True, it=True)  # fmt: skip
         db_session.expire_all()
 

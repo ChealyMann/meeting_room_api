@@ -35,7 +35,7 @@ const calls: string[] = []
 const bodies: string[] = []
 const DETAILS: Record<number, unknown> = {
   70: bookingDetail(bookingItem(70, 'Budget review', 'CONFIRMED', '2026-11-04', { room: { ...bookingItem(70, 'x', 'CONFIRMED', '2026-11-04').room, id: 12 } })),
-  71: bookingDetail(bookingItem(71, 'Risk review', 'PENDING_PITIKA', '2026-11-04', { room: { ...bookingItem(71, 'x', 'PENDING_PITIKA', '2026-11-04').room, id: 13 } })),
+  71: bookingDetail(bookingItem(71, 'Risk review', 'PENDING_PROTOCOL', '2026-11-04', { room: { ...bookingItem(71, 'x', 'PENDING_PROTOCOL', '2026-11-04').room, id: 13 } })),
 }
 
 function json(body: unknown, status = 200) {
@@ -48,13 +48,13 @@ beforeEach(() => {
   setActivePinia(createPinia())
   const session = useSessionStore()
   session.accessToken = 'A1'
-  session.user = { id: 5, name_en: 'Chan Sophea', roles: [{ code: 'PITIKA' }], province: { code: 'PHNOM_PENH', name_en: 'Phnom Penh', name_kh: 'x' } } as never
+  session.user = { id: 5, name_en: 'Chan Sophea', roles: [{ code: 'PROTOCOL' }], province: { code: 'PHNOM_PENH', name_en: 'Phnom Penh', name_kh: 'x' } } as never
   calls.length = 0
   bodies.length = 0
   localStorage.clear()
   day = {
     12: [item(70, '11:00', '12:30', 'Budget review', 'CONFIRMED')],
-    13: [item(71, '14:00', '16:00', 'Risk review', 'PENDING_PITIKA')],
+    13: [item(71, '14:00', '16:00', 'Risk review', 'PENDING_PROTOCOL')],
   }
   vi.stubGlobal(
     'fetch',
@@ -64,7 +64,7 @@ beforeEach(() => {
       if (init?.body) bodies.push(String(init.body))
       const one = /^\/api\/v1\/bookings\/(\d+)$/.exec(url.pathname)
       if (one && DETAILS[Number(one[1])]) return json(DETAILS[Number(one[1])])
-      if (/^\/api\/v1\/pitika\/bookings\/71\/(approve|reject)$/.test(url.pathname)) return json({ ...(DETAILS[71] as object), status: 'CONFIRMED' })
+      if (/^\/api\/v1\/protocol\/bookings\/71\/(approve|reject)$/.test(url.pathname)) return json({ ...(DETAILS[71] as object), status: 'CONFIRMED' })
       if (url.pathname === '/api/v1/rooms') return json({ items: ROOMS, page: 1, size: 100, total: ROOMS.length })
       if (url.pathname === '/api/v1/room-schedule') {
         const ids = (url.searchParams.get('room_ids') ?? '').split(',').map(Number)
@@ -260,7 +260,7 @@ describe('RoomAvailabilityView', () => {
     expect(tip()?.textContent).toContain('Risk review')
     expect(tip()?.textContent).toContain('14:00–16:00')
     expect(tip()?.textContent).toContain('Sok Dara')
-    expect(tip()?.textContent).toContain('Waiting for Pitika')
+    expect(tip()?.textContent).toContain('Waiting for Protocol')
     await block.trigger('mouseleave')
     expect(tip()).toBeNull()
     await block.trigger('focus')
@@ -282,7 +282,7 @@ describe('RoomAvailabilityView', () => {
     ;(dialog.querySelector('button.confirm') as HTMLButtonElement).click()
     await flushPromises()
 
-    expect(calls).toContain('POST /api/v1/pitika/bookings/71/approve')
+    expect(calls).toContain('POST /api/v1/protocol/bookings/71/approve')
     expect(bodies.at(-1)).toBe(JSON.stringify({ notes: null, version: 3 }))
     expect(useToast().toasts.value.map((t) => t.title)).toContain('NBC-26-71 approved')
     expect(document.body.querySelector('.action-dialog')).toBeNull()
@@ -309,7 +309,7 @@ describe('RoomAvailabilityView', () => {
     confirm().click()
     await flushPromises()
 
-    expect(calls).toContain('POST /api/v1/pitika/bookings/71/reject')
+    expect(calls).toContain('POST /api/v1/protocol/bookings/71/reject')
     expect(bodies.at(-1)).toBe(JSON.stringify({ reason: 'Room closed', version: 3 }))
     expect(wrapper.exists()).toBe(true)
   })
@@ -475,11 +475,11 @@ describe('RoomAvailabilityView', () => {
     expect(pickerText('free-at')).toBe('10:30')
   })
 
-  it('is in the Daily group of the sidebar after Food list, for Admin and Pitika', () => {
+  it('is in the Daily group of the sidebar after Food list, for Admin and Protocol', () => {
     const daily = NAV_GROUPS.find((g) => g.title === 'Daily')!
     const routes = daily.items.map((i) => i.route)
     expect(routes.indexOf('room-availability')).toBe(routes.indexOf('food-list') + 1)
     const entry = daily.items.find((i) => i.route === 'room-availability')!
-    expect([entry.label, entry.roles]).toEqual(['Room availability', ['ADMIN', 'PITIKA']])
+    expect([entry.label, entry.roles]).toEqual(['Room availability', ['ADMIN', 'PROTOCOL']])
   })
 })

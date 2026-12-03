@@ -8,7 +8,7 @@ import ReviewPanel from '../bookings/ReviewPanel.vue'
 
 enableAutoUnmount(afterEach)
 
-// The Pitika's panel on a decided booking (read only): the request slip of a confirmed one.
+// The Protocol's panel on a decided booking (read only): the request slip of a confirmed one.
 const SLIP = 'ប័ណ្ណស្នើ (Word)'
 const calls: string[] = []
 let saved: string[]
@@ -62,6 +62,6 @@ describe('ReviewPanel request slip', () => {
   })
 
   it('has no slip while the booking still waits for the decision', () => {
-    expect(button(open('PENDING_PITIKA', false))).toBeUndefined()
+    expect(button(open('PENDING_PROTOCOL', false))).toBeUndefined()
   })
 })

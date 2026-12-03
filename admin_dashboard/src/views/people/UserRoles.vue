@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A user's roles (DSH-U04): six boxes in seed order. Pitika, IT Lead and IT Staff need a division,
+// A user's roles (DSH-U04): six boxes in seed order. Protocol, IT Lead and IT Staff need a division,
 // and the signed-in Admin cannot drop their own Admin role. The API's 409s show at the top.
 import { CircleAlert } from 'lucide-vue-next'
 import { computed, ref, useId, watch } from 'vue'
@@ -14,8 +14,8 @@ import { useToast } from '../../composables/useToast'
 const props = defineProps<{ user: UserDetail; roles: RoleOut[]; self: boolean }>()
 const emit = defineEmits<{ saved: [user: UserChanged] }>()
 
-const ORDER = ['ADMIN', 'ROOM_OWNER', 'STAFF', 'PITIKA', 'IT_LEAD', 'IT_STAFF']
-const NEED_DIVISION = new Set(['PITIKA', 'IT_LEAD', 'IT_STAFF'])
+const ORDER = ['ADMIN', 'ROOM_OWNER', 'STAFF', 'PROTOCOL', 'IT_LEAD', 'IT_STAFF']
+const NEED_DIVISION = new Set(['PROTOCOL', 'IT_LEAD', 'IT_STAFF'])
 
 const toast = useToast()
 const ownId = useId()
@@ -90,7 +90,7 @@ async function save() {
     </fieldset>
     <p v-if="needsDivision" :id="warningId" class="warning" role="status">
       <CircleAlert aria-hidden="true" />
-      Pitika, IT Lead and IT Staff need a division. Choose one on the Details tab first.
+      Protocol, IT Lead and IT Staff need a division. Choose one on the Details tab first.
     </p>
     <div class="foot">
       <BaseButton variant="primary" :busy="saving" :disabled="!dirty || needsDivision" @click="save">

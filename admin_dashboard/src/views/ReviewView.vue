@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// A reviewer's queue (spec docs/superpowers/specs/2026-11-05-pitika-review-design.md; the room
+// A reviewer's queue (spec docs/superpowers/specs/2026-11-05-protocol-review-design.md; the room
 // owner's is the same page, 2026-11-05-owner-and-it-pages-design.md Part A): the bookings
 // waiting for them, grouped by urgency, each with the room's photo, what to check and the row
 // bar ("gap is you"). Details are loaded per booking for the labels. What differs between the
-// Pitika and the owner comes from `REVIEWERS`. A booking on a public holiday gets the holiday's
+// Protocol and the owner comes from `REVIEWERS`. A booking on a public holiday gets the holiday's
 // Khmer name first in its tags ("· 1/3" when only some days are), its holiday sessions marked in
 // the panel, and a line in the approve pop-up (owner, 19 Nov 2026).
 import {
@@ -61,8 +61,8 @@ import RefreshButton from '../components/list/RefreshButton.vue'
 import ReviewHead from './review/ReviewHead.vue'
 import { REVIEWERS, type ReviewerKey } from './review/reviewers'
 
-/** Whose queue this page is: the Pitika's, or the room owner's. */
-const props = withDefaults(defineProps<{ reviewer?: ReviewerKey }>(), { reviewer: 'pitika' })
+/** Whose queue this page is: the Protocol's, or the room owner's. */
+const props = withDefaults(defineProps<{ reviewer?: ReviewerKey }>(), { reviewer: 'protocol' })
 const R = computed(() => REVIEWERS[props.reviewer])
 
 // Filters in the address, like the other lists: room, a day range (any session in it), search.
@@ -140,7 +140,7 @@ onBeforeUnmount(() => clearInterval(tick))
 
 const groups = computed(() => groupByUrgency(items.value, today.value))
 
-// --- Today's summary and the tabs (spec 2026-11-05-pitika-decided-design) -----------------
+// --- Today's summary and the tabs (spec 2026-11-05-protocol-decided-design) -----------------
 const summary = ref<ReviewSummary | null>(null)
 async function loadSummary() {
   try {
@@ -155,7 +155,7 @@ watch(today, loadSummary)
 
 const route = useRoute()
 const router = useRouter()
-/** "My rooms" for a Pitika who also owns a room, as in the menu; else "To review". */
+/** "My rooms" for a Protocol who also owns a room, as in the menu; else "To review". */
 const pageTitle = computed(() => pageLabel(route.name, session.roleCodes) ?? 'To review')
 const tab = computed<Tab>(() => tabFrom(route.query.tab))
 /** Another tab: the filters stay; the page and the open booking do not. */
@@ -186,7 +186,7 @@ const TAG_ICONS: Record<string, unknown> = {
   it: Monitor,
   r4: ListChecks,
   seats: Armchair,
-  'pitika-notes': MessageSquareText,
+  'protocol-notes': MessageSquareText,
 }
 const tagIcon = (c: Label) => TAG_ICONS[c.kind] ?? ListChecks
 const isGovernor = (b: BookingListItem) => b.meeting_type.endsWith('_WITH_GOVERNOR')

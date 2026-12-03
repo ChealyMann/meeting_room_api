@@ -147,7 +147,7 @@ def test_branches_give_users_their_province(db_session, make_user):
         .join(Location, Location.id == Department.location_id)
         .where(Location.name_en == "Phnom Penh Branch", Division.name_en == "Operations")
     ).one()
-    user = make_user(division=branch_division, roles=["PITIKA"])
+    user = make_user(division=branch_division, roles=["PROTOCOL"])
     assert get_user_province(user).code == "PHNOM_PENH"
 
 

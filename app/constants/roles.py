@@ -11,7 +11,7 @@ class RoleCode(StrEnum):
     ADMIN = "ADMIN"
     ROOM_OWNER = "ROOM_OWNER"
     STAFF = "STAFF"
-    PITIKA = "PITIKA"
+    PROTOCOL = "PROTOCOL"
     IT_LEAD = "IT_LEAD"
     IT_STAFF = "IT_STAFF"
 

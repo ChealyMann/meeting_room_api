@@ -30,7 +30,7 @@ def values(enum) -> list[str]:
 
 def test_booking_status_values():
     assert values(BookingStatus) == [
-        "PENDING_PITIKA",
+        "PENDING_PROTOCOL",
         "PENDING_OWNER",
         "SETUP_IN_PROGRESS",
         "CONFIRMED",
@@ -50,17 +50,17 @@ def test_other_enums():
         "INTERNAL_WITH_GOVERNOR",
         "EXTERNAL_WITH_GOVERNOR",
     ]
-    assert values(ReviewStage) == ["PITIKA", "OWNER"]
+    assert values(ReviewStage) == ["PROTOCOL", "OWNER"]
     assert values(ReviewDecision) == ["APPROVED", "REJECTED", "NOT_REQUIRED"]
-    assert values(RejectedBy) == ["PITIKA", "OWNER", "SYSTEM"]
+    assert values(RejectedBy) == ["PROTOCOL", "OWNER", "SYSTEM"]
     assert values(ITStatus) == ["RECEIVED", "ASSIGNED", "READY"]
     assert values(BookingRoute) == ["R1", "R2", "R3", "R4"]
-    assert values(BookingStep) == ["PITIKA", "OWNER", "IT_SETUP", "CONFIRMED"]
+    assert values(BookingStep) == ["PROTOCOL", "OWNER", "IT_SETUP", "CONFIRMED"]
 
 
 def test_final_and_pending_sets():
     assert FINAL == {BookingStatus.REJECTED, BookingStatus.CANCELLED}
-    assert PENDING == {BookingStatus.PENDING_PITIKA, BookingStatus.PENDING_OWNER}
+    assert PENDING == {BookingStatus.PENDING_PROTOCOL, BookingStatus.PENDING_OWNER}
 
 
 def test_texts():

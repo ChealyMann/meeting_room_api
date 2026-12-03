@@ -20,11 +20,11 @@ def docx() -> bytes:
 
 
 @pytest.fixture
-def world(make_bookable_room, make_user, make_pitika, make_booking, auth_headers, db_session):
+def world(make_bookable_room, make_user, make_protocol, make_booking, auth_headers, db_session):
     """`world(status)`: a private room in Phnom Penh with a booking that has a forwarded IT
     ticket and an assigned IT Staff, plus every kind of user around it."""
 
-    def build(status=BookingStatus.PENDING_PITIKA):
+    def build(status=BookingStatus.PENDING_PROTOCOL):
         owner = make_user(roles=["ROOM_OWNER"])
         room = make_bookable_room(private=True, owner=owner)
         booker = make_user(roles=["STAFF"])
@@ -37,10 +37,10 @@ def world(make_bookable_room, make_user, make_pitika, make_booking, auth_headers
             owner=owner,
             helper=helper,
             admin=make_user(roles=["ADMIN"]),
-            pitika=make_pitika(province="PHNOM_PENH"),
+            protocol=make_protocol(province="PHNOM_PENH"),
             lead=make_user(roles=["IT_LEAD"]),
             stranger=make_user(roles=["STAFF"]),
-            far_pitika=make_pitika(province="SIEM_REAP"),
+            far_protocol=make_protocol(province="SIEM_REAP"),
             other_helper=make_user(roles=["IT_STAFF"]),
         )
         headers = {name: auth_headers(user) for name, user in people.items()}
@@ -82,7 +82,7 @@ def test_file_is_private(client, world, settings):
     assert not settings.upload_dir.exists() or not any(settings.upload_dir.rglob("*.pdf"))
 
 
-@pytest.mark.parametrize("who", ["booker", "admin", "owner", "pitika", "lead", "helper"])
+@pytest.mark.parametrize("who", ["booker", "admin", "owner", "protocol", "lead", "helper"])
 def test_every_viewer_can_list_and_download(client, world, who):
     w = world()
     file_id = upload(client, w).json()["id"]
@@ -92,7 +92,7 @@ def test_every_viewer_can_list_and_download(client, world, who):
     assert response.content == PDF
 
 
-@pytest.mark.parametrize("who", ["stranger", "far_pitika", "other_helper"])
+@pytest.mark.parametrize("who", ["stranger", "far_protocol", "other_helper"])
 def test_non_viewer_gets_404(client, world, who):
     w = world()
     file_id = upload(client, w).json()["id"]
@@ -103,7 +103,7 @@ def test_non_viewer_gets_404(client, world, who):
     assert error(client.delete(f"{w.url}/{file_id}", headers=headers)) == (404, "NOT_FOUND")
 
 
-@pytest.mark.parametrize("who", ["admin", "owner", "pitika"])
+@pytest.mark.parametrize("who", ["admin", "owner", "protocol"])
 def test_viewer_who_is_not_the_booker_cannot_change(client, world, who):
     w = world()
     file_id = upload(client, w).json()["id"]

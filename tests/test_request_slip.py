@@ -52,7 +52,7 @@ def confirmed(frozen, db_session, settings, make_bookable_room, make_booking, ma
         booking = make_booking(
             room,
             maker,
-            status=BookingStatus.PENDING_PITIKA,
+            status=BookingStatus.PENDING_PROTOCOL,
             sessions=sessions,
             **{**values, **fields},
         )
@@ -101,29 +101,29 @@ def test_booker_downloads_the_slip(client, auth_headers, confirmed, maker, org, 
     assert len(document.inline_shapes) == 5  # the logo, the booker and the three boxes
 
 
-def test_admin_and_the_pitika_of_the_province_download(
-    client, auth_headers, as_admin, confirmed, make_pitika, org
+def test_admin_and_the_protocol_of_the_province_download(
+    client, auth_headers, as_admin, confirmed, make_protocol, org
 ):
     booking = confirmed()
     assert client.get(url(booking), headers=as_admin).status_code == 200
-    assert client.get(url(booking), headers=auth_headers(make_pitika())).status_code == 200
+    assert client.get(url(booking), headers=auth_headers(make_protocol())).status_code == 200
 
 
-def test_others_do_not(client, auth_headers, confirmed, make_pitika, make_user, org, db_session):
+def test_others_do_not(client, auth_headers, confirmed, make_protocol, make_user, org, db_session):
     booking = confirmed()
     owner = make_user(roles=["ROOM_OWNER"])
     booking.room.room_owner_id = owner.id
     db_session.flush()
     assert client.get(url(booking), headers=auth_headers(owner)).status_code == 403
-    far_pitika = make_pitika(province="KAMPOT")
-    assert client.get(url(booking), headers=auth_headers(far_pitika)).status_code in (403, 404)
+    far_protocol = make_protocol(province="KAMPOT")
+    assert client.get(url(booking), headers=auth_headers(far_protocol)).status_code in (403, 404)
     stranger = make_user(roles=["STAFF"])
     assert client.get(url(booking), headers=auth_headers(stranger)).status_code == 404
     assert client.get(url(booking)).status_code == 401
 
 
 @pytest.mark.parametrize(
-    "status", [BookingStatus.PENDING_PITIKA, BookingStatus.REJECTED, BookingStatus.CANCELLED]
+    "status", [BookingStatus.PENDING_PROTOCOL, BookingStatus.REJECTED, BookingStatus.CANCELLED]
 )
 def test_only_a_confirmed_booking_has_a_slip(
     client, auth_headers, make_bookable_room, make_booking, maker, status

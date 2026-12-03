@@ -56,7 +56,7 @@ beforeEach(() => {
     vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input))
       calls.push(`${url.pathname}${url.search}`)
-      if (url.pathname === '/api/v1/pitika/bookings/decided') return json({ ...answer, page: 1, size: 20 })
+      if (url.pathname === '/api/v1/protocol/bookings/decided') return json({ ...answer, page: 1, size: 20 })
       const one = /^\/api\/v1\/bookings\/(\d+)$/.exec(url.pathname)
       if (one) {
         await slow[Number(one[1])]
@@ -99,7 +99,7 @@ const card = (wrapper: Awaited<ReturnType<typeof mountList>>['wrapper'], id: num
 const panel = () => document.body.querySelector('.review-panel')?.closest('[role="dialog"]') as HTMLElement | null
 
 describe('DecidedList', () => {
-  it("says who decided each one: me, another Pitika, or an Admin as a backup (owner, 17 Nov 2026)", async () => {
+  it("says who decided each one: me, another Protocol, or an Admin as a backup (owner, 17 Nov 2026)", async () => {
     useSessionStore().user = { id: 5 } as never
     answer = {
       items: [
@@ -116,7 +116,7 @@ describe('DecidedList', () => {
 
   it('asks for my approvals, 20 a page', async () => {
     await mountList('APPROVED')
-    expect(calls).toContain('/api/v1/pitika/bookings/decided?decision=APPROVED&page=1&size=20')
+    expect(calls).toContain('/api/v1/protocol/bookings/decided?decision=APPROVED&page=1&size=20')
   })
 
   it('groups the cards under decision days with their counts', async () => {
@@ -164,7 +164,7 @@ describe('DecidedList', () => {
     answer = { items: REJECTED, total: 1 }
     const { wrapper } = await mountList('REJECTED', '/review?tab=rejected')
 
-    expect(calls).toContain('/api/v1/pitika/bookings/decided?decision=REJECTED&page=1&size=20')
+    expect(calls).toContain('/api/v1/protocol/bookings/decided?decision=REJECTED&page=1&size=20')
     expect(card(wrapper, 41).find('.mark.no').exists()).toBe(true)
     expect(card(wrapper, 41).get('.note').text()).toBe('Reason: “Room is closed for repair”')
     expect(wrapper.get('.day-head .n').text()).toBe('1 rejected')
@@ -200,7 +200,7 @@ describe('DecidedList', () => {
     expect(router.currentRoute.value.query.id).toBe('32')
     expect(calls).toContain('/api/v1/bookings/32')
     expect(panel()?.textContent).toContain('Confirmed')
-    expect(panel()?.textContent).not.toContain('Waiting for Pitika')
+    expect(panel()?.textContent).not.toContain('Waiting for Protocol')
     const buttons = [...(panel()?.querySelectorAll('button') ?? [])].map((b) => b.textContent?.trim())
     expect(buttons).not.toContain('Approve')
     expect(buttons).not.toContain('Reject')
@@ -230,6 +230,6 @@ describe('DecidedList', () => {
 
     expect(wrapper.get('.range').text()).toContain('25')
     await mountList('APPROVED', '/review?tab=approved&page=2')
-    expect(calls).toContain('/api/v1/pitika/bookings/decided?decision=APPROVED&page=2&size=20')
+    expect(calls).toContain('/api/v1/protocol/bookings/decided?decision=APPROVED&page=2&size=20')
   })
 })

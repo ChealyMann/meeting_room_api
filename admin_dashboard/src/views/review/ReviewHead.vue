@@ -1,14 +1,14 @@
 <script setup lang="ts">
-// The To review head (spec 2026-11-05-pitika-decided-design, "Head"): today's ring, the title,
+// The To review head (spec 2026-11-05-protocol-decided-design, "Head"): today's ring, the title,
 // one calm line, and the Waiting / Approved / Rejected switch with today's numbers. Drawn by
 // QueueHead, like the IT setup head.
 import { computed } from 'vue'
 
-import type { PitikaSummary } from '../../api/types'
+import type { ProtocolSummary } from '../../api/types'
 import QueueHead, { type HeadRing, type HeadTab } from '../../components/QueueHead.vue'
 import { ringArcs, summaryLine, type Tab } from '../../utils/decided'
 
-const props = withDefaults(defineProps<{ summary: PitikaSummary | null; tab: Tab; title?: string; team?: boolean }>(), {
+const props = withDefaults(defineProps<{ summary: ProtocolSummary | null; tab: Tab; title?: string; team?: boolean }>(), {
   title: 'To review',
   team: false,
 })

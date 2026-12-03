@@ -13,7 +13,7 @@ Admin dashboard (`admin_dashboard/`, not built yet): Vue 3 with the Composition 
 ## Users
 
 - **Admin** (only user of this version): staff of the National Bank of Cambodia who set up and maintain the room booking data. Uses the dashboard every day, making many changes: rooms, offices, buildings, floors, room types, equipment, departments, divisions, positions, users and roles.
-- Other roles (Room owner, Staff, Pitika, IT Lead, IT Staff) have no dashboard access yet; their permissions are undecided.
+- Other roles (Room owner, Staff, Protocol, IT Lead, IT Staff) have no dashboard access yet; their permissions are undecided.
 
 ## Product Purpose
 

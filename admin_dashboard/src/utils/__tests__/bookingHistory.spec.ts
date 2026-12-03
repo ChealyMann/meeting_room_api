@@ -60,27 +60,27 @@ const bar = (b: BookingDetail, now = BEFORE) => buildHistory(b, now).steps.map((
 const rows = (b: BookingDetail, now = BEFORE) => buildHistory(b, now).events.map((e) => e.label)
 
 describe('buildHistory', () => {
-  it('waits for Pitika on a shared room', () => {
+  it('waits for Protocol on a shared room', () => {
     const b = booking()
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:now', 'Confirmed:todo'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:now', 'Confirmed:todo'])
     const events = buildHistory(b).events
-    expect(events.map((e) => e.label)).toEqual(['Sent', 'Waiting for Pitika'])
+    expect(events.map((e) => e.label)).toEqual(['Sent', 'Waiting for Protocol'])
     expect(events[0]).toMatchObject({ at: '4 Nov 2026, 08:36', name: 'Touch Bunthoeun', role: 'booker' })
-    expect(events[1]).toMatchObject({ kind: 'waiting', at: null, role: 'pitika' })
+    expect(events[1]).toMatchObject({ kind: 'waiting', at: null, role: 'protocol' })
   })
 
-  it('goes from Pitika to the owner on a private room', () => {
+  it('goes from Protocol to the owner on a private room', () => {
     const b = booking({
       route: 'R2',
       status: 'PENDING_OWNER',
       display_status: 'PENDING_OWNER',
-      reviews: [review('PITIKA', 'APPROVED', LATER, 'Chan Sophea', { notes: 'Looks fine.' })],
+      reviews: [review('PROTOCOL', 'APPROVED', LATER, 'Chan Sophea', { notes: 'Looks fine.' })],
     })
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:done', 'Room owner:now', 'Confirmed:todo'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:done', 'Room owner:now', 'Confirmed:todo'])
     expect(rows(b)).toEqual(['Sent', 'Approved', 'Waiting for the room owner'])
-    expect(buildHistory(b).events[1]).toMatchObject({ name: 'Chan Sophea', role: 'pitika', note: 'Looks fine.' })
+    expect(buildHistory(b).events[1]).toMatchObject({ name: 'Chan Sophea', role: 'protocol', note: 'Looks fine.' })
   })
 
   it('shows the IT steps while IT gets ready', () => {
@@ -88,11 +88,11 @@ describe('buildHistory', () => {
       has_it: true,
       status: 'SETUP_IN_PROGRESS',
       display_status: 'SETUP_IN_PROGRESS',
-      reviews: [review('PITIKA', 'APPROVED', LATER, 'Chan Sophea')],
+      reviews: [review('PROTOCOL', 'APPROVED', LATER, 'Chan Sophea')],
       it: it_({ status: 'ASSIGNED', forwarded_at: LATER, assigned_at: NEXT_DAY, staff: [{ id: 8, name_en: 'Sok Pisey' }] }),
     })
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:done', 'IT setup:now', 'Confirmed:todo'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:done', 'IT setup:now', 'Confirmed:todo'])
     expect(rows(b)).toEqual(['Sent', 'Approved', 'Sent to IT', 'Staff assigned', 'Waiting for IT to be ready'])
     expect(buildHistory(b).events[3]).toMatchObject({ role: 'it', name: null, note: 'Staff: Sok Pisey' })
   })
@@ -101,11 +101,11 @@ describe('buildHistory', () => {
     const b = booking({
       status: 'CONFIRMED',
       display_status: 'COMPLETED',
-      reviews: [review('PITIKA', 'APPROVED', LATER, 'Chan Sophea')],
+      reviews: [review('PROTOCOL', 'APPROVED', LATER, 'Chan Sophea')],
       last_end: { date: '2026-11-10', time: '10:30' },
     })
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:done', 'Confirmed:done', 'Ended:done'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:done', 'Confirmed:done', 'Ended:done'])
     expect(rows(b)).toEqual(['Sent', 'Approved', 'Confirmed', 'Meeting ended'])
     const events = buildHistory(b).events
     expect(events[2]).toMatchObject({ at: '4 Nov 2026, 11:00', role: 'system' })
@@ -120,11 +120,11 @@ describe('buildHistory', () => {
       status: 'CONFIRMED',
       display_status: 'CONFIRMED',
       confirmed_at: LATER,
-      reviews: [review('PITIKA', 'APPROVED', LATER, 'Chan Sophea')],
+      reviews: [review('PROTOCOL', 'APPROVED', LATER, 'Chan Sophea')],
       it: it_({ status: 'ASSIGNED', forwarded_at: LATER, assigned_at: NEXT_DAY, staff: [{ id: 8, name_en: 'Sok Pisey' }] }),
     })
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:done', 'Confirmed:done', 'IT setup:now'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:done', 'Confirmed:done', 'IT setup:now'])
     expect(rows(b)).toEqual(['Sent', 'Approved', 'Confirmed', 'Sent to IT', 'Staff assigned', 'Waiting for IT to be ready'])
     expect(buildHistory(b, BEFORE).events[2]!.at).toBe('4 Nov 2026, 11:00')
   })
@@ -135,11 +135,11 @@ describe('buildHistory', () => {
       status: 'CONFIRMED',
       display_status: 'COMPLETED',
       confirmed_at: LATER,
-      reviews: [review('PITIKA', 'APPROVED', LATER, 'Chan Sophea')],
+      reviews: [review('PROTOCOL', 'APPROVED', LATER, 'Chan Sophea')],
       it: it_({ status: 'READY', forwarded_at: LATER, assigned_at: LATER, ready_at: NEXT_DAY }),
     })
 
-    expect(bar(b, AFTER)).toEqual(['Sent:done', 'Pitika:done', 'Confirmed:done', 'IT setup:done', 'Ended:done'])
+    expect(bar(b, AFTER)).toEqual(['Sent:done', 'Protocol:done', 'Confirmed:done', 'IT setup:done', 'Ended:done'])
     expect(rows(b, AFTER)).toEqual(['Sent', 'Approved', 'Confirmed', 'Sent to IT', 'Staff assigned', 'IT ready', 'Meeting ended'])
   })
 
@@ -149,17 +149,17 @@ describe('buildHistory', () => {
       status: 'CONFIRMED',
       display_status: 'CONFIRMED',
       confirmed_at: LATER,
-      reviews: [review('PITIKA', 'APPROVED', LATER, 'Chan Sophea')],
+      reviews: [review('PROTOCOL', 'APPROVED', LATER, 'Chan Sophea')],
       it: it_({ status: 'ASSIGNED', forwarded_at: LATER, assigned_at: LATER }),
     })
 
-    expect(bar(b, AFTER)).toEqual(['Sent:done', 'Pitika:done', 'Confirmed:done', 'IT setup:stop'])
+    expect(bar(b, AFTER)).toEqual(['Sent:done', 'Protocol:done', 'Confirmed:done', 'IT setup:stop'])
     expect(rows(b, AFTER)).not.toContain('Waiting for IT to be ready')
   })
 
-  it('shows IT setup still to come while the booking waits for Pitika', () => {
+  it('shows IT setup still to come while the booking waits for Protocol', () => {
     const b = booking({ has_it: true, it: it_() })
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:now', 'Confirmed:todo', 'IT setup:todo'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:now', 'Confirmed:todo', 'IT setup:todo'])
   })
 
   it('reads an old booking confirmed by IT (no confirm time) in the new order', () => {
@@ -167,11 +167,11 @@ describe('buildHistory', () => {
       has_it: true,
       status: 'CONFIRMED',
       display_status: 'CONFIRMED',
-      reviews: [review('PITIKA', 'APPROVED', SENT, 'Chan Sophea')],
+      reviews: [review('PROTOCOL', 'APPROVED', SENT, 'Chan Sophea')],
       it: it_({ status: 'READY', forwarded_at: SENT, assigned_at: LATER, ready_at: NEXT_DAY }),
     })
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:done', 'Confirmed:done', 'IT setup:done'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:done', 'Confirmed:done', 'IT setup:done'])
     expect(rows(b)).toEqual(['Sent', 'Approved', 'Sent to IT', 'Staff assigned', 'IT ready', 'Confirmed'])
     expect(buildHistory(b).events.at(-1)!.at).toBe('5 Nov 2026, 07:49')
   })
@@ -181,24 +181,24 @@ describe('buildHistory', () => {
       has_it: true,
       status: 'CONFIRMED',
       display_status: 'CONFIRMED',
-      reviews: [review('PITIKA', 'APPROVED', SENT, 'Chan Sophea')],
+      reviews: [review('PROTOCOL', 'APPROVED', SENT, 'Chan Sophea')],
       it: it_({ forwarded_at: SENT }),
     })
 
-    expect(bar(b, AFTER)).toEqual(['Sent:done', 'Pitika:done', 'Confirmed:done', 'IT setup:stop'])
+    expect(bar(b, AFTER)).toEqual(['Sent:done', 'Protocol:done', 'Confirmed:done', 'IT setup:stop'])
     expect(rows(b, AFTER)).toEqual(['Sent', 'Approved', 'Sent to IT'])
   })
 
-  it("confirms the owner's own room at once, with Pitika not needed", () => {
+  it("confirms the owner's own room at once, with Protocol not needed", () => {
     const b = booking({
       route: 'R3',
       status: 'CONFIRMED',
       display_status: 'CONFIRMED',
-      reviews: [{ ...review('PITIKA', 'NOT_REQUIRED', SENT, 'x'), reviewer: null }],
+      reviews: [{ ...review('PROTOCOL', 'NOT_REQUIRED', SENT, 'x'), reviewer: null }],
     })
 
     expect(bar(b)).toEqual(['Sent:done', 'Confirmed:done'])
-    expect(rows(b)).toEqual(['Sent', 'Pitika not needed', 'Confirmed'])
+    expect(rows(b)).toEqual(['Sent', 'Protocol not needed', 'Confirmed'])
     expect(buildHistory(b).events[1]).toMatchObject({ role: 'system', name: null })
   })
 
@@ -209,13 +209,13 @@ describe('buildHistory', () => {
       status: 'REJECTED',
       display_status: 'REJECTED',
       reviews: [
-        review('PITIKA', 'APPROVED', LATER, 'Chan Sophea'),
+        review('PROTOCOL', 'APPROVED', LATER, 'Chan Sophea'),
         review('OWNER', 'REJECTED', NEXT_DAY, 'Keo Vanna', { notes: reason }),
       ],
       rejection: { rejected_by: 'OWNER', actor: { id: 5, name_en: 'Keo Vanna' }, reason, decided_at: NEXT_DAY, by_admin: false },
     })
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:done', 'Room owner:stop', 'Confirmed:todo'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:done', 'Room owner:stop', 'Confirmed:todo'])
     expect(rows(b)).toEqual(['Sent', 'Approved', 'Rejected'])
     expect(buildHistory(b).events[2]).toMatchObject({ name: 'Keo Vanna', role: 'owner', note: reason })
   })
@@ -233,7 +233,7 @@ describe('buildHistory', () => {
       },
     })
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:stop', 'Confirmed:todo'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:stop', 'Confirmed:todo'])
     expect(buildHistory(b).events[1]).toMatchObject({ kind: 'expired', label: 'Expired', role: 'system', name: null })
   })
 
@@ -256,28 +256,28 @@ describe('buildHistory', () => {
       status: 'CANCELLED',
       display_status: 'CANCELLED',
       reviews: [
-        review('PITIKA', 'APPROVED', SENT, 'Chan Sophea'),
+        review('PROTOCOL', 'APPROVED', SENT, 'Chan Sophea'),
         review('OWNER', 'APPROVED', NEXT_DAY, 'Mann Chealy', { by_admin: true }),
       ],
       cancelled_at: NEXT_DAY,
       cancelled_by: { id: 3, name_en: 'Mann Chealy' },
     })
 
-    expect(bar(b)).toEqual(['Sent:done', 'Pitika:done', 'Room owner:done', 'Confirmed:done', 'Cancelled:stop'])
+    expect(bar(b)).toEqual(['Sent:done', 'Protocol:done', 'Room owner:done', 'Confirmed:done', 'Cancelled:stop'])
     const events = buildHistory(b).events
     expect(events.map((e) => e.label)).toEqual(['Sent', 'Approved', 'Approved', 'Confirmed', 'Cancelled'])
     expect(events[2]).toMatchObject({ name: 'Mann Chealy', role: 'admin', forRole: 'owner' })
     expect(events[4]).toMatchObject({ name: 'Mann Chealy', role: 'admin' })
   })
 
-  it('shows the Admin rejecting for Pitika', () => {
+  it('shows the Admin rejecting for Protocol', () => {
     const b = booking({
       status: 'REJECTED',
       display_status: 'REJECTED',
-      rejection: { rejected_by: 'PITIKA', actor: { id: 3, name_en: 'Mann Chealy' }, reason: 'No.', decided_at: LATER, by_admin: true },
+      rejection: { rejected_by: 'PROTOCOL', actor: { id: 3, name_en: 'Mann Chealy' }, reason: 'No.', decided_at: LATER, by_admin: true },
     })
 
-    expect(buildHistory(b).events[1]).toMatchObject({ role: 'admin', forRole: 'pitika', note: 'No.' })
+    expect(buildHistory(b).events[1]).toMatchObject({ role: 'admin', forRole: 'protocol', note: 'No.' })
   })
 
   it('says the system cancelled when nobody is named', () => {

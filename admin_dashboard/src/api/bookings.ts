@@ -22,7 +22,7 @@ export function getRoomSchedule(client: ApiClient, roomId: number, from: string,
 
 /** Food orders of bookings whose first session is on `day`; the Admin sees every province. */
 export function getFoodList(client: ApiClient, day: string): Promise<ItemList<CateringOrderItem>> {
-  return client.request<ItemList<CateringOrderItem>>('GET', '/api/v1/pitika/catering' + toQuery({ date: day }))
+  return client.request<ItemList<CateringOrderItem>>('GET', '/api/v1/protocol/catering' + toQuery({ date: day }))
 }
 
 /** The API's filters for the Admin list (B-32). `status` is a display status; days are Phnom Penh days. */
@@ -41,32 +41,32 @@ export function listBookingPage(client: ApiClient, f: BookingFilters): Promise<P
   return client.request<Page<BookingListItem>>('GET', '/api/v1/bookings' + toQuery({ ...f }))
 }
 
-/** The Pitika's list: bookings of rooms in their province (no province filter; empty with none). */
-export function listPitikaBookingPage(client: ApiClient, f: BookingFilters): Promise<Page<BookingListItem>> {
+/** The Protocol's list: bookings of rooms in their province (no province filter; empty with none). */
+export function listProtocolBookingPage(client: ApiClient, f: BookingFilters): Promise<Page<BookingListItem>> {
   const { province: _province, ...rest } = f
-  return client.request<Page<BookingListItem>>('GET', '/api/v1/pitika/bookings' + toQuery({ ...rest }))
+  return client.request<Page<BookingListItem>>('GET', '/api/v1/protocol/bookings' + toQuery({ ...rest }))
 }
 
-// The Pitika's decisions (T3 to T6): notes are optional; a reason is 5 to 1000 characters.
-const PITIKA = '/api/v1/pitika/bookings'
-export function pitikaApprove(client: ApiClient, id: number, body: { notes: string | null; version: number }): Promise<BookingDetail> {
-  return client.request<BookingDetail>('POST', `${PITIKA}/${id}/approve`, { json: body })
+// The Protocol's decisions (T3 to T6): notes are optional; a reason is 5 to 1000 characters.
+const PROTOCOL = '/api/v1/protocol/bookings'
+export function protocolApprove(client: ApiClient, id: number, body: { notes: string | null; version: number }): Promise<BookingDetail> {
+  return client.request<BookingDetail>('POST', `${PROTOCOL}/${id}/approve`, { json: body })
 }
-export function pitikaReject(client: ApiClient, id: number, body: { reason: string; version: number }): Promise<BookingDetail> {
-  return client.request<BookingDetail>('POST', `${PITIKA}/${id}/reject`, { json: body })
+export function protocolReject(client: ApiClient, id: number, body: { reason: string; version: number }): Promise<BookingDetail> {
+  return client.request<BookingDetail>('POST', `${PROTOCOL}/${id}/reject`, { json: body })
 }
 
-/** The bookings this Pitika approved or rejected, newest decision first (their province only). */
-export function listPitikaDecidedPage(
+/** The bookings this Protocol approved or rejected, newest decision first (their province only). */
+export function listProtocolDecidedPage(
   client: ApiClient,
   f: Omit<BookingFilters, 'status' | 'province'> & { decision: 'APPROVED' | 'REJECTED' },
 ): Promise<Page<DecidedBookingItem>> {
-  return client.request<Page<DecidedBookingItem>>('GET', `${PITIKA}/decided` + toQuery({ ...f }))
+  return client.request<Page<DecidedBookingItem>>('GET', `${PROTOCOL}/decided` + toQuery({ ...f }))
 }
 
-/** Waiting in the province now, and this Pitika's approvals and rejections today. */
-export function getPitikaSummary(client: ApiClient): Promise<ReviewSummary> {
-  return client.request<ReviewSummary>('GET', `${PITIKA}/summary`)
+/** Waiting in the province now, and this Protocol's approvals and rejections today. */
+export function getProtocolSummary(client: ApiClient): Promise<ReviewSummary> {
+  return client.request<ReviewSummary>('GET', `${PROTOCOL}/summary`)
 }
 
 // The room owner's list and decisions (T7 to T9): bookings of the private rooms they own now.

@@ -11,10 +11,10 @@ export interface ProcessStep {
   state: StepState
 }
 
-export type RoleKey = 'booker' | 'pitika' | 'owner' | 'it' | 'system' | 'admin'
+export type RoleKey = 'booker' | 'protocol' | 'owner' | 'it' | 'system' | 'admin'
 export const ROLE_LABELS: Record<RoleKey, string> = {
   booker: 'Booker',
-  pitika: 'Pitika',
+  protocol: 'Protocol',
   owner: 'Room owner',
   it: 'IT Lead',
   system: 'System',
@@ -53,15 +53,15 @@ export interface BookingHistory {
   events: HistoryEvent[]
 }
 
-type Stage = 'PITIKA' | 'OWNER'
-const STAGE_ROLE: Record<Stage, RoleKey> = { PITIKA: 'pitika', OWNER: 'owner' }
-const STAGE_LABEL: Record<Stage, string> = { PITIKA: 'Pitika', OWNER: 'Room owner' }
+type Stage = 'PROTOCOL' | 'OWNER'
+const STAGE_ROLE: Record<Stage, RoleKey> = { PROTOCOL: 'protocol', OWNER: 'owner' }
+const STAGE_LABEL: Record<Stage, string> = { PROTOCOL: 'Protocol', OWNER: 'Room owner' }
 
-/** Pitika only (R1, R4), Pitika then the owner (R2), nobody (R3: the owner's own room). */
+/** Protocol only (R1, R4), Protocol then the owner (R2), nobody (R3: the owner's own room). */
 function stagesOf(route: string): Stage[] {
-  if (route === 'R2') return ['PITIKA', 'OWNER']
+  if (route === 'R2') return ['PROTOCOL', 'OWNER']
   if (route === 'R3') return []
-  return ['PITIKA']
+  return ['PROTOCOL']
 }
 
 /** `now` decides whether a setup IT never marked ready was missed (the meeting started). */
@@ -205,7 +205,7 @@ export function buildHistory(b: BookingDetail, now: Date = new Date()): BookingH
   const events = timed.sort((x, y) => x.ms - y.ms).map((t) => t.event)
 
   const waiting: Partial<Record<string, Omit<HistoryEvent, 'at' | 'kind' | 'name'>>> = {
-    PENDING_PITIKA: { label: 'Waiting for Pitika', role: 'pitika' },
+    PENDING_PROTOCOL: { label: 'Waiting for Protocol', role: 'protocol' },
     PENDING_OWNER: { label: 'Waiting for the room owner', role: 'owner' },
     SETUP_IN_PROGRESS: { label: 'Waiting for IT to be ready', role: 'it' },
   }

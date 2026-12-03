@@ -36,7 +36,7 @@ beforeEach(() => {
     'fetch',
     vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input))
-      if (url.pathname === '/api/v1/bookings' || url.pathname === '/api/v1/pitika/bookings' || url.pathname === '/api/v1/owner/bookings') {
+      if (url.pathname === '/api/v1/bookings' || url.pathname === '/api/v1/protocol/bookings' || url.pathname === '/api/v1/owner/bookings') {
         const who = url.pathname.split('/')[3]
         listCalls.push(url.pathname === '/api/v1/bookings' ? url.search : `${who}${url.search}`)
         return listAnswer()
@@ -84,7 +84,7 @@ describe('BookingsView', () => {
     expect(row.text()).toContain('Sok Dara')
     expect(row.text()).toContain('Tue 10 Nov 2026')
     expect(row.text()).toContain('+2 more')
-    expect(row.text()).toContain('Waiting for Pitika')
+    expect(row.text()).toContain('Waiting for Protocol')
     expect(row.find('[aria-label="Food ordered"]').exists()).toBe(true)
     expect(row.find('[aria-label="IT help asked"]').exists()).toBe(false)
     expect(wrapper.get('.count').text()).toBe('001 booking')
@@ -167,11 +167,11 @@ describe('BookingsView', () => {
     expect(router.currentRoute.value.query.id).toBe('12')
   })
 
-  it('lists the Pitika province for a Pitika, with no province filter', async () => {
-    useSessionStore().user = { roles: [{ code: 'PITIKA' }, { code: 'STAFF' }] } as never
+  it('lists the Protocol province for a Protocol, with no province filter', async () => {
+    useSessionStore().user = { roles: [{ code: 'PROTOCOL' }, { code: 'STAFF' }] } as never
     await mountAt('/bookings')
 
-    expect(listCalls).toEqual(['pitika?page=1&size=20'])
+    expect(listCalls).toEqual(['protocol?page=1&size=20'])
     expect(document.querySelector('#filter-province')).toBeNull()
     expect(document.querySelector('#filter-status')).not.toBeNull()
   })
@@ -188,15 +188,15 @@ describe('BookingsView', () => {
     expect(actionCalls).toEqual([])
   })
 
-  it('uses the Pitika list for a Pitika who also owns a room', async () => {
-    useSessionStore().user = { id: 7, roles: [{ code: 'PITIKA' }, { code: 'ROOM_OWNER' }] } as never
+  it('uses the Protocol list for a Protocol who also owns a room', async () => {
+    useSessionStore().user = { id: 7, roles: [{ code: 'PROTOCOL' }, { code: 'ROOM_OWNER' }] } as never
     await mountAt('/bookings')
 
-    expect(listCalls).toEqual(['pitika?page=1&size=20'])
+    expect(listCalls).toEqual(['protocol?page=1&size=20'])
   })
 
-  it('keeps the Admin list for an Admin who is also Pitika', async () => {
-    useSessionStore().user = { roles: [{ code: 'ADMIN' }, { code: 'PITIKA' }] } as never
+  it('keeps the Admin list for an Admin who is also Protocol', async () => {
+    useSessionStore().user = { roles: [{ code: 'ADMIN' }, { code: 'PROTOCOL' }] } as never
     await mountAt('/bookings')
 
     expect(listCalls).toEqual(['?page=1&size=20'])

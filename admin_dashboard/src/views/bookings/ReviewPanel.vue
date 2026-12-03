@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One booking waiting for the Pitika (spec 2026-11-05-pitika-review-design, "The side panel"):
+// One booking waiting for the Protocol (spec 2026-11-05-protocol-review-design, "The side panel"):
 // a small room photo by the title and the code (the room is in the Details tab's Room section,
 // 17 Nov 2026), a thin step bar (look B, owner pick 16 Nov 2026), a one-line note when there is
 // one, then tabs: the meeting, the food and the IT help, history; then Reject and Approve.
@@ -28,13 +28,13 @@ const props = defineProps<{
   booking: BookingDetail
   /** The room's cover photo (full size), or null. */
   photoPath: string | null
-  /** A booking already decided: where it is now, and only Close (spec 2026-11-05-pitika-decided). */
+  /** A booking already decided: where it is now, and only Close (spec 2026-11-05-protocol-decided). */
   readOnly?: boolean
-  /** The subtitle while it waits ("Waiting for Pitika", "Waiting for room owner"). */
+  /** The subtitle while it waits ("Waiting for Protocol", "Waiting for room owner"). */
   waitingLabel?: string
-  /** The Food & IT card this reviewer checks, on a light background (Pitika: food). */
+  /** The Food & IT card this reviewer checks, on a light background (Protocol: food). */
   leadCard?: 'food' | 'it' | null
-  /** One note for the reviewer on amber wash (the R4 note, the Pitika's notes), or null. */
+  /** One note for the reviewer on amber wash (the R4 note, the Protocol's notes), or null. */
   note?: string | null
   /** Public holidays by day: the sessions on one are marked in When (To review). */
   holidays?: HolidayMap
@@ -77,7 +77,7 @@ const tabs = computed(() => {
   >
     <template #lead><RoomPhoto class="room-thumb" :path="photoPath" :alt="booking.room.name_en" /></template>
     <div class="review-panel">
-      <StepProgress :steps="steps" :label="readOnly ? statusLabel(booking.display_status) : (waitingLabel ?? 'Waiting for Pitika')" />
+      <StepProgress :steps="steps" :label="readOnly ? statusLabel(booking.display_status) : (waitingLabel ?? 'Waiting for Protocol')" />
 
       <p v-if="note" class="warn">
         <TriangleAlert aria-hidden="true" />

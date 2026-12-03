@@ -33,7 +33,7 @@ const detail = (changes: Record<string, unknown> = {}) => ({
   catering: null,
   it: null,
   reviews: [
-    { stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Pitika' }, notes: 'Fine', reviewed_at: '2026-11-04T02:00:00Z' },
+    { stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Protocol' }, notes: 'Fine', reviewed_at: '2026-11-04T02:00:00Z' },
   ],
   rejection: null,
   cancelled_at: null,
@@ -172,9 +172,9 @@ describe('BookingPanel', () => {
     })
     await mountAt('/bookings?id=12')
 
-    // The bar: sent, Pitika approved, the owner stopped it, never confirmed.
-    expect(steps()).toEqual(['Sent done', 'Pitika done', 'Room owner stop', 'Confirmed todo'])
-    expect(historyRow('Approved')).toMatchObject({ who: 'Chan Pitika', role: 'Pitika' })
+    // The bar: sent, Protocol approved, the owner stopped it, never confirmed.
+    expect(steps()).toEqual(['Sent done', 'Protocol done', 'Room owner stop', 'Confirmed todo'])
+    expect(historyRow('Approved')).toMatchObject({ who: 'Chan Protocol', role: 'Protocol' })
     expect(historyRow('Rejected')).toMatchObject({ who: 'Keo Owner', role: 'Room owner', note: 'Room is closed that day.' })
   })
 
@@ -184,7 +184,7 @@ describe('BookingPanel', () => {
       status: 'REJECTED',
       display_status: 'REJECTED',
       reviews: [
-        { stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Pitika' }, notes: 'Fine', reviewed_at: '2026-11-04T02:00:00Z' },
+        { stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Protocol' }, notes: 'Fine', reviewed_at: '2026-11-04T02:00:00Z' },
         { stage: 'OWNER', decision: 'REJECTED', reviewer: { id: 5, name_en: 'Keo Owner' }, notes: reason, reviewed_at: '2026-11-04T03:00:00Z' },
       ],
       rejection: { rejected_by: 'OWNER', actor: { id: 5, name_en: 'Keo Owner' }, reason, decided_at: '2026-11-04T03:00:00Z' },
@@ -223,7 +223,7 @@ describe('BookingPanel', () => {
   })
 
   it('has no door pass button before the booking is confirmed', async () => {
-    current = detail({ status: 'PENDING_PITIKA', display_status: 'PENDING_PITIKA' })
+    current = detail({ status: 'PENDING_PROTOCOL', display_status: 'PENDING_PROTOCOL' })
     await mountAt('/bookings?id=12')
 
     expect(eye('Show door pass')).toBeUndefined()
@@ -277,7 +277,7 @@ describe('BookingPanel', () => {
   })
 
   it('has no request slip button before the booking is confirmed', async () => {
-    current = detail({ status: 'PENDING_PITIKA', display_status: 'PENDING_PITIKA' })
+    current = detail({ status: 'PENDING_PROTOCOL', display_status: 'PENDING_PROTOCOL' })
     await mountAt('/bookings?id=12')
 
     expect(panel()!.querySelector('button[aria-label="Request slip"]')).toBeNull()
@@ -367,7 +367,7 @@ describe('BookingPanel Admin actions', () => {
   })
 
   it('says an approval with IT help confirms it (IT is an add-on since 19 Nov 2026)', async () => {
-    actions = { cancel: true, approve: true, reject: true, stage: 'PITIKA' }
+    actions = { cancel: true, approve: true, reject: true, stage: 'PROTOCOL' }
     current = detail({ route: 'R1', has_it: true })
     await mountAt('/bookings?id=12')
 
@@ -376,15 +376,15 @@ describe('BookingPanel Admin actions', () => {
   })
 
   it('shows a 403 on approve and reloads the actions', async () => {
-    actions = { cancel: true, approve: true, reject: true, stage: 'PITIKA' }
-    actionAnswer = () => json({ error: { code: 'FORBIDDEN', message: 'This office has an active Pitika. Ask them to decide.', fields: {} } }, 403)
+    actions = { cancel: true, approve: true, reject: true, stage: 'PROTOCOL' }
+    actionAnswer = () => json({ error: { code: 'FORBIDDEN', message: 'This office has an active Protocol. Ask them to decide.', fields: {} } }, 403)
     await mountAt('/bookings?id=12')
 
     await click(panelButton('Approve'))
-    expect(step()?.textContent).toContain('You act for Pitika')
+    expect(step()?.textContent).toContain('You act for Protocol')
     await click(step()!.querySelector<HTMLElement>('button.confirm')!)
 
-    expect(step()?.textContent).toContain('This office has an active Pitika. Ask them to decide.')
+    expect(step()?.textContent).toContain('This office has an active Protocol. Ask them to decide.')
     expect(calls.filter((c) => c.endsWith('/actions'))).toHaveLength(2)
   })
 
@@ -423,16 +423,16 @@ describe('BookingPanel Admin actions', () => {
   })
 
   it('keeps the decisions in their own group in the foot', async () => {
-    actions = { cancel: true, approve: true, reject: true, stage: 'PITIKA' }
+    actions = { cancel: true, approve: true, reject: true, stage: 'PROTOCOL' }
     await mountAt('/bookings?id=12')
 
     const decide = [...panel()!.querySelectorAll('.panel-foot .decide button')].map((b) => b.textContent?.trim())
     expect(decide).toEqual(['Cancel booking', 'Reject', 'Approve'])
   })
 
-  it('shows a Pitika no Admin actions and does not ask for them', async () => {
-    useSessionStore().user = { roles: [{ code: 'PITIKA' }] } as never
-    actions = { cancel: true, approve: true, reject: true, stage: 'PITIKA' }
+  it('shows a Protocol no Admin actions and does not ask for them', async () => {
+    useSessionStore().user = { roles: [{ code: 'PROTOCOL' }] } as never
+    actions = { cancel: true, approve: true, reject: true, stage: 'PROTOCOL' }
     await mountAt('/bookings?id=12')
 
     expect(calls.some((c) => c.endsWith('/actions'))).toBe(false)
@@ -448,12 +448,12 @@ describe('BookingPanel Admin actions', () => {
       cancel_reason: 'Room closed.',
       cancelled_by: { id: 3, name_en: 'Chan Admin' },
       reviews: [
-        { stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 3, name_en: 'Chan Admin' }, notes: null, reviewed_at: '2026-11-04T02:00:00Z', by_admin: true },
+        { stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 3, name_en: 'Chan Admin' }, notes: null, reviewed_at: '2026-11-04T02:00:00Z', by_admin: true },
       ],
     })
     await mountAt('/bookings?id=12')
 
-    expect(historyRow('Approved')).toMatchObject({ who: 'Chan Admin', role: 'Admin', admin: true, forRole: 'Pitika' })
+    expect(historyRow('Approved')).toMatchObject({ who: 'Chan Admin', role: 'Admin', admin: true, forRole: 'Protocol' })
     expect(historyRow('Cancelled')).toMatchObject({ who: 'Chan Admin', role: 'Admin', admin: true, note: 'Room closed.' })
   })
 })

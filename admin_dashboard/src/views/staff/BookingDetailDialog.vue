@@ -62,7 +62,7 @@ async function load() {
   }
 }
 watch(() => props.bookingId, load, { immediate: true })
-// Quiet refresh: a decision by Pitika, the owner or IT shows here with no click. Not while a
+// Quiet refresh: a decision by Protocol, the owner or IT shows here with no click. Not while a
 // cancel is on its way, and a failure keeps what is shown.
 useLiveRefresh(async () => {
   if (busy.value || !booking.value) return
@@ -76,7 +76,7 @@ function setFiles(files: AttachmentOut[]) {
 }
 
 const history = computed(() => (booking.value ? buildHistory(booking.value) : { steps: [], events: [] }))
-const open = computed(() => !!booking.value && ['PENDING_PITIKA', 'PENDING_OWNER', 'SETUP_IN_PROGRESS', 'CONFIRMED'].includes(booking.value.display_status))
+const open = computed(() => !!booking.value && ['PENDING_PROTOCOL', 'PENDING_OWNER', 'SETUP_IN_PROGRESS', 'CONFIRMED'].includes(booking.value.display_status))
 
 // The status band under the photo (owner pick, 13 Nov 2026): "Confirmed · the room is yours" on a
 // soft tone colour, with the day (or the number of sessions) at the end.
@@ -100,7 +100,7 @@ function roleOf(e: HistoryEvent): string | null {
   return e.role && e.role !== 'booker' ? ROLE_LABELS[e.role] : null
 }
 function stopHead(e: HistoryEvent): string {
-  if (e.kind === 'rejected') return `Not approved by ${ROLE_LABELS[e.forRole ?? e.role ?? 'pitika']}`
+  if (e.kind === 'rejected') return `Not approved by ${ROLE_LABELS[e.forRole ?? e.role ?? 'protocol']}`
   if (e.kind === 'expired') return 'Expired'
   if (e.role === 'booker') return 'You cancelled it'
   return e.role === 'system' ? 'Cancelled by the system' : 'Cancelled by Admin'

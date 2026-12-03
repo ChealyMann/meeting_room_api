@@ -188,7 +188,7 @@ Six fixed roles exist. Code checks the role `code`, never the display name. A us
 | `ADMIN` | Admin | Everything in this spec | All |
 | `ROOM_OWNER` | Room owner | Edit rooms they own, their photos and equipment | Rooms where `room_owner_id` is their id |
 | `STAFF` | Staff | Read places, rooms, equipment, organisation | All |
-| `PITIKA` | Pitika | Same as Staff for now; duties come with bookings | Province of their department's location |
+| `PROTOCOL` | Protocol | Same as Staff for now; duties come with bookings | Province of their department's location |
 | `IT_LEAD` | IT Lead | Same as Staff for now; duties come with bookings | Province of their department's location |
 | `IT_STAFF` | IT Staff | Same as Staff for now; duties come with bookings | Province of their department's location |
 
@@ -358,7 +358,7 @@ These 6 tables follow the ERD, plus the three columns added for sign-in and role
 | `name_kh` | `VARCHAR(100)` | No |  |
 | `name_en` | `VARCHAR(100)` | No |  |
 | `title` | `VARCHAR(20)` | Yes | One of `Mr.`, `Ms.`, `Mrs.`, `Dr.` (exact), or null |
-| `division_id` | `INT UNSIGNED` FK → `divisions.id` | Yes | Indexed. Needed for `PITIKA`, `IT_LEAD`, `IT_STAFF` |
+| `division_id` | `INT UNSIGNED` FK → `divisions.id` | Yes | Indexed. Needed for `PROTOCOL`, `IT_LEAD`, `IT_STAFF` |
 | `position_id` | `INT UNSIGNED` FK → `positions.id` | No | Indexed |
 | `email` | `VARCHAR(254)` | No | Unique. Stored lowercase |
 | `secondary_email` | `VARCHAR(254)` | Yes | Stored lowercase. Must differ from `email` |
@@ -403,7 +403,7 @@ Khmer names are not decided yet. Load them from `scripts/seed_roles.json` so the
 | `ADMIN` | Admin | To be confirmed |
 | `ROOM_OWNER` | Room owner | To be confirmed |
 | `STAFF` | Staff | To be confirmed |
-| `PITIKA` | Pitika | To be confirmed |
+| `PROTOCOL` | Protocol | To be confirmed |
 | `IT_LEAD` | IT Lead | To be confirmed |
 | `IT_STAFF` | IT Staff | To be confirmed |
 
@@ -584,7 +584,7 @@ Every endpoint returns one of these shapes. Build each as one Pydantic response 
   "UserListItem": {
     "id": 15, "staff_id": "EMP-00123", "title": "Mr.", "name_en": "Sok Dara", "name_kh": "សុខ ដារ៉ា",
     "email": "sok.dara@company.com", "division": "<NamedRef or null>", "position": "<NamedRef>",
-    "province": "<ProvinceRef or null>", "role_codes": ["STAFF", "PITIKA"],
+    "province": "<ProvinceRef or null>", "role_codes": ["STAFF", "PROTOCOL"],
     "is_active": true, "last_login_at": "2026-10-21T01:45:00Z"
   },
   "UserDetail": {
@@ -608,7 +608,7 @@ Every endpoint returns one of these shapes. Build each as one Pydantic response 
 - `signature_url` is the link to `GET /users/{id}/signature`, or `null` when the user has no signature (R19). The stored file path is never returned.
 - `avatar_url` is the link to `GET /users/{id}/avatar`, or `null` when the user has no photo (R20). It is not a field you send: photos are uploaded.
 - Changes to users or roles that clear room owners add `"rooms_unassigned": [12, 14]` to the `UserDetail` response (rule R9). The list is empty when nothing was cleared.
-- `roles` and `role_codes` are sorted in the seed order: `ADMIN`, `ROOM_OWNER`, `STAFF`, `PITIKA`, `IT_LEAD`, `IT_STAFF`.
+- `roles` and `role_codes` are sorted in the seed order: `ADMIN`, `ROOM_OWNER`, `STAFF`, `PROTOCOL`, `IT_LEAD`, `IT_STAFF`.
 
 ## 11. Endpoints: auth and current user
 
@@ -934,7 +934,7 @@ Required: `department_id` (exists, active, R2), `name_en`, `name_kh`. Optional: 
 | --- | --- | --- | --- | --- |
 | GET | `/slip-settings` | Admin | 200 `SlipSettings` | 403 |
 | PUT | `/slip-settings` | Admin | 200 `SlipSettings` | 403, 409, 422 |
-| GET | `/bookings/{id}/request-slip` | Booker, Admin, Pitika of the room's province | 200 Word file | 403, 404 |
+| GET | `/bookings/{id}/request-slip` | Booker, Admin, Protocol of the room's province | 200 Word file | 403, 404 |
 
 `SlipSettings` is one row: `{ director: {id, name_en, name_kh} | null, address_kh, updated_at }`. `PUT` takes both fields every time: `director_user_id` (an active user or `null`) and `address_kh` (1–500 characters, trimmed). The first read makes the row with the default address.
 
@@ -1051,7 +1051,7 @@ Eighteen rules, each enforced in a service function inside a database transactio
 | R3 | Deactivating never cascades to children. Reactivating a record whose parent is inactive is refused (a building under an inactive location, a floor under an inactive building, a room on an inactive floor, a department under an inactive location, a division under an inactive department). | 409 `INACTIVE_REFERENCE` |
 | R4 | Names are unique (case- and accent-insensitive): location `name_en`; building `name_en` per location; floor `floor_label` per building; category `name_en`; room `name_en` per floor; equipment `name`; department `name_en` per location; division `name_en` per department; position `name_en`. Enforce with database unique keys, and turn a race-condition `IntegrityError` into the same error. | 409 `DUPLICATE`, with the field in `fields` |
 | R5 | User `email` and `staff_id` are unique. Emails are trimmed and saved lowercase. `secondary_email` must differ from `email`. | 409 `DUPLICATE`; 422 for the secondary email |
-| R6 | A user with `PITIKA`, `IT_LEAD` or `IT_STAFF` must have a `division_id`. Checked when roles are set and when the division is removed. | 409 `DIVISION_REQUIRED` |
+| R6 | A user with `PROTOCOL`, `IT_LEAD` or `IT_STAFF` must have a `division_id`. Checked when roles are set and when the division is removed. | 409 `DIVISION_REQUIRED` |
 | R7 | A room's `room_owner_id`, when set or changed, must be an existing user who is active and has `ROOM_OWNER`. | Missing user: 422. Otherwise 409 `OWNER_INVALID` |
 | R8 | A room owner edits only rooms where they are the owner, and only the fields listed in section 13. | 403 `FORBIDDEN` |
 | R9 | When a user is deactivated, or loses `ROOM_OWNER`, every room they own gets `room_owner_id = NULL` in the same transaction. The response lists those room ids in `rooms_unassigned`. Reactivating the user or giving the role back does not restore them. | None; this always succeeds |
@@ -1189,7 +1189,7 @@ Each row is one test: the situation and the exact expected result. Build every o
 | --- | --- |
 | Create a user with an email that differs from another only by case | 409 `DUPLICATE` |
 | `secondary_email` equal to `email` (any case) | 422 |
-| Give `PITIKA` to a user with no division | 409 `DIVISION_REQUIRED` |
+| Give `PROTOCOL` to a user with no division | 409 `DIVISION_REQUIRED` |
 | Set `division_id: null` on an `IT_STAFF` user | 409 `DIVISION_REQUIRED` |
 | Deactivate a user who owns rooms 12 and 14 | 200; both rooms now no-owner; `rooms_unassigned: [12, 14]` |
 | Remove `ROOM_OWNER` from a user who owns rooms | Same as above |
@@ -1202,7 +1202,7 @@ Each row is one test: the situation and the exact expected result. Build every o
 | `PATCH /roles/{id}` with `code` | 422 |
 | Non-admin calls `GET /users` | 403 `FORBIDDEN` |
 | `password_hash` anywhere in any response | Must never appear (test the raw JSON) |
-| `GET /users?role=PITIKA&province=SIEM_REAP` | Only active and inactive Pitika users whose division's department is in a Siem Reap location |
+| `GET /users?role=PROTOCOL&province=SIEM_REAP` | Only active and inactive Protocol users whose division's department is in a Siem Reap location |
 | User with no division in a `province` filter | Never matches any province |
 
 ### Signatures
@@ -1433,7 +1433,7 @@ The booking scope comes next and will reuse this one: the province helpers, `is_
 **Left for the booking scope**
 
 - Booking tables, booking endpoints, availability by date and time, double-booking prevention.
-- Pitika approval, room owner approval, IT Lead assignment and IT Staff work.
+- Protocol approval, room owner approval, IT Lead assignment and IT Staff work.
 - Letting a booker see the door code during a confirmed booking.
 - What happens to future bookings when a room or place is deactivated, or a room loses its owner.
 - Email notifications (the `email_notifications` flag is stored now, unused).

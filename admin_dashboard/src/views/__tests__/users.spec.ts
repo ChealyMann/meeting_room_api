@@ -17,7 +17,7 @@ const ROLES = [
   ['ADMIN', 'Admin'],
   ['ROOM_OWNER', 'Room owner'],
   ['STAFF', 'Staff'],
-  ['PITIKA', 'Pitika'],
+  ['PROTOCOL', 'Protocol'],
   ['IT_LEAD', 'IT Lead'],
   ['IT_STAFF', 'IT Staff'],
 ].map(([code, name_en], i) => ({ id: i + 1, code, name_en, name_kh: `តួនាទី ${i + 1}`, is_active: true }))
@@ -31,7 +31,7 @@ const user = (id: number, changes: Record<string, unknown> = {}) => ({
   division: { id: 12, name_en: 'Software', name_kh: 'កម្មវិធី' },
   position: { id: 4, name_en: 'IT Lead', name_kh: 'ប្រធាន' },
   province: { code: 'PP', name_en: 'Phnom Penh', name_kh: 'ភ្នំពេញ' },
-  role_codes: ['STAFF', 'PITIKA'],
+  role_codes: ['STAFF', 'PROTOCOL'],
   is_active: true,
   last_login_at: null,
   ...changes,
@@ -139,9 +139,9 @@ async function fillNew() {
 
 describe('UsersView', () => {
   it('asks the API with the filters from the address', async () => {
-    await mountAt('/users?role=PITIKA&department_id=4')
+    await mountAt('/users?role=PROTOCOL&department_id=4')
 
-    expect(listCalls[listCalls.length - 1]).toBe('?department_id=4&role=PITIKA&is_active=true&page=1&size=20')
+    expect(listCalls[listCalls.length - 1]).toBe('?department_id=4&role=PROTOCOL&is_active=true&page=1&size=20')
   })
 
   it('shows serial, names with title, staff ID, roles and last sign-in', async () => {
@@ -152,7 +152,7 @@ describe('UsersView', () => {
     expect(first!.get('.name-plate .kh').text()).toBe('សុខ ដារា')
     expect(first!.get('.name-plate .en').text()).toBe('Ms. Sok Dara')
     expect(first!.text()).toContain('EMP-007')
-    expect(first!.findAll('.role').map((c) => c.text())).toEqual(['Staff', 'Pitika'])
+    expect(first!.findAll('.role').map((c) => c.text())).toEqual(['Staff', 'Protocol'])
     expect(first!.get('.last').text()).toBe('Never')
     expect(second!.text()).toContain('No roles')
     // Two roles at most, then a count of the rest that names them on hover.

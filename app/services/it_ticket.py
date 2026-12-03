@@ -325,7 +325,7 @@ def staff_picks(
     """The assign picker: active IT Staff by name; with `day`, how many setups (visible
     tickets whose first session is that day) each one already has. With `ticket_id` (404 when
     hidden): that ticket's day, and each one's other setups at the same time."""
-    users = list_it_staff(session, booking_access.pitika_province(current))
+    users = list_it_staff(session, booking_access.protocol_province(current))
     target = _load_visible(session, current, ticket_id) if ticket_id is not None else None
     if target is not None and day is None:
         day = transitions.first_start(target.booking).date()

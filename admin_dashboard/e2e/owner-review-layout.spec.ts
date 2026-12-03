@@ -61,7 +61,7 @@ const detail = (item: (typeof ITEMS)[number]) => ({
   last_end: { date: item.first_session.date, time: '23:30' },
   catering: null,
   it: item.has_it ? { ticket_id: 1, items: [{ id: 3, name: 'Video call' }], special_requirements: null, status: 'RECEIVED', technician_notes: null, staff: [], setup_date: item.first_session.date, setup_time: '07:30', forwarded_at: null, assigned_at: null, ready_at: null } : null,
-  reviews: [{ stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Sophea' }, notes: 'Please check the projector before the Governor arrives', reviewed_at: '2026-11-03T03:00:00Z', by_admin: false }],
+  reviews: [{ stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Sophea' }, notes: 'Please check the projector before the Governor arrives', reviewed_at: '2026-11-03T03:00:00Z', by_admin: false }],
   rejection: null,
   cancelled_at: null,
   cancel_reason: null,
@@ -146,7 +146,7 @@ for (const width of [1366, 900, 390]) {
 
     await expect(page.locator('.soft-row')).toHaveCount(3)
     // The Governor is said once, as the meeting type in the room line (look E, 18 Nov 2026).
-    await expect(page.locator('.soft-row').first().locator('.soft-tag')).toHaveText(['Private · reason given', '25 people · 20 seats', 'Pitika notes'])
+    await expect(page.locator('.soft-row').first().locator('.soft-tag')).toHaveText(['Private · reason given', '25 people · 20 seats', 'Protocol notes'])
     await expect(page.locator('.soft-row').first().locator('.line .kind.governor')).toBeVisible()
     expect(await sideways(page)).toBe(0)
     const ring = page.locator('.today-ring')
@@ -169,7 +169,7 @@ for (const width of [1366, 900, 390]) {
 
     const panel = page.getByRole('dialog')
     await expect(panel).toContainText('Waiting for room owner')
-    await expect(panel).toContainText('The Pitika wrote: “Please check the projector before the Governor arrives”')
+    await expect(panel).toContainText('The Protocol wrote: “Please check the projector before the Governor arrives”')
     expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 
     await panel.locator('.panel-foot').getByRole('button', { name: 'Reject' }).click()

@@ -15,7 +15,7 @@ enableAutoUnmount(afterEach)
 const session = (date: string, start = '14:00') => ({ id: 1, date, start_time: start, end_time: '15:30' })
 const room = (id: number, name_en: string, name_kh: string) => ({ ...listItem(1).room, id, name_en, name_kh })
 
-// Waiting bookings, as the Pitika list sends them (now: Thu 5 Nov 2026, 09:20 in Phnom Penh).
+// Waiting bookings, as the Protocol list sends them (now: Thu 5 Nov 2026, 09:20 in Phnom Penh).
 const ITEMS = [
   listItem(21, { title: 'x', meeting_title: 'Payment systems workshop', reference_code: 'NBC-26-87467', room: room(12, 'Mekong Room', 'បន្ទប់មេគង្គ'), first_session: session('2026-11-05'), has_it: true }),
   listItem(22, { meeting_title: 'Board briefing', reference_code: 'NBC-26-55102', route: 'R2', room: room(13, 'Governor Room', 'បន្ទប់ទេសាភិបាល'), first_session: session('2026-11-06', '09:00') }),
@@ -60,7 +60,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-11-05T02:20:00Z'))
   setActivePinia(createPinia())
   useSessionStore().accessToken = 'A1'
-  useSessionStore().user = { roles: [{ code: 'PITIKA' }], province: PP } as never
+  useSessionStore().user = { roles: [{ code: 'PROTOCOL' }], province: PP } as never
   calls.length = 0
   bodies.length = 0
   decidedItems = []
@@ -73,15 +73,15 @@ beforeEach(() => {
     vi.fn<typeof fetch>(async (input, init) => {
       const url = new URL(String(input))
       calls.push(`${init?.method ?? 'GET'} ${url.pathname}${url.search}`)
-      if (/^\/api\/v1\/pitika\/bookings\/\d+\/(approve|reject)$/.test(url.pathname)) {
+      if (/^\/api\/v1\/protocol\/bookings\/\d+\/(approve|reject)$/.test(url.pathname)) {
         bodies.push(String(init?.body))
         const answer = decision()
         if (answer.ok) items = items.filter((i) => !url.pathname.includes(`/${i.id}/`))
         return answer
       }
-      if (url.pathname === '/api/v1/pitika/bookings') return json({ items, page: 1, size: 100, total: items.length })
-      if (url.pathname === '/api/v1/pitika/bookings/summary') return json({ waiting: items.length, approved_today: 5, rejected_today: 1 })
-      if (url.pathname === '/api/v1/pitika/bookings/decided') {
+      if (url.pathname === '/api/v1/protocol/bookings') return json({ items, page: 1, size: 100, total: items.length })
+      if (url.pathname === '/api/v1/protocol/bookings/summary') return json({ waiting: items.length, approved_today: 5, rejected_today: 1 })
+      if (url.pathname === '/api/v1/protocol/bookings/decided') {
         if (url.searchParams.get('decision') === 'REJECTED' && holdRejected) return new Promise<Response>(() => {})
         return json({ items: decidedItems, page: 1, size: 20, total: decidedItems.length })
       }
@@ -143,9 +143,9 @@ async function mountReview(path = '/review') {
 const row = (wrapper: Awaited<ReturnType<typeof mountReview>>['wrapper'], id: number) => wrapper.get(`[data-booking="${id}"]`)
 
 describe('ReviewView', () => {
-  it('asks for the bookings waiting for Pitika, all on one page', async () => {
+  it('asks for the bookings waiting for Protocol, all on one page', async () => {
     await mountReview()
-    expect(calls).toContain('GET /api/v1/pitika/bookings?status=PENDING_PITIKA&page=1&size=100')
+    expect(calls).toContain('GET /api/v1/protocol/bookings?status=PENDING_PROTOCOL&page=1&size=100')
   })
 
   it('groups the queue by urgency, with counts, and counts what is waiting', async () => {
@@ -197,7 +197,7 @@ describe('ReviewView', () => {
     expect(row(wrapper, 22).find('.room-photo img').exists()).toBe(false)
   })
 
-  it('says when nothing is waiting (also a Pitika with no province)', async () => {
+  it('says when nothing is waiting (also a Protocol with no province)', async () => {
     items = []
     const { wrapper } = await mountReview()
 
@@ -296,9 +296,9 @@ describe('Review panel and decisions', () => {
     expect(p.querySelector('.panel-head .room-thumb img')?.getAttribute('src')).toBe('http://localhost:8000/uploads/rooms/12/a.jpg')
     expect(p.querySelector('.panel-cover')).toBeNull()
     expect(p.textContent).toContain('Payment systems workshop')
-    expect(p.textContent).toContain('Waiting for Pitika')
+    expect(p.textContent).toContain('Waiting for Protocol')
     expect(p.querySelector('.step-progress .line span')?.textContent).toBe('Step 2 of 4')
-    expect(p.querySelector('.step-progress .line b')?.textContent).toBe('Waiting for Pitika')
+    expect(p.querySelector('.step-progress .line b')?.textContent).toBe('Waiting for Protocol')
     expect(p.querySelectorAll('.step-progress .seg.done')).toHaveLength(1)
     expect(p.querySelector('.step-progress .seg.now')).not.toBeNull()
     // No "Starts in … decide before, or it is rejected" line (owner, 19 Nov 2026: removed); the
@@ -349,7 +349,7 @@ describe('Review panel and decisions', () => {
       expect(button(panel(), 'Approve')).toBeTruthy()
 
       await click(panel()!.querySelector<HTMLButtonElement>('#tab-history')!)
-      expect(panel()!.querySelector('#tabpanel-history')!.textContent).toContain('Waiting for Pitika')
+      expect(panel()!.querySelector('#tabpanel-history')!.textContent).toContain('Waiting for Protocol')
     })
 
     it('shows Food & IT with the same cards as the booker: items with the amount, the booker’s notes', async () => {
@@ -375,7 +375,7 @@ describe('Review panel and decisions', () => {
     it('adds a Files tab with a count only when the booking has files', async () => {
       DETAILS[22] = {
         attachments: [{ id: 4, file_name: 'agenda.pdf', content_type: 'application/pdf', size_bytes: 100, created_at: '2026-11-04T02:00:00Z', url: '/api/v1/bookings/22/attachments/4' }],
-        reviews: [{ stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 3, name_en: 'Chan Sophea' }, notes: null, reviewed_at: '2026-11-12T07:05:00Z', by_admin: false }],
+        reviews: [{ stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 3, name_en: 'Chan Sophea' }, notes: null, reviewed_at: '2026-11-12T07:05:00Z', by_admin: false }],
       }
       const { wrapper } = await mountReview()
       await row(wrapper, 22).trigger('click')
@@ -408,13 +408,13 @@ describe('Review panel and decisions', () => {
       await openWith({
         status: 'PENDING_OWNER',
         reviews: [
-          { stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 3, name_en: 'Chan Sophea' }, notes: 'Food is fine for 24 people.', reviewed_at: '2026-11-12T07:05:00Z', by_admin: false },
+          { stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 3, name_en: 'Chan Sophea' }, notes: 'Food is fine for 24 people.', reviewed_at: '2026-11-12T07:05:00Z', by_admin: false },
         ],
       })
       const r = rows()
       expect(r.map((x) => x.label)).toEqual(['Sent', 'Approved', 'Waiting for the room owner'])
       expect(r[0]).toMatchObject({ role: 'Booker' })
-      expect(r[1]).toEqual({ label: 'Approved', who: 'Chan Sophea', role: 'Pitika', at: '12 Nov 2026, 14:05', note: 'Food is fine for 24 people.' })
+      expect(r[1]).toEqual({ label: 'Approved', who: 'Chan Sophea', role: 'Protocol', at: '12 Nov 2026, 14:05', note: 'Food is fine for 24 people.' })
       expect(r[2]).toMatchObject({ role: 'Room owner', at: null })
     })
 
@@ -422,12 +422,12 @@ describe('Review panel and decisions', () => {
       await openWith({
         status: 'SETUP_IN_PROGRESS',
         reviews: [
-          { stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Pich Visal' }, notes: null, reviewed_at: '2026-11-14T01:15:00Z', by_admin: true },
+          { stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Pich Visal' }, notes: null, reviewed_at: '2026-11-14T01:15:00Z', by_admin: true },
           { stage: 'OWNER', decision: 'NOT_REQUIRED', reviewer: null, notes: null, reviewed_at: '2026-11-14T01:15:00Z', by_admin: false },
         ],
       })
       const r = rows()
-      expect(r.find((x) => x.label === 'Approved')).toMatchObject({ who: 'Pich Visal', role: 'Admin for Pitika', at: '14 Nov 2026, 08:15' })
+      expect(r.find((x) => x.label === 'Approved')).toMatchObject({ who: 'Pich Visal', role: 'Admin for Protocol', at: '14 Nov 2026, 08:15' })
       expect(r.map((x) => x.label)).toContain('Room owner not needed')
     })
 
@@ -461,7 +461,7 @@ describe('Review panel and decisions', () => {
     expect(facts).toEqual(['Room', 'Where', 'Office', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
   })
 
-  it('tells the Pitika on an owner’s own room that only the food and IT are theirs to check', async () => {
+  it('tells the Protocol on an owner’s own room that only the food and IT are theirs to check', async () => {
     items = [listItem(23, { ...ITEMS[2], route: 'R4' })]
     const { wrapper } = await mountReview()
     await row(wrapper, 23).trigger('click')
@@ -501,7 +501,7 @@ describe('Review panel and decisions', () => {
     expect(dialog()?.textContent).toContain('It is confirmed, with a door pass. IT gets the setup to do. The food is approved with it.')
     await click(dialog()!.querySelector<HTMLElement>('button.confirm')!)
 
-    expect(calls).toContain('POST /api/v1/pitika/bookings/21/approve')
+    expect(calls).toContain('POST /api/v1/protocol/bookings/21/approve')
     expect(bodies).toEqual([JSON.stringify({ notes: null, version: 1 })])
     expect(useToast().toasts.value.map((t) => t.title)).toContain('NBC-26-87467 approved')
     expect(wrapper.find('[data-booking="21"]').exists()).toBe(false)
@@ -529,14 +529,14 @@ describe('Review panel and decisions', () => {
   })
 
   it('shows a refusal in the pop-up and reloads the queue', async () => {
-    decision = () => json({ error: { code: 'INVALID_TRANSITION', message: 'This booking is not waiting for Pitika.', fields: {} } }, 409)
+    decision = () => json({ error: { code: 'INVALID_TRANSITION', message: 'This booking is not waiting for Protocol.', fields: {} } }, 409)
     const { wrapper } = await mountReview()
-    const lists = () => calls.filter((c) => c.startsWith('GET /api/v1/pitika/bookings?')).length
+    const lists = () => calls.filter((c) => c.startsWith('GET /api/v1/protocol/bookings?')).length
     const before = lists()
     await click(button(row(wrapper, 21).element, 'Approve'))
     await click(dialog()!.querySelector<HTMLElement>('button.confirm')!)
 
-    expect(dialog()?.textContent).toContain('This booking is not waiting for Pitika.')
+    expect(dialog()?.textContent).toContain('This booking is not waiting for Protocol.')
     expect(lists()).toBe(before + 1)
   })
 
@@ -562,7 +562,7 @@ describe('Review panel and decisions', () => {
 })
 
 describe('To review filters', () => {
-  const lists = () => calls.filter((c) => c.startsWith('GET /api/v1/pitika/bookings?'))
+  const lists = () => calls.filter((c) => c.startsWith('GET /api/v1/protocol/bookings?'))
 
   it('says what today looks like in one short line', async () => {
     const { wrapper } = await mountReview()
@@ -570,12 +570,12 @@ describe('To review filters', () => {
     expect(wrapper.find('.page-head .count').exists()).toBe(false)
   })
 
-  it('filters by a room of the Pitika province only', async () => {
+  it('filters by a room of the Protocol province only', async () => {
     await mountReview()
 
     expect(await pickerOptions('filter-room')).toEqual(['All rooms', 'Mekong Room', 'Governor Room'])
     await choosePicker('filter-room', 'Mekong Room')
-    expect(lists().at(-1)).toBe('GET /api/v1/pitika/bookings?status=PENDING_PITIKA&room_id=12&page=1&size=100')
+    expect(lists().at(-1)).toBe('GET /api/v1/protocol/bookings?status=PENDING_PROTOCOL&room_id=12&page=1&size=100')
   })
 
   it('lets you search the rooms, however few there are', async () => {
@@ -594,19 +594,19 @@ describe('To review filters', () => {
 
     await pickDate('filter-from', '2026-11-06')
     await pickDate('filter-to', '2026-11-12')
-    expect(lists().at(-1)).toBe('GET /api/v1/pitika/bookings?status=PENDING_PITIKA&from=2026-11-06&to=2026-11-12&page=1&size=100')
+    expect(lists().at(-1)).toBe('GET /api/v1/protocol/bookings?status=PENDING_PROTOCOL&from=2026-11-06&to=2026-11-12&page=1&size=100')
 
     await clearDate('filter-to')
-    expect(lists().at(-1)).toBe('GET /api/v1/pitika/bookings?status=PENDING_PITIKA&from=2026-11-06&page=1&size=100')
+    expect(lists().at(-1)).toBe('GET /api/v1/protocol/bookings?status=PENDING_PROTOCOL&from=2026-11-06&page=1&size=100')
 
     await wrapper.get('.clear-filters').trigger('click')
     await flushPromises()
-    expect(lists().at(-1)).toBe('GET /api/v1/pitika/bookings?status=PENDING_PITIKA&page=1&size=100')
+    expect(lists().at(-1)).toBe('GET /api/v1/protocol/bookings?status=PENDING_PROTOCOL&page=1&size=100')
   })
 })
 
 describe('To review tabs', () => {
-  const summaries = () => calls.filter((c) => c === 'GET /api/v1/pitika/bookings/summary')
+  const summaries = () => calls.filter((c) => c === 'GET /api/v1/protocol/bookings/summary')
 
   it('loads today’s summary once on open, and again after a decision', async () => {
     const { wrapper } = await mountReview()
@@ -647,7 +647,7 @@ describe('To review tabs', () => {
 
   it('turning a page on the Approved tab does not reload the waiting list', async () => {
     const { router } = await mountReview('/review?tab=approved')
-    const waitingCalls = () => calls.filter((c) => c.startsWith('GET /api/v1/pitika/bookings?')).length
+    const waitingCalls = () => calls.filter((c) => c.startsWith('GET /api/v1/protocol/bookings?')).length
     const before = waitingCalls()
 
     await router.replace('/review?tab=approved&page=2')

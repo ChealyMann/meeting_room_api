@@ -41,8 +41,8 @@ const BOOKINGS = Array.from({ length: 20 }, (_, i) => ({
   meeting_title: `Quarterly budget and planning review number ${i + 1}`,
   meeting_type: 'EXTERNAL_WITH_GOVERNOR',
   route: 'R1',
-  status: 'PENDING_PITIKA',
-  display_status: 'PENDING_PITIKA',
+  status: 'PENDING_PROTOCOL',
+  display_status: 'PENDING_PROTOCOL',
   requester: { id: 4, name_en: 'Sokunthea Chanthavong', name_kh: 'សុគន្ធា' },
   first_session: { id: 1, date: '2026-11-10', start_time: '09:00', end_time: '10:30' },
   session_count: 3,
@@ -103,7 +103,7 @@ async function signedIn(page: Page, path: string) {
       return route.fulfill({ json: { passcode: 'NBC-54248', expires_at: '2026-11-02T04:00:00Z', expired: true } })
     }
     if (url.pathname === '/api/v1/bookings/100') return route.fulfill({ json: DETAIL })
-    if (url.pathname === '/api/v1/pitika/catering') return route.fulfill({ json: { items: ORDERS, total: ORDERS.length } })
+    if (url.pathname === '/api/v1/protocol/catering') return route.fulfill({ json: { items: ORDERS, total: ORDERS.length } })
     if (url.pathname === '/api/v1/provinces') return route.fulfill({ json: { items: [ROOM.province], total: 1 } })
     return route.fulfill({ json: { items: [], page: 1, size: 20, total: 0 } })
   })
@@ -220,7 +220,7 @@ for (const width of [1366, 390]) {
       status: 'CANCELLED',
       display_status: 'CANCELLED',
       reviews: [
-        { stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Sophea' }, notes: 'Looks fine.', reviewed_at: '2026-11-04T01:36:00Z', by_admin: false },
+        { stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Sophea' }, notes: 'Looks fine.', reviewed_at: '2026-11-04T01:36:00Z', by_admin: false },
         { stage: 'OWNER', decision: 'APPROVED', reviewer: { id: 3, name_en: 'Mann Chealy' }, notes: null, reviewed_at: '2026-11-05T00:49:00Z', by_admin: true },
       ],
       cancelled_at: '2026-11-05T00:49:00Z',

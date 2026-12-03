@@ -11,7 +11,7 @@ router = APIRouter(prefix="/roles", tags=["User & roles"])
 
 @router.get("", response_model=ItemList[RoleOut], summary="List the 6 roles")
 def list_roles(current: AdminUser, session: DbSession) -> ItemList[RoleOut]:
-    """Not paged. In seed order: Admin, Room owner, Staff, Pitika, IT Lead, IT Staff."""
+    """Not paged. In seed order: Admin, Room owner, Staff, Protocol, IT Lead, IT Staff."""
     roles = [RoleOut.model_validate(role) for role in role_service.list_roles(session)]
     return ItemList[RoleOut](items=roles, total=len(roles))
 

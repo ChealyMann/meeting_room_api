@@ -81,7 +81,7 @@ describe('Booking step 2: meeting details', () => {
 
   it('asks why on a private room', async () => {
     const w = await step2({ is_private: true })
-    expect(w.text()).toContain('Only Pitika and the room owner read this.')
+    expect(w.text()).toContain('Only Protocol and the room owner read this.')
     await w.get('input[name="title"]').setValue('Budget review')
     await next(w)
     expect(w.text()).toContain('Tell the room owner why you need this room.')

@@ -127,7 +127,7 @@ async function copy() {
 
   <section class="group" aria-labelledby="g-work">
     <h3 id="g-work">Work</h3>
-    <BaseField id="division_id" label="Division" hint="Pitika, IT Lead and IT Staff need one" :error="errors.division_id">
+    <BaseField id="division_id" label="Division" hint="Protocol, IT Lead and IT Staff need one" :error="errors.division_id">
       <template #default="{ describedBy, invalid }">
         <SearchPicker
           id="division_id"

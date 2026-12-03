@@ -78,7 +78,7 @@ The test changes the account's phone, checks it after a reload, then puts it bac
 - The Admin can cancel any open booking, and approve or reject as a backup reviewer (spec B-33, B-34): the panel asks `GET /admin/bookings/{id}/actions` which buttons to show, and each opens a confirm step with an optional reason. Editing a booking stays with the booker.
 - Bookings (`/bookings`) lists every booking (`GET /bookings`). Filters in the address: `status` (a display status), `province`, `room_id`, `from`, `to`, `q`. There is no Active filter, so the list uses `useResourceList(..., { activeFilter: false })`.
 - `?id=12` opens a booking: Details (with the door pass, shown only after the eye button and only for a confirmed booking), Sessions, Services, History, and "Calendar file" (the `.ics`).
-- The Food list (`/food-list?date=2026-11-04`) is the day's food orders (`GET /pitika/catering`, every province for the Admin). No date means today in Phnom Penh.
+- The Food list (`/food-list?date=2026-11-04`) is the day's food orders (`GET /protocol/catering`, every province for the Admin). No date means today in Phnom Penh.
 - A room's panel has a Schedule tab: one week of its bookings (`GET /rooms/{id}/schedule`). A private session the viewer may not see shows as "Reserved (Private Session)" with a lock and no link.
 - Schedule rows, food orders and the bookings cancelled when a user is turned off link to `/bookings?id=…`.
 - The real-API test (`e2e/bookings.spec.ts`) adds a catering package and opens the bookings list; it opens a booking only when one exists.
@@ -98,7 +98,7 @@ The test changes the account's phone, checks it after a reload, then puts it bac
 - The temporary password (create, or the Password tab) is never kept: not in the address, a draft, a toast or a log. "Generate" makes a 14-character one; "Copy" puts it on the clipboard.
 - Setting a temporary password signs the user out everywhere, and they must choose a new one when they next sign in.
 - The user panel stays open after a save. Making a user inactive, or taking away Room owner, clears the rooms they own; the panel lists them with links to each room.
-- Pitika, IT Lead and IT Staff need a division: choose one on the Details tab, then tick the role.
+- Protocol, IT Lead and IT Staff need a division: choose one on the Details tab, then tick the role.
 - You cannot make yourself inactive or remove your own Admin role. The API also refuses to remove the last Admin.
 - Roles (`/roles`) are the six fixed roles. Only their Khmer and English names can change; the counts are active users with each role.
 - The real-API test (`e2e/people.spec.ts`) adds a user with a unique staff ID and email each run, gives them Staff and sets a temporary password. It needs at least one active position.
@@ -109,7 +109,7 @@ The test changes the account's phone, checks it after a reload, then puts it bac
 - **Refresh token:** in `sessionStorage` (`nbc.admin.refresh`), so a reload keeps you signed in and closing the browser signs you out. Nothing goes to `localStorage`.
 - When a call gets 401, the app refreshes the token once and repeats the call. Calls that fail at the same time share one refresh. If the refresh is refused, you go to sign-in and come back to the same page after.
 - A user with `must_change_password` can open only the "Choose a new password" page.
-- A user with the `PITIKA` role (and not `ADMIN`) gets the Pitika pages: To review (approve, or reject with a reason of 5+ characters), Bookings and Food list, all limited to their province. Try it with `demo.pitika@example.com` / `Demo@12345` after `python -m scripts.seed_bookings_demo`.
-- A user with neither `ADMIN` nor `PITIKA` sees "You do not have access" and a Sign out button.
+- A user with the `PROTOCOL` role (and not `ADMIN`) gets the Protocol pages: To review (approve, or reject with a reason of 5+ characters), Bookings and Food list, all limited to their province. Try it with `demo.pitika@example.com` / `Demo@12345` after `python -m scripts.seed_bookings_demo`.
+- A user with neither `ADMIN` nor `PROTOCOL` sees "You do not have access" and a Sign out button.
 - Unsaved profile changes are kept in memory while you sign in again.
 - Times from the API are UTC; the dashboard shows Phnom Penh time.

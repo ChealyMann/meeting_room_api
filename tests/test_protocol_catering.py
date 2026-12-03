@@ -8,13 +8,13 @@ import pytest
 from app.constants.booking import BookingStatus
 from tests.booking_helpers import DAY, error
 
-URL = "/api/v1/pitika/catering"
+URL = "/api/v1/protocol/catering"
 NEXT_DAY = DAY + timedelta(days=1)
 
 
 @pytest.fixture
-def pitika(make_pitika):
-    return make_pitika(province="PHNOM_PENH")
+def protocol(make_protocol):
+    return make_protocol(province="PHNOM_PENH")
 
 
 @pytest.fixture
@@ -35,12 +35,12 @@ def ids(client, headers, **params):
     return [item["booking_id"] for item in response.json()["items"]]
 
 
-def test_food_list_day_and_status(client, frozen, pitika, order, auth_headers):
-    headers = auth_headers(pitika)
+def test_food_list_day_and_status(client, frozen, protocol, order, auth_headers):
+    headers = auth_headers(protocol)
     confirmed = order()
     setup = order(status=BookingStatus.SETUP_IN_PROGRESS, it=True, forwarded=True,
                   sessions=((DAY, time(8), time(9)),))  # fmt: skip
-    order(status=BookingStatus.PENDING_PITIKA)
+    order(status=BookingStatus.PENDING_PROTOCOL)
     order(status=BookingStatus.PENDING_OWNER)
     order(status=BookingStatus.REJECTED)
     order(status=BookingStatus.CANCELLED)
@@ -59,37 +59,37 @@ def test_food_list_day_and_status(client, frozen, pitika, order, auth_headers):
     assert ids(client, headers, date=(DAY + timedelta(days=9)).isoformat()) == []
 
 
-def test_food_list_default_date_is_today(client, freeze_now, pitika, order, auth_headers):
+def test_food_list_default_date_is_today(client, freeze_now, protocol, order, auth_headers):
     from datetime import datetime
 
     freeze_now(datetime(2026, 11, 10, 7, 0))
     today = order()
     order(sessions=((NEXT_DAY, time(9), time(10)),))
-    assert ids(client, auth_headers(pitika)) == [today.id]
+    assert ids(client, auth_headers(protocol)) == [today.id]
 
 
 def test_food_list_sorted_by_time_then_room(
-    client, frozen, pitika, order, make_bookable_room, auth_headers
+    client, frozen, protocol, order, make_bookable_room, auth_headers
 ):
     zebra = make_bookable_room(name_en="Zebra room")
     alpha = make_bookable_room(name_en="Alpha room")
     late = order(sessions=((DAY, time(14), time(15)),))
     in_zebra = order(zebra, sessions=((DAY, time(9), time(10)),))
     in_alpha = order(alpha, sessions=((DAY, time(9), time(10)),))
-    assert ids(client, auth_headers(pitika), date=DAY.isoformat()) == [
+    assert ids(client, auth_headers(protocol), date=DAY.isoformat()) == [
         in_alpha.id,
         in_zebra.id,
         late.id,
     ]
 
 
-def test_food_list_item_shape(client, frozen, pitika, order, make_user, auth_headers):
-    approver = make_user(roles=["PITIKA"])
+def test_food_list_item_shape(client, frozen, protocol, order, make_user, auth_headers):
+    approver = make_user(roles=["PROTOCOL"])
     booking = order(meeting_title="Board", food_approved_by=approver, attendees=12)
     booking.catering_order.packages = [{"id": 1, "name": "Lunch box"}]
     booking.catering_order.remarks = "No pork"
     booking.catering_order.approver_notes = "Serve at 11:45"
-    item = client.get(URL, params={"date": DAY.isoformat()}, headers=auth_headers(pitika)).json()
+    item = client.get(URL, params={"date": DAY.isoformat()}, headers=auth_headers(protocol)).json()
     assert item["total"] == 1
     item = item["items"][0]
     assert set(item) == {
@@ -109,10 +109,10 @@ def test_food_list_item_shape(client, frozen, pitika, order, make_user, auth_hea
     assert (item["session_number"], item["session_count"]) == (1, 1)
 
 
-def test_food_at_every_session(client, frozen, pitika, order, auth_headers):
+def test_food_at_every_session(client, frozen, protocol, order, auth_headers):
     """A 3-day training: one delivery on each day at that session's start, saying which
     session it is; two sessions on one day are two deliveries."""
-    headers = auth_headers(pitika)
+    headers = auth_headers(protocol)
     third = DAY + timedelta(days=2)
     booking = order(sessions=(
         (DAY, time(8), time(10)), (NEXT_DAY, time(13), time(15)),
@@ -133,32 +133,32 @@ def test_food_at_every_session(client, frozen, pitika, order, auth_headers):
 
 
 def test_food_list_private_title_not_masked(
-    client, frozen, pitika, order, make_bookable_room, auth_headers
+    client, frozen, protocol, order, make_bookable_room, auth_headers
 ):
     booking = order(make_bookable_room(private=True), meeting_title="Secret plan")
-    data = client.get(URL, params={"date": DAY.isoformat()}, headers=auth_headers(pitika)).json()
+    data = client.get(URL, params={"date": DAY.isoformat()}, headers=auth_headers(protocol)).json()
     assert data["items"][0]["booking_id"] == booking.id
     assert data["items"][0]["meeting_title"] == "Secret plan"
 
 
-def test_food_list_has_no_servings(client, frozen, pitika, order, auth_headers):
+def test_food_list_has_no_servings(client, frozen, protocol, order, auth_headers):
     """Food has no numbers (owner decision, 17 Nov 2026): no servings in the food list."""
     order(attendees=5)
-    data = client.get(URL, params={"date": DAY.isoformat()}, headers=auth_headers(pitika)).json()
+    data = client.get(URL, params={"date": DAY.isoformat()}, headers=auth_headers(protocol)).json()
     assert "servings" not in data["items"][0]
 
 
-def test_pitika_sees_only_own_province(
-    client, frozen, pitika, order, make_bookable_room, auth_headers
+def test_protocol_sees_only_own_province(
+    client, frozen, protocol, order, make_bookable_room, auth_headers
 ):
     mine = order()
     order(make_bookable_room(province="SIEM_REAP"))
-    assert ids(client, auth_headers(pitika), date=DAY.isoformat()) == [mine.id]
+    assert ids(client, auth_headers(protocol), date=DAY.isoformat()) == [mine.id]
 
 
-def test_pitika_without_province_sees_nothing(client, frozen, make_user, order, auth_headers):
+def test_protocol_without_province_sees_nothing(client, frozen, make_user, order, auth_headers):
     order()
-    nobody = auth_headers(make_user(roles=["PITIKA"]))
+    nobody = auth_headers(make_user(roles=["PROTOCOL"]))
     assert ids(client, nobody, date=DAY.isoformat()) == []
 
 
@@ -168,7 +168,7 @@ def test_admin_sees_all_provinces(client, frozen, order, make_bookable_room, as_
     assert set(ids(client, as_admin, date=DAY.isoformat())) == {here.id, there.id}
 
 
-def test_staff_forbidden_and_bad_date(client, frozen, as_staff, pitika, auth_headers):
+def test_staff_forbidden_and_bad_date(client, frozen, as_staff, protocol, auth_headers):
     assert error(client.get(URL, headers=as_staff)) == (403, "FORBIDDEN")
-    response = client.get(URL, params={"date": "nope"}, headers=auth_headers(pitika))
+    response = client.get(URL, params={"date": "nope"}, headers=auth_headers(protocol))
     assert response.status_code == 422

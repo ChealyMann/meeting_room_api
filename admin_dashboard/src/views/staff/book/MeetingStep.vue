@@ -155,7 +155,7 @@ const removeEmail = (e: string) => (draft.value.emails = draft.value.emails.filt
         <label for="bf-why">Why this private room</label>
       </div>
       <p v-if="errors.justification" class="err" role="alert">{{ errors.justification }}</p>
-      <p v-else class="hint below">Only Pitika and the room owner read this.</p>
+      <p v-else class="hint below">Only Protocol and the room owner read this.</p>
     </template>
 
     <div class="sf area grow">

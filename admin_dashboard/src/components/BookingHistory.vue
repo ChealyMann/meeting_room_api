@@ -57,7 +57,7 @@ const KIND: Record<EventKind, { icon: Component; tone: 'neutral' | 'ok' | 'stop'
 // Role icons chosen by the owner, 5 Nov 2026.
 const ROLE_ICON: Record<RoleKey, Component> = {
   booker: UserRound,
-  pitika: ClipboardCheck,
+  protocol: ClipboardCheck,
   owner: DoorOpen,
   it: Wrench,
   system: RefreshCw,

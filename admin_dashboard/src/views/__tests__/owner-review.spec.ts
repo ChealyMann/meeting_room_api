@@ -49,7 +49,7 @@ const ITEMS = [
 ]
 const DETAIL = {
   private_justification: 'The Governor attends',
-  reviews: [{ stage: 'PITIKA', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Sophea' }, notes: 'Check the projector', reviewed_at: '2026-11-05T01:00:00Z', by_admin: false }],
+  reviews: [{ stage: 'PROTOCOL', decision: 'APPROVED', reviewer: { id: 9, name_en: 'Chan Sophea' }, notes: 'Check the projector', reviewed_at: '2026-11-05T01:00:00Z', by_admin: false }],
   catering: { packages: [{ id: 1, name: 'Lunch box' }], delivery_date: '2026-11-05', delivery_time: '12:00', remarks: null },
   it: { items: [{ id: 2, name: 'Projector setup' }], special_requirements: null, staff: [], status: 'RECEIVED', forwarded_at: null, assigned_at: null, ready_at: null },
 }
@@ -127,14 +127,14 @@ describe('Owner To review', () => {
     await mountOwner()
     expect(calls).toContain('GET /api/v1/owner/bookings?status=PENDING_OWNER&page=1&size=100')
     expect(calls).toContain('GET /api/v1/owner/bookings/summary')
-    expect(calls.some((c) => c.includes('/pitika/'))).toBe(false)
+    expect(calls.some((c) => c.includes('/protocol/'))).toBe(false)
   })
 
   it('shows what an owner checks, and no food or IT labels', async () => {
     const { wrapper } = await mountOwner()
     const checks = row(wrapper).findAll('.soft-tag').map((c) => c.text())
     // The Governor is said once, as the meeting type at the end of the room line (look E).
-    expect(checks).toEqual(['Private · reason given', '25 people · 20 seats', 'Pitika notes'])
+    expect(checks).toEqual(['Private · reason given', '25 people · 20 seats', 'Protocol notes'])
     expect(row(wrapper).find('.line .kind.governor').exists()).toBe(true)
     expect(row(wrapper).get('.soft-tag.seats').classes()).toContain('alert')
     expect(row(wrapper).find('.soft-tag.food').exists()).toBe(false)
@@ -146,15 +146,15 @@ describe('Owner To review', () => {
     expect(row(wrapper).find('.next').exists()).toBe(false)
   })
 
-  it('opens the panel with my waiting label and the Pitika notes', async () => {
+  it('opens the panel with my waiting label and the Protocol notes', async () => {
     const { wrapper } = await mountOwner()
     await row(wrapper).trigger('click')
     await flushPromises()
     expect(panel()?.textContent).toContain('Waiting for room owner')
-    expect(panel()?.textContent).toContain('The Pitika wrote: “Check the projector”')
+    expect(panel()?.textContent).toContain('The Protocol wrote: “Check the projector”')
   })
 
-  it('has the same tabs, Food & IT cards and History as the Pitika’s drawer', async () => {
+  it('has the same tabs, Food & IT cards and History as the Protocol’s drawer', async () => {
     const { wrapper } = await mountOwner()
     await row(wrapper).trigger('click')
     await flushPromises()
@@ -200,9 +200,9 @@ describe('Owner To review', () => {
   })
 })
 
-describe('Owner To review for a Pitika who owns a room', () => {
+describe('Owner To review for a Protocol who owns a room', () => {
   it('is called My rooms, not a second To review', async () => {
-    useSessionStore().user = { id: 7, roles: [{ code: 'PITIKA' }, { code: 'ROOM_OWNER' }], province: PP } as never
+    useSessionStore().user = { id: 7, roles: [{ code: 'PROTOCOL' }, { code: 'ROOM_OWNER' }], province: PP } as never
     const { wrapper } = await mountOwner()
     expect(wrapper.get('h1').text()).toBe('My rooms')
   })

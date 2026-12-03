@@ -61,7 +61,7 @@ async function press(w: VueWrapper) {
 describe('Booking step 4: review, check and send', () => {
   it('asks the API to check and shows its steps after "You send it"', async () => {
     const { w, stubs } = await step4({
-      check: () => [{ route: 'R2', first_status: 'PENDING_PITIKA', steps: ['PITIKA', 'OWNER', 'CONFIRMED'], problem: null, warnings: [] }],
+      check: () => [{ route: 'R2', first_status: 'PENDING_PROTOCOL', steps: ['PROTOCOL', 'OWNER', 'CONFIRMED'], problem: null, warnings: [] }],
     })
     expect(onStep(w)).toContain('Review')
     expect(stubs.bodies['POST /api/v1/bookings/check']).toEqual({
@@ -72,7 +72,7 @@ describe('Booking step 4: review, check and send', () => {
     })
     const path = w.findAll('.bf-path li').map((li) => li.text())
     expect(path[0]).toContain('You send it')
-    expect(path.slice(1, 4)).toEqual(['Pitika checks it', 'The room owner checks it', 'Confirmed'])
+    expect(path.slice(1, 4)).toEqual(['Protocol checks it', 'The room owner checks it', 'Confirmed'])
     expect(w.get('.rv').text()).toContain('Budget review')
   })
 
@@ -98,8 +98,8 @@ describe('Booking step 4: review, check and send', () => {
       check: () => [
         {
           route: 'R1',
-          first_status: 'PENDING_PITIKA',
-          steps: ['PITIKA', 'CONFIRMED'],
+          first_status: 'PENDING_PROTOCOL',
+          steps: ['PROTOCOL', 'CONFIRMED'],
           problem: null,
           warnings: [{ code: 'PUBLIC_HOLIDAY', date: '2026-11-13', name: 'Water Festival' }],
         },
@@ -150,7 +150,7 @@ describe('Booking step 4: review, check and send', () => {
       it: null,
     })
     expect(router.currentRoute.value.name).toBe('my-bookings')
-    expect(useToast().toasts.value.map((t) => t.title)).toContain('Request sent. Pitika checks it next.')
+    expect(useToast().toasts.value.map((t) => t.title)).toContain('Request sent. Protocol checks it next.')
   })
 
   it('lists the files on the review', async () => {
@@ -164,7 +164,7 @@ describe('Booking step 4: review, check and send', () => {
     await press(w)
     const posts = stubs.calls.filter((c) => c.startsWith('POST /api/v1/bookings') && !c.endsWith('/check'))
     expect(posts).toEqual(['POST /api/v1/bookings', 'POST /api/v1/bookings/77/attachments', 'POST /api/v1/bookings/77/attachments'])
-    expect(useToast().toasts.value.map((t) => t.title)).toContain('Request sent. Pitika checks it next.')
+    expect(useToast().toasts.value.map((t) => t.title)).toContain('Request sent. Protocol checks it next.')
   })
 
   it('still sends when a file fails, and says so', async () => {
@@ -195,6 +195,6 @@ describe('Booking step 4: review, check and send', () => {
   it('says the room owner checks too on a private room', async () => {
     const { w } = await step4({}, { is_private: true })
     await press(w)
-    expect(useToast().toasts.value.map((t) => t.title)).toContain('Request sent. Pitika and the room owner check it next.')
+    expect(useToast().toasts.value.map((t) => t.title)).toContain('Request sent. Protocol and the room owner check it next.')
   })
 })

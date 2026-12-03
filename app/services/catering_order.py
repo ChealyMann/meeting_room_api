@@ -18,7 +18,7 @@ from app.services.booking_view import booking_load_options, room_ref
 
 def list_food_orders(session: Session, current: CurrentUser, day: date) -> list[CateringOrderItem]:
     """One delivery per session on `day` of bookings with food in IT setup or confirmed, at
-    that session's start. A Pitika sees their province (none: nothing); Admin sees every
+    that session's start. A Protocol sees their province (none: nothing); Admin sees every
     province. Sorted by delivery time, then room name."""
     on_day = select(BookingSession.booking_id).where(BookingSession.date == day)
     query = (
@@ -31,7 +31,7 @@ def list_food_orders(session: Session, current: CurrentUser, day: date) -> list[
         .options(*booking_load_options())
     )
     if not current.has_role(RoleCode.ADMIN):
-        province = booking_access.pitika_province(current)
+        province = booking_access.protocol_province(current)
         query = query.where(Booking.room_id.in_(booking_access.room_ids_in_province(province)))
 
     rows = []

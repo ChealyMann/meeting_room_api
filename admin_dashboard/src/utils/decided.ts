@@ -1,7 +1,7 @@
-// The Pitika's "Decided by me" tabs (spec 2026-11-05-pitika-decided-design): the open tab,
+// The Protocol's "Decided by me" tabs (spec 2026-11-05-protocol-decided-design): the open tab,
 // the decision-day groups, where a booking is now, and today's ring and line.
 // Days and times are Phnom Penh time; `decided_at` is UTC from the API.
-import type { DecidedBookingItem, PitikaSummary } from '../api/types'
+import type { DecidedBookingItem, ProtocolSummary } from '../api/types'
 import { addDays, formatDay, phnomPenhClock, phnomPenhDate } from './time'
 
 export type Tab = 'waiting' | 'approved' | 'rejected'
@@ -63,8 +63,8 @@ export function decidedTime(item: DecidedBookingItem): string {
   return phnomPenhClock(new Date(item.decided_at))
 }
 
-/** The line under the title. `team`: the counts are the whole province's (Pitika), not mine. */
-export function summaryLine(s: PitikaSummary, team = false): string {
+/** The line under the title. `team`: the counts are the whole province's (Protocol), not mine. */
+export function summaryLine(s: ProtocolSummary, team = false): string {
   const decided = s.approved_today + s.rejected_today
   const left = !decided ? 'Nothing decided yet today' : team ? `${decided} decided today` : `Today you decided ${decided}`
   const right = s.waiting ? (decided ? `${s.waiting} still waiting` : `${s.waiting} waiting`) : 'nothing waiting'
@@ -72,7 +72,7 @@ export function summaryLine(s: PitikaSummary, team = false): string {
 }
 
 /** The ring: approved and rejected today as parts (0 to 1) of today's whole, and "6/9". */
-export function ringArcs(s: PitikaSummary): { approved: number; rejected: number; label: string } {
+export function ringArcs(s: ProtocolSummary): { approved: number; rejected: number; label: string } {
   const decided = s.approved_today + s.rejected_today
   const whole = decided + s.waiting
   return {

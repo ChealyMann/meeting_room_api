@@ -40,7 +40,7 @@ def test_role_codes_in_seed_order():
         "ADMIN",
         "ROOM_OWNER",
         "STAFF",
-        "PITIKA",
+        "PROTOCOL",
         "IT_LEAD",
         "IT_STAFF",
     ]
@@ -53,7 +53,7 @@ def test_seed_roles_file_matches_role_codes():
         "Admin",
         "Room owner",
         "Staff",
-        "Pitika",
+        "Protocol",
         "IT Lead",
         "IT Staff",
     ]

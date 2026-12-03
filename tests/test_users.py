@@ -310,10 +310,10 @@ def people(admin, division, make_user, make_division, make_location, make_depart
             email="sok.dara@company.com",
             division=division,
             position=position,
-            roles=["PITIKA", "STAFF"],
+            roles=["PROTOCOL", "STAFF"],
         ),
         "lina": make_user(
-            name_en="Chea Lina", email="lina@company.com", division=kampot, roles=["PITIKA"]
+            name_en="Chea Lina", email="lina@company.com", division=kampot, roles=["PROTOCOL"]
         ),
         "vuthy": make_user(
             name_en="Keo Vuthy", email="vuthy@company.com", roles=["ROOM_OWNER"], is_active=False
@@ -332,7 +332,7 @@ def test_list_shape(client, headers, people, division, position):
     assert set(body) == {"items", "page", "size", "total"}
     item = body["items"][0]
     assert set(item) == LIST_FIELDS
-    assert item["role_codes"] == ["STAFF", "PITIKA"]  # seed order
+    assert item["role_codes"] == ["STAFF", "PROTOCOL"]  # seed order
     assert item["division"] == {"id": division.id, "name_en": "IT Division", "name_kh": "ផ្នែក IT"}
     assert item["position"]["id"] == position.id
     assert item["province"]["code"] == "SIEM_REAP"
@@ -369,7 +369,7 @@ def test_list_search(client, headers, people, term, expected):
 
 
 def test_list_filter_role(client, headers, people):
-    assert _names(client.get(f"{URL}?role=PITIKA", headers=headers)) == ["Chea Lina", "Sok Dara"]
+    assert _names(client.get(f"{URL}?role=PROTOCOL", headers=headers)) == ["Chea Lina", "Sok Dara"]
 
 
 def test_list_filter_province(client, headers, people):
@@ -377,9 +377,9 @@ def test_list_filter_province(client, headers, people):
 
 
 def test_list_role_and_province(client, headers, people, make_user, division):
-    make_user(name_en="Inactive Pitika", division=division, roles=["PITIKA"], is_active=False)
-    query = f"{URL}?role=PITIKA&province=SIEM_REAP"
-    assert _names(client.get(query, headers=headers)) == ["Inactive Pitika", "Sok Dara"]
+    make_user(name_en="Inactive Protocol", division=division, roles=["PROTOCOL"], is_active=False)
+    query = f"{URL}?role=PROTOCOL&province=SIEM_REAP"
+    assert _names(client.get(query, headers=headers)) == ["Inactive Protocol", "Sok Dara"]
 
 
 def test_user_without_division_matches_no_province(client, headers, people):
@@ -424,7 +424,7 @@ def test_list_bad_query(client, headers, query, field):
     assert set(_fields(response)) == {field}
 
 
-@pytest.mark.parametrize("role", ["STAFF", "ROOM_OWNER", "PITIKA", "IT_LEAD", "IT_STAFF"])
+@pytest.mark.parametrize("role", ["STAFF", "ROOM_OWNER", "PROTOCOL", "IT_LEAD", "IT_STAFF"])
 def test_list_needs_admin(client, make_user, auth_headers, role):
     response = client.get(URL, headers=auth_headers(make_user(roles=[role])))
     assert _error(response) == (403, "FORBIDDEN")
@@ -444,7 +444,7 @@ def test_get_user(client, headers, people, division, make_room):
     assert response.status_code == 200
     body = response.json()
     assert set(body) == DETAIL_FIELDS
-    assert [role["code"] for role in body["roles"]] == ["STAFF", "PITIKA"]
+    assert [role["code"] for role in body["roles"]] == ["STAFF", "PROTOCOL"]
     assert body["owned_room_ids"] == [room.id]
     assert body["province"]["code"] == "SIEM_REAP"
     assert "password_hash" not in response.text
@@ -514,7 +514,7 @@ def test_set_roles_bad_body(client, headers, member, body):
     assert set(_fields(response)) == {"role_codes"}
 
 
-@pytest.mark.parametrize("role", ["PITIKA", "IT_LEAD", "IT_STAFF"])
+@pytest.mark.parametrize("role", ["PROTOCOL", "IT_LEAD", "IT_STAFF"])
 def test_role_needs_division(client, headers, make_user, role):
     user = make_user(roles=["STAFF"])
     response = put_roles(client, headers, user, ["STAFF", role])
@@ -722,7 +722,7 @@ def test_patch_keeps_inactive_references(client, headers, user, division, positi
     assert patch(client, headers, user, body).status_code == 200
 
 
-@pytest.mark.parametrize("role", ["PITIKA", "IT_LEAD", "IT_STAFF"])
+@pytest.mark.parametrize("role", ["PROTOCOL", "IT_LEAD", "IT_STAFF"])
 def test_remove_division_from_user_who_needs_it(client, headers, user, role, db_session):
     from tests.factories import set_roles
 

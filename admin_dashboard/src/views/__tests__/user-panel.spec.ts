@@ -16,7 +16,7 @@ const ROLES = [
   ['ADMIN', 'Admin'],
   ['ROOM_OWNER', 'Room owner'],
   ['STAFF', 'Staff'],
-  ['PITIKA', 'Pitika'],
+  ['PROTOCOL', 'Protocol'],
   ['IT_LEAD', 'IT Lead'],
   ['IT_STAFF', 'IT Staff'],
 ].map(([code, name_en], i) => ({ id: i + 1, code, name_en, name_kh: `តួនាទី ${i + 1}`, is_active: true }))
@@ -158,7 +158,7 @@ describe('UserPanel', () => {
 
     await click(box('IT Lead'))
 
-    expect(panel().textContent).toContain('Pitika, IT Lead and IT Staff need a division. Choose one on the Details tab first.')
+    expect(panel().textContent).toContain('Protocol, IT Lead and IT Staff need a division. Choose one on the Details tab first.')
     expect(button('Save roles')!.disabled).toBe(true)
   })
 

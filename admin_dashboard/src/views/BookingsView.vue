@@ -10,7 +10,7 @@ import {
   getBooking,
   listBookingPage,
   listOwnerBookingPage,
-  listPitikaBookingPage,
+  listProtocolBookingPage,
   type BookingFilters as BookingFilterParams,
 } from '../api/bookings'
 import type { BookingDetail, BookingListItem } from '../api/types'
@@ -30,11 +30,11 @@ import BookingFilters from './bookings/BookingFilters.vue'
 import BookingPanel from './bookings/BookingPanel.vue'
 import { BOOKING_FILTERS } from './bookings/bookingFilters'
 
-// The Admin sees every booking; a Pitika (not also Admin) those of their province; a room owner
+// The Admin sees every booking; a Protocol (not also Admin) those of their province; a room owner
 // (neither) those of the private rooms they own. Only the Admin has actions.
 const source = useSessionStore().bookingsSource
 const isAdminList = source === 'admin'
-const LISTS = { admin: listBookingPage, pitika: listPitikaBookingPage, owner: listOwnerBookingPage }
+const LISTS = { admin: listBookingPage, protocol: listProtocolBookingPage, owner: listOwnerBookingPage }
 const { list, result, loading, error, errorFields, filtered, load, refresh, live } = useResourceList<BookingListItem>(
   BOOKING_FILTERS,
   (params) => LISTS[source](api, params as BookingFilterParams),

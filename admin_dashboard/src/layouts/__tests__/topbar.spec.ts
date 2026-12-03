@@ -20,8 +20,8 @@ async function titleAt(roles: string[], name: string, metaTitle: string) {
 beforeEach(() => setActivePinia(createPinia()))
 
 describe('AppTopbar title', () => {
-  it('says My rooms on the owner page of a Pitika who owns a room', async () => {
-    expect(await titleAt(['PITIKA', 'ROOM_OWNER'], 'owner-review', 'To review')).toContain('My rooms')
+  it('says My rooms on the owner page of a Protocol who owns a room', async () => {
+    expect(await titleAt(['PROTOCOL', 'ROOM_OWNER'], 'owner-review', 'To review')).toContain('My rooms')
   })
 
   it('puts the menu page first on a page under it, as a link back (Find a room › Book a room)', async () => {

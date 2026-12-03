@@ -48,7 +48,7 @@ def create_booking(
 ) -> BookingSaved:
     """T1, T2. The server picks the route. A booking of your own private room with no food
     and no IT (R3) is confirmed at once, with a door pass; every other booking waits for
-    Pitika. Warnings (public holiday, more attendees than seats) do not stop it."""
+    Protocol. Warnings (public holiday, more attendees than seats) do not stop it."""
     booking, warnings = booking_service.create_booking(session, current, body, settings)
     detail = booking_view.build_booking_detail(session, booking, settings)
     return BookingSaved(**dict(detail), warnings=warnings)
@@ -60,7 +60,7 @@ def list_all_bookings(
     session: DbSession,
     paging: Annotated[PageParams, Depends()],
     status: Annotated[
-        str | None, Query(description="A display status, e.g. PENDING_PITIKA or COMPLETED")
+        str | None, Query(description="A display status, e.g. PENDING_PROTOCOL or COMPLETED")
     ] = None,
     province: ProvinceQuery = None,
     date_from: Annotated[
@@ -103,7 +103,7 @@ def list_my_bookings(
 def get_booking(
     booking_id: IdPath, current: AnyUser, session: DbSession, settings: AppSettings
 ) -> BookingDetail:
-    """For the booker, Admin, the room owner, a Pitika of the room's province and the IT
+    """For the booker, Admin, the room owner, a Protocol of the room's province and the IT
     users of a forwarded ticket. Anyone else gets 404."""
     booking = booking_service.get_booking(session, current, booking_id)
     return booking_view.build_booking_detail(session, booking, settings)
@@ -113,7 +113,7 @@ def get_booking(
 def get_door_pass(
     booking_id: IdPath, current: AnyUser, session: DbSession, response: Response
 ) -> DoorPassOut:
-    """For the booker, Admin, the room owner and a Pitika of the room's province, once the
+    """For the booker, Admin, the room owner and a Protocol of the room's province, once the
     booking is CONFIRMED. Before that: 404. IT users get 403. Never cached (no-store)."""
     door_pass = booking_service.get_door_pass(session, current, booking_id)
     response.headers["Cache-Control"] = "no-store"
@@ -149,7 +149,7 @@ def get_booking_ics(booking_id: IdPath, current: AnyUser, session: DbSession) ->
 def get_request_slip(
     booking_id: IdPath, current: AnyUser, session: DbSession, settings: AppSettings
 ) -> Response:
-    """The signed request slip of a CONFIRMED booking, for the booker, the Admin and the Pitika
+    """The signed request slip of a CONFIRMED booking, for the booker, the Admin and the Protocol
     of the room's province. It is built from the copies kept when the booking was sent and
     confirmed, so it never changes."""
     booking, content = request_slip.get_request_slip(session, settings, current, booking_id)

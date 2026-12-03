@@ -190,8 +190,8 @@ def test_only_version_still_checks_version(client, frozen, booking, booker, auth
     assert error(response) == (409, "STALE_VERSION")
 
 
-def test_attendees_rechecked(client, frozen, make_pitika, room, booker, auth_headers):
-    make_pitika()
+def test_attendees_rechecked(client, frozen, make_protocol, room, booker, auth_headers):
+    make_protocol()
     headers = auth_headers(booker)
     created = book(
         client, headers, room.id, attendees=3, participant_emails=["a@company.com"]
@@ -235,8 +235,10 @@ def test_too_many_emails(client, frozen, booking, booker, auth_headers, settings
     assert "participant_emails" in fields(response)
 
 
-def test_participants_replaced(client, frozen, db_session, make_pitika, room, booker, auth_headers):
-    make_pitika()
+def test_participants_replaced(
+    client, frozen, db_session, make_protocol, room, booker, auth_headers
+):
+    make_protocol()
     headers = auth_headers(booker)
     created = book(
         client, headers, room.id, participant_emails=["a@company.com", "b@company.com"]
@@ -261,9 +263,9 @@ def test_participants_replaced(client, frozen, db_session, make_pitika, room, bo
 
 
 def test_participants_cleared_by_empty_list(
-    client, frozen, make_pitika, room, booker, auth_headers
+    client, frozen, make_protocol, room, booker, auth_headers
 ):
-    make_pitika()
+    make_protocol()
     headers = auth_headers(booker)
     created = book(client, headers, room.id, participant_emails=["a@company.com"]).json()
     response = client.patch(

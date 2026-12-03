@@ -123,13 +123,13 @@ def _run_together(engine, user_ids, call) -> list[str]:
     return results
 
 
-def test_two_pitika_one_wins(committed, migrated_engine):
-    first = factories.make_pitika(committed)
-    second = factories.make_pitika(committed)
+def test_two_protocol_one_wins(committed, migrated_engine):
+    first = factories.make_protocol(committed)
+    second = factories.make_protocol(committed)
     room = factories.make_bookable_room(committed)
     requester = factories.make_user(committed, roles=["STAFF"])
     waiting = factories.make_booking(
-        committed, room, requester, status=BookingStatus.PENDING_PITIKA, route=BookingRoute.R1
+        committed, room, requester, status=BookingStatus.PENDING_PROTOCOL, route=BookingRoute.R1
     )
     committed.commit()
     booking_id = waiting.id
@@ -137,7 +137,7 @@ def test_two_pitika_one_wins(committed, migrated_engine):
     results = _run_together(
         migrated_engine,
         [first.id, second.id],
-        lambda session, current: booking_review.pitika_approve(
+        lambda session, current: booking_review.protocol_approve(
             session, current, booking_id, None, 1
         ),
     )
@@ -195,7 +195,7 @@ def test_two_admins_one_wins(committed, migrated_engine):
 
 
 def test_two_creates_one_wins(committed, migrated_engine, settings):
-    factories.make_pitika(committed)
+    factories.make_protocol(committed)
     room = factories.make_bookable_room(committed)
     first = factories.make_user(committed, roles=["STAFF"])
     second = factories.make_user(committed, roles=["STAFF"])
@@ -307,12 +307,12 @@ def _cancel(session, current, ids, _settings):
     booking.cancel_booking(session, current, ids.booking_id, None, 1)
 
 
-def _pitika_approve(session, current, ids, _settings):
-    booking_review.pitika_approve(session, current, ids.booking_id, None, 1)
+def _protocol_approve(session, current, ids, _settings):
+    booking_review.protocol_approve(session, current, ids.booking_id, None, 1)
 
 
-def _pitika_reject(session, current, ids, _settings):
-    booking_review.pitika_reject(session, current, ids.booking_id, "Wrong room.", 1)
+def _protocol_reject(session, current, ids, _settings):
+    booking_review.protocol_reject(session, current, ids.booking_id, "Wrong room.", 1)
 
 
 def _owner_approve(session, current, ids, _settings):
@@ -349,8 +349,8 @@ R2 = BookingRoute.R2
 WRITES = {
     "edit": (BookingStatus.CONFIRMED, R2, {}, "booker", _edit),
     "cancel": (BookingStatus.CONFIRMED, R2, {}, "booker", _cancel),
-    "pitika_approve": (BookingStatus.PENDING_PITIKA, R2, {}, "pitika", _pitika_approve),
-    "pitika_reject": (BookingStatus.PENDING_PITIKA, R2, {}, "pitika", _pitika_reject),
+    "protocol_approve": (BookingStatus.PENDING_PROTOCOL, R2, {}, "protocol", _protocol_approve),
+    "protocol_reject": (BookingStatus.PENDING_PROTOCOL, R2, {}, "protocol", _protocol_reject),
     "owner_approve": (BookingStatus.PENDING_OWNER, R2, {}, "owner", _owner_approve),
     "owner_reject": (BookingStatus.PENDING_OWNER, R2, {}, "owner", _owner_reject),
     "it_assign": (BookingStatus.SETUP_IN_PROGRESS, R2, IT, "lead", _it_assign),
@@ -373,7 +373,7 @@ def test_writes_read_the_booking_with_a_lock(frozen, conn, db_session, settings,
     people = {
         "booker": booker,
         "owner": owner,
-        "pitika": factories.make_pitika(db_session),
+        "protocol": factories.make_protocol(db_session),
         "lead": factories.make_user(db_session, roles=["IT_LEAD"]),
         "admin": factories.make_user(db_session, roles=["ADMIN"]),
     }
@@ -396,7 +396,7 @@ def test_writes_read_the_booking_with_a_lock(frozen, conn, db_session, settings,
 def test_create_reads_the_room_with_a_lock(frozen, conn, db_session, settings):
     """The room is read FOR UPDATE at the room step, so the checks after it see the room as
     it is now, and the room cannot change until the booking is saved."""
-    factories.make_pitika(db_session)
+    factories.make_protocol(db_session)
     room = factories.make_bookable_room(db_session)
     user = factories.make_user(db_session, roles=["STAFF"])
     current = CurrentUser(user=user, role_codes=load_role_codes(db_session, user.id))

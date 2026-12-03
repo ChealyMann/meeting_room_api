@@ -1,6 +1,6 @@
 """Demo data from the frontend mockup: offices, buildings, floors, room categories, equipment,
 the 16 mockup rooms with their photos, and demo users (the mockup's 3 room owners and 7 IT
-staff, plus a Pitika, an IT lead and 3 staff).
+staff, plus a Protocol, an IT lead and 3 staff).
 
 NOT for production. Run it by hand on a dev database, after `python -m scripts.seed` and
 `python -m scripts.seed_org` (users are put in divisions of the Head Office):
@@ -202,7 +202,7 @@ OTHERS = [
         "012 000 101",
         "Protocol Officer",
         ("Cabinet", "Protocol"),
-        (RoleCode.PITIKA,),
+        (RoleCode.PROTOCOL,),
     ),
     DemoUser(
         "DEMO-102",

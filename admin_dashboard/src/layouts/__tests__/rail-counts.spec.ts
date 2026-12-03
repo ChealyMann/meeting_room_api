@@ -22,13 +22,13 @@ function json(body: unknown, status = 200) {
 beforeEach(() => {
   setActivePinia(createPinia())
   calls.length = 0
-  waiting = { pitika: 3, owner: 0 }
+  waiting = { protocol: 3, owner: 0 }
   vi.stubGlobal(
     'fetch',
     vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input))
       calls.push(url.pathname === '/api/v1/it/tickets' ? url.pathname + url.search : url.pathname)
-      const who = url.pathname.match(/^\/api\/v1\/(pitika|owner)\/bookings\/summary$/)?.[1]
+      const who = url.pathname.match(/^\/api\/v1\/(protocol|owner)\/bookings\/summary$/)?.[1]
       if (who) return json({ waiting: waiting[who], approved_today: 0, rejected_today: 0 })
       if (url.pathname === '/api/v1/it/tickets/summary') return json({ to_assign: 2, in_progress: 1, ready_today: 0, due_today: 0, due_today_ready: 0 })
       if (url.pathname === '/api/v1/it/tickets') return json({ items: [], page: 1, size: 1, total: 3 })
@@ -59,20 +59,20 @@ const count = (wrapper: Awaited<ReturnType<typeof mountRail>>, route: string) =>
   wrapper.find(`a[href="/${route}"] .wait`).exists() ? wrapper.get(`a[href="/${route}"] .wait`).text() : null
 
 describe('waiting counts in the menu', () => {
-  it('shows how many bookings wait for a Pitika', async () => {
-    const wrapper = await mountRail(['PITIKA'])
+  it('shows how many bookings wait for a Protocol', async () => {
+    const wrapper = await mountRail(['PROTOCOL'])
     expect(count(wrapper, 'review')).toBe('3')
     expect(wrapper.get('a[href="/review"] .wait').attributes('aria-label')).toBe('3 waiting')
-    expect(calls).toEqual(['/api/v1/pitika/bookings/summary'])
+    expect(calls).toEqual(['/api/v1/protocol/bookings/summary'])
   })
 
   it('follows new bookings with no click (quiet refresh)', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
     try {
-      const wrapper = await mountRail(['PITIKA'])
+      const wrapper = await mountRail(['PROTOCOL'])
       expect(count(wrapper, 'review')).toBe('3')
       reportWaiting('review', 3) // the page reported once; a later refresh still wins
-      waiting.pitika = 5
+      waiting.protocol = 5
       vi.advanceTimersByTime(15_000)
       await flushPromises()
       expect(count(wrapper, 'review')).toBe('5')
@@ -86,18 +86,18 @@ describe('waiting counts in the menu', () => {
     expect(count(wrapper, 'owner-review')).toBeNull()
   })
 
-  it('shows both for a Pitika who also owns a room', async () => {
-    waiting = { pitika: 3, owner: 2 }
-    const wrapper = await mountRail(['PITIKA', 'ROOM_OWNER'])
+  it('shows both for a Protocol who also owns a room', async () => {
+    waiting = { protocol: 3, owner: 2 }
+    const wrapper = await mountRail(['PROTOCOL', 'ROOM_OWNER'])
     expect([count(wrapper, 'review'), count(wrapper, 'owner-review')]).toEqual(['3', '2'])
   })
 
   it('takes the newest number from the page, so the menu and the ring agree', async () => {
-    const wrapper = await mountRail(['PITIKA'])
+    const wrapper = await mountRail(['PROTOCOL'])
     reportWaiting('review', 2)
     await flushPromises()
     expect(count(wrapper, 'review')).toBe('2')
-    expect(calls).toEqual(['/api/v1/pitika/bookings/summary'])
+    expect(calls).toEqual(['/api/v1/protocol/bookings/summary'])
     expect(REVIEW_SUMMARY_EVENT).toBe('review:summary')
   })
 
@@ -109,7 +109,7 @@ describe('waiting counts in the menu', () => {
       await late
       return real(input, init)
     }))
-    const wrapper = await mountRail(['PITIKA'])
+    const wrapper = await mountRail(['PROTOCOL'])
     reportWaiting('review', 1)
     await flushPromises()
     release()
@@ -132,6 +132,6 @@ describe('waiting counts in the menu', () => {
 describe('the logo and name', () => {
   it('go to my home page, as after signing in (owner, 18 Nov 2026)', async () => {
     expect((await mountRail(['STAFF'])).get('.brand a.home').attributes('href')).toBe('/find-room')
-    expect((await mountRail(['PITIKA', 'STAFF'])).get('.brand a.home').attributes('href')).toBe('/review')
+    expect((await mountRail(['PROTOCOL', 'STAFF'])).get('.brand a.home').attributes('href')).toBe('/review')
   })
 })

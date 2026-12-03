@@ -46,7 +46,7 @@ def test_full_profile(
     department = make_department(location=location, name_en="Operations", name_kh="ប្រតិបត្តិការ")
     division = make_division(department=department, name_en="IT Division", name_kh="ផ្នែកព័ត៌មានវិទ្យា")
     user = make_user(
-        roles=["PITIKA", "STAFF", "ROOM_OWNER"],
+        roles=["PROTOCOL", "STAFF", "ROOM_OWNER"],
         division=division,
         staff_id="EMP-00123",
         title="Mr.",
@@ -90,7 +90,7 @@ def test_full_profile(
         "name_kh": user.position.name_kh,
     }
     assert body["province"] == {"code": "SIEM_REAP", "name_en": "Siem Reap", "name_kh": "សៀមរាប"}
-    assert [role["code"] for role in body["roles"]] == ["ROOM_OWNER", "STAFF", "PITIKA"]
+    assert [role["code"] for role in body["roles"]] == ["ROOM_OWNER", "STAFF", "PROTOCOL"]
     assert set(body["roles"][0]) == {"code", "name_en", "name_kh"}
     assert body["owned_room_ids"] == sorted([first.id, second.id])
     assert body["is_active"] is True

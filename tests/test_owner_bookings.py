@@ -86,8 +86,10 @@ def test_list_filters(client, frozen, owner, waiting, make_bookable_room, auth_h
     assert client.get(LIST, params={"status": "NOPE"}, headers=headers).status_code == 422
 
 
-def test_list_other_roles_forbidden(client, frozen, as_staff, as_admin, make_pitika, auth_headers):
-    for headers in (as_staff, as_admin, auth_headers(make_pitika())):
+def test_list_other_roles_forbidden(
+    client, frozen, as_staff, as_admin, make_protocol, auth_headers
+):
+    for headers in (as_staff, as_admin, auth_headers(make_protocol())):
         assert error(client.get(LIST, headers=headers)) == (403, "FORBIDDEN")
 
 
@@ -127,14 +129,14 @@ def test_approve_after_start_time_passed(client, frozen, freeze_now, owner, wait
     assert booking.status == BookingStatus.PENDING_OWNER
 
 
-def test_pending_pitika_invalid_transition(client, frozen, owner, waiting, auth_headers):
-    booking = waiting(status=BookingStatus.PENDING_PITIKA)
+def test_pending_protocol_invalid_transition(client, frozen, owner, waiting, auth_headers):
+    booking = waiting(status=BookingStatus.PENDING_PROTOCOL)
     headers = auth_headers(owner)
     response = approve(client, headers, booking)
     assert error(response) == (409, "INVALID_TRANSITION")
-    assert response.json()["error"]["message"] == "This booking is waiting for Pitika."
+    assert response.json()["error"]["message"] == "This booking is waiting for Protocol."
     assert error(reject(client, headers, booking)) == (409, "INVALID_TRANSITION")
-    assert booking.status == BookingStatus.PENDING_PITIKA
+    assert booking.status == BookingStatus.PENDING_PROTOCOL
 
 
 def test_stale_version_checked_before_status(client, frozen, owner, waiting, auth_headers):
@@ -164,10 +166,10 @@ def test_missing_and_non_private_room_404(
 
 
 def test_other_roles_forbidden(
-    client, frozen, waiting, as_staff, as_admin, make_pitika, auth_headers
+    client, frozen, waiting, as_staff, as_admin, make_protocol, auth_headers
 ):
     booking = waiting()
-    for headers in (as_staff, as_admin, auth_headers(make_pitika())):
+    for headers in (as_staff, as_admin, auth_headers(make_protocol())):
         assert error(approve(client, headers, booking)) == (403, "FORBIDDEN")
         assert error(reject(client, headers, booking)) == (403, "FORBIDDEN")
 

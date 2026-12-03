@@ -22,18 +22,18 @@ export const useSessionStore = defineStore('session', () => {
   const ready = ref(false)
 
   const signedIn = computed(() => accessToken.value !== null && user.value !== null)
-  /** The user's role codes (ADMIN, PITIKA, STAFF, …): routes and the menu follow them. */
+  /** The user's role codes (ADMIN, PROTOCOL, STAFF, …): routes and the menu follow them. */
   const roleCodes = computed(() => user.value?.roles.map((role) => role.code) ?? [])
   const isAdmin = computed(() => roleCodes.value.includes('ADMIN'))
-  /** A Pitika who is not also Admin: their pages use the Pitika endpoints (their province). */
-  /** Which Bookings list the user reads: the Pitika's or the owner's when that is their only
+  /** A Protocol who is not also Admin: their pages use the Protocol endpoints (their province). */
+  /** Which Bookings list the user reads: the Protocol's or the owner's when that is their only
    *  list role, else the Admin's (the API refuses anyone else). */
-  const bookingsSource = computed<'admin' | 'pitika' | 'owner'>(() => {
+  const bookingsSource = computed<'admin' | 'protocol' | 'owner'>(() => {
     if (isAdmin.value) return 'admin'
-    if (roleCodes.value.includes('PITIKA')) return 'pitika'
+    if (roleCodes.value.includes('PROTOCOL')) return 'protocol'
     return roleCodes.value.includes('ROOM_OWNER') ? 'owner' : 'admin'
   })
-  const pitikaOnly = computed(() => bookingsSource.value === 'pitika')
+  const protocolOnly = computed(() => bookingsSource.value === 'protocol')
   const mustChangePassword = computed(() => user.value?.must_change_password ?? false)
 
   function applyTokens(tokens: Tokens): void {
@@ -114,7 +114,7 @@ export const useSessionStore = defineStore('session', () => {
     signedIn,
     roleCodes,
     isAdmin,
-    pitikaOnly,
+    protocolOnly,
     bookingsSource,
     mustChangePassword,
     applyTokens,

@@ -29,7 +29,7 @@ def slip(frozen, db_session, settings, make_bookable_room, make_booking, maker):
         booking = make_booking(
             room,
             requester or maker,
-            status=BookingStatus.PENDING_PITIKA,
+            status=BookingStatus.PENDING_PROTOCOL,
             sessions=sessions,
             **{**values, **fields},
         )

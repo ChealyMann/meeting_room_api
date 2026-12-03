@@ -31,7 +31,7 @@ def user_province(user: User) -> str | None:
     return province.code if province else None
 
 
-def pitika_province(current: CurrentUser) -> str | None:
+def protocol_province(current: CurrentUser) -> str | None:
     """The province of the user's office, or None when they have no division. Also the IT
     Lead's: they see the setups of their own province (owner, 17 Nov 2026)."""
     return user_province(current.user)
@@ -64,10 +64,10 @@ def room_ids_in_province(code):
     )
 
 
-def _is_pitika_of(current: CurrentUser, booking: Booking) -> bool:
-    if not current.has_role(RoleCode.PITIKA):
+def _is_protocol_of(current: CurrentUser, booking: Booking) -> bool:
+    if not current.has_role(RoleCode.PROTOCOL):
         return False
-    province = pitika_province(current)
+    province = protocol_province(current)
     return province is not None and province == room_province(booking.room)
 
 
@@ -77,7 +77,7 @@ def _is_it_lead_of(current: CurrentUser, booking: Booking) -> bool:
     ticket = booking.it_ticket
     if not current.has_role(RoleCode.IT_LEAD) or ticket is None or not ticket.forwarded_at:
         return False
-    province = pitika_province(current)
+    province = protocol_province(current)
     return province is not None and province == room_province(booking.room)
 
 
@@ -92,11 +92,11 @@ def _is_assigned_it_staff(session: Session, current: CurrentUser, booking: Booki
 
 
 def can_view(session: Session, current: CurrentUser, booking: Booking) -> bool:
-    """Booker, Admin, the room owner, a Pitika of the room's province, an IT Lead of the room's
+    """Booker, Admin, the room owner, a Protocol of the room's province, an IT Lead of the room's
     province once the booking is forwarded, or an IT Staff user assigned to the ticket."""
     if booking.requester_id == current.id or current.has_role(RoleCode.ADMIN):
         return True
-    if booking.room.room_owner_id == current.id or _is_pitika_of(current, booking):
+    if booking.room.room_owner_id == current.id or _is_protocol_of(current, booking):
         return True
     if _is_it_lead_of(current, booking):
         return True
@@ -110,17 +110,17 @@ def is_door_pass_viewer(current: CurrentUser, booking: Booking) -> bool:
         booking.requester_id == current.id
         or current.has_role(RoleCode.ADMIN)
         or booking.room.room_owner_id == current.id
-        or _is_pitika_of(current, booking)
+        or _is_protocol_of(current, booking)
     )
 
 
 def is_slip_viewer(current: CurrentUser, booking: Booking) -> bool:
-    """Who may download the request slip: the booker, the Admin and the Pitika of the room's
+    """Who may download the request slip: the booker, the Admin and the Protocol of the room's
     province. Not the room owner, not IT. The endpoint also checks the booking is CONFIRMED."""
     return (
         booking.requester_id == current.id
         or current.has_role(RoleCode.ADMIN)
-        or _is_pitika_of(current, booking)
+        or _is_protocol_of(current, booking)
     )
 
 

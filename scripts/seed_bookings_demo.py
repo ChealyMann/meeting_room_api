@@ -60,7 +60,7 @@ from app.services.booking import requester_info
 DEMO_PASSWORD = "Demo@12345"
 
 DEMO_USERS = [
-    ("demo.pitika@example.com", "Chan Sophea", "ចាន់ សុភា", RoleCode.PITIKA),
+    ("demo.pitika@example.com", "Chan Sophea", "ចាន់ សុភា", RoleCode.PROTOCOL),
     ("demo.owner@example.com", "Keo Vanna", "កែវ វណ្ណា", RoleCode.ROOM_OWNER),
     ("demo.itlead@example.com", "Lim Dara", "លឹម ដារា", RoleCode.IT_LEAD),
     ("demo.itstaff@example.com", "Sok Pisey", "សុខ ពិសី", RoleCode.IT_STAFF),
@@ -165,9 +165,9 @@ def _holidays(session: Session) -> None:
 class _Booker:
     """Adds one booking with its rows, the way the API would have left them."""
 
-    def __init__(self, session: Session, pitika: User, owner: User, it_staff: User):
+    def __init__(self, session: Session, protocol: User, owner: User, it_staff: User):
         self.session = session
-        self.pitika = pitika
+        self.protocol = protocol
         self.owner = owner
         self.it_staff = it_staff
         self.now = clock.now_utc()
@@ -230,7 +230,7 @@ class _Booker:
             reviewer = (
                 None
                 if decision == ReviewDecision.NOT_REQUIRED
-                else (self.pitika if stage == ReviewStage.PITIKA else self.owner)
+                else (self.protocol if stage == ReviewStage.PROTOCOL else self.owner)
             )
             s.add(
                 BookingReview(
@@ -243,7 +243,7 @@ class _Booker:
                 )
             )
         approved_food = any(
-            st == ReviewStage.PITIKA and d == ReviewDecision.APPROVED for st, d in reviews
+            st == ReviewStage.PROTOCOL and d == ReviewDecision.APPROVED for st, d in reviews
         )
         if food:
             s.add(
@@ -252,7 +252,7 @@ class _Booker:
                     packages=[{"id": p.id, "name": p.name} for p in food],
                     remarks="Two vegetarian meals, please.",
                     approver_notes="Looks fine." if approved_food else None,
-                    decided_by=self.pitika.id if approved_food else None,
+                    decided_by=self.protocol.id if approved_food else None,
                     decided_at=self.now if approved_food else None,
                 )
             )
@@ -273,7 +273,9 @@ class _Booker:
             if it_status in (ITStatus.ASSIGNED, ITStatus.READY):
                 ticket.staff.append(self.it_staff)
         if rejected_by:
-            actor = {RejectedBy.PITIKA: self.pitika, RejectedBy.OWNER: self.owner}.get(rejected_by)
+            actor = {RejectedBy.PROTOCOL: self.protocol, RejectedBy.OWNER: self.owner}.get(
+                rejected_by
+            )
             s.add(
                 BookingRejection(
                     booking_id=booking.id,
@@ -285,7 +287,9 @@ class _Booker:
             )
             if actor:
                 stage = (
-                    ReviewStage.PITIKA if rejected_by == RejectedBy.PITIKA else ReviewStage.OWNER
+                    ReviewStage.PROTOCOL
+                    if rejected_by == RejectedBy.PROTOCOL
+                    else ReviewStage.OWNER
                 )
                 s.add(
                     BookingReview(
@@ -328,10 +332,10 @@ def _bookings(
     def day(n: int) -> date:
         return today + timedelta(days=n)
 
-    pitika_ok = [(ReviewStage.PITIKA, ReviewDecision.APPROVED)]
-    owner_ok = pitika_ok + [(ReviewStage.OWNER, ReviewDecision.APPROVED)]
+    protocol_ok = [(ReviewStage.PROTOCOL, ReviewDecision.APPROVED)]
+    owner_ok = protocol_ok + [(ReviewStage.OWNER, ReviewDecision.APPROVED)]
     b = _Booker(
-        session, users[RoleCode.PITIKA], users[RoleCode.ROOM_OWNER], users[RoleCode.IT_STAFF]
+        session, users[RoleCode.PROTOCOL], users[RoleCode.ROOM_OWNER], users[RoleCode.IT_STAFF]
     )
 
     b.add(
@@ -339,7 +343,7 @@ def _bookings(
         staff[0],
         "Monthly budget review",
         [(day(1), time(9), time(10, 30))],
-        BookingStatus.PENDING_PITIKA,
+        BookingStatus.PENDING_PROTOCOL,
         attendees=12,
         purpose="Review October spending and plan December.",
         food=packages[:1],
@@ -351,7 +355,7 @@ def _bookings(
         staff[1],
         "New staff training",
         [(day(2), time(14), time(16)), (day(3), time(14), time(16))],
-        BookingStatus.PENDING_PITIKA,
+        BookingStatus.PENDING_PROTOCOL,
         attendees=40,
         purpose="Two afternoons of training for new staff.",
     )
@@ -365,7 +369,7 @@ def _bookings(
         attendees=6,
         meeting_type=MeetingType.INTERNAL_WITH_GOVERNOR,
         why_private="The Governor's team asked for a private room.",
-        reviews=pitika_ok,
+        reviews=protocol_ok,
     )
     b.add(
         tonle,
@@ -377,7 +381,7 @@ def _bookings(
         meeting_type=MeetingType.EXTERNAL,
         food=packages[:1],
         it=services[1:2],
-        reviews=pitika_ok,
+        reviews=protocol_ok,
     )
     b.add(
         big,
@@ -389,7 +393,7 @@ def _bookings(
         food=packages[:2],
         it=services,
         it_status=ITStatus.ASSIGNED,
-        reviews=pitika_ok,
+        reviews=protocol_ok,
     )
     b.add(
         big,
@@ -399,7 +403,7 @@ def _bookings(
         BookingStatus.CONFIRMED,
         attendees=25,
         food=packages[1:],
-        reviews=pitika_ok,
+        reviews=protocol_ok,
     )
     b.add(
         governor,
@@ -409,7 +413,7 @@ def _bookings(
         BookingStatus.CONFIRMED,
         BookingRoute.R3,
         attendees=4,
-        reviews=[(ReviewStage.PITIKA, ReviewDecision.NOT_REQUIRED)],
+        reviews=[(ReviewStage.PROTOCOL, ReviewDecision.NOT_REQUIRED)],
     )
     b.add(
         tonle,
@@ -418,7 +422,7 @@ def _bookings(
         [(day(-2), time(10), time(11))],
         BookingStatus.CONFIRMED,
         attendees=10,
-        reviews=pitika_ok,
+        reviews=protocol_ok,
     )
     b.add(
         governor,
@@ -439,7 +443,7 @@ def _bookings(
         [(day(5), time(10), time(11))],
         BookingStatus.REJECTED,
         attendees=30,
-        rejected_by=RejectedBy.PITIKA,
+        rejected_by=RejectedBy.PROTOCOL,
         reason="Not a work meeting. Please use the canteen.",
     )
     b.add(

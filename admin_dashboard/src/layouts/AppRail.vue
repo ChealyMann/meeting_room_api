@@ -24,7 +24,7 @@ const isUnder = (item: NavItem) => typeof route.name === 'string' && !!item.page
 
 // Setup groups fold; the one holding the current page opens by itself, the others keep what
 // the Admin chose. The folded (icon-only) rail shows every link, with no group headers.
-// The menu follows the user's roles: an Admin gets the setup groups, a Pitika only Daily.
+// The menu follows the user's roles: an Admin gets the setup groups, a Protocol only Daily.
 const groups = computed(() => navFor(session.roleCodes))
 const setupAt = computed(() => groups.value.findIndex((group) => group.foldable))
 /** The rail's subtitle: the dashboard role the user works as. */

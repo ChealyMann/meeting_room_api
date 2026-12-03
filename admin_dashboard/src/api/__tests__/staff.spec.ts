@@ -72,7 +72,7 @@ describe('Staff API', () => {
       meeting_type: 'INTERNAL' as const,
       attendees: 8,
     }
-    const c = answer({ route: 'R1', first_status: 'PENDING_PITIKA', steps: ['PITIKA', 'CONFIRMED'], problem: null, warnings: [] })
+    const c = answer({ route: 'R1', first_status: 'PENDING_PROTOCOL', steps: ['PROTOCOL', 'CONFIRMED'], problem: null, warnings: [] })
     await checkBooking(client(c), { room_id: 12, sessions: body.sessions, has_catering: false, has_it: false })
     expect([initOf(c).method, urlOf(c)]).toEqual(['POST', `${BASE}/api/v1/bookings/check`])
     const s = answer({ id: 9 })
