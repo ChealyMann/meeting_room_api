@@ -31,7 +31,7 @@ const emit = defineEmits<{ saved: [room: RoomDetail]; close: [] }>()
 const LABELS: Record<string, string> = {
   name_kh: 'Khmer name',
   name_en: 'English name',
-  location_id: 'Office',
+  location_id: 'Site',
   building_id: 'Building',
   floor_id: 'Floor',
   category_id: 'Room type',
@@ -229,7 +229,7 @@ async function save() {
 
       <section class="group" aria-labelledby="g-place">
         <h3 id="g-place">Place</h3>
-        <BaseField id="location_id" label="Office" :error="errors.location_id">
+        <BaseField id="location_id" label="Site" :error="errors.location_id">
           <template #default="{ describedBy, invalid }">
             <OfficePicker
               id="location_id"

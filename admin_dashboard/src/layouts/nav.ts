@@ -69,7 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
     foldable: true,
     icon: 'building-2',
     items: [
-      { label: 'Offices', icon: 'landmark', route: 'offices' },
+      { label: 'Sites', icon: 'landmark', route: 'offices' },
       { label: 'Buildings', icon: 'building-2', route: 'buildings' },
       { label: 'Floors', icon: 'layers', route: 'floors' },
     ],

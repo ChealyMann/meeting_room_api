@@ -42,7 +42,7 @@ from app.services.records import not_found
 from app.services.user_avatar import avatar_url
 
 NOT_ACTIVE_STAFF = "This user is not active IT Staff."
-OTHER_PROVINCE_STAFF = "Pick IT Staff who work in this booking's province."
+OTHER_PROVINCE_STAFF = "Pick IT Staff who work in this booking's province/city."
 NO_ACTIVE_STAFF = "Assign active IT Staff first."
 _HIDDEN = (BookingStatus.REJECTED.value, BookingStatus.CANCELLED.value)
 

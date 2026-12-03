@@ -31,12 +31,17 @@ const panel = usePanelParam()
 const officeId = computed(() => (list.filters.value.location_id as number | undefined) ?? null)
 const search = computed(() => (list.filters.value.search as string | undefined) ?? '')
 
-// The list only has the office id; names come from the office list ("#id" when unknown).
+// The list only has the office id; names come from the office list ("#id" when unknown). An
+// office that is off is marked "(off)", as in the office picker.
 const offices = ref<LocationOut[]>([])
 onMounted(async () => {
   offices.value = await listOffices(api)
 })
-const officeName = (id: number) => offices.value.find((o) => o.id === id)?.name_en ?? `#${id}`
+const officeName = (id: number) => {
+  const office = offices.value.find((o) => o.id === id)
+  if (!office) return `#${id}`
+  return office.is_active ? office.name_en : `${office.name_en} (off)`
+}
 function chooseOffice(id: number | null) {
   list.set({ location_id: id })
 }
@@ -120,7 +125,7 @@ const SKELETON_COLUMNS = ['72px', '1.8fr', '1.2fr', '64px', '96px', '32px']
             <tr>
               <th class="col-serial" scope="col">Serial</th>
               <th scope="col">Department</th>
-              <th scope="col">Office</th>
+              <th scope="col">Site</th>
               <th class="num col-order" scope="col">Order</th>
               <th scope="col">State</th>
               <th scope="col"><span class="sr-only">Actions</span></th>

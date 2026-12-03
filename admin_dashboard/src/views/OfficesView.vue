@@ -46,15 +46,15 @@ const provinceItems = computed<PickerItem[]>(() =>
   provinces.value.map((p) => ({ value: p.code, label: p.name_en, keywords: p.name_kh })),
 )
 const PROVINCE_WORDS = {
-  all: 'All provinces',
-  search: 'Search provinces',
-  unknown: 'Unknown province',
-  none: 'No province matches',
-  clear: 'Show all provinces',
+  all: 'All provinces/cities',
+  search: 'Search provinces/cities',
+  unknown: 'Unknown province/city',
+  none: 'No province/city matches',
+  clear: 'Show all provinces/cities',
 }
 
 const total = computed(() => result.value?.total ?? 0)
-const count = computed(() => `${String(total.value).padStart(3, '0')} ${total.value === 1 ? 'office' : 'offices'}`)
+const count = computed(() => `${String(total.value).padStart(3, '0')} ${total.value === 1 ? 'site' : 'sites'}`)
 const words = computed(() =>
   [
     province.value ? (provinces.value.find((p) => p.code === province.value)?.name_en ?? province.value) : null,
@@ -79,18 +79,18 @@ const SKELETON_COLUMNS = ['72px', '1.6fr', '1fr', '1.6fr', '96px', '32px']
 <template>
   <div class="places-page">
     <div class="page-head">
-      <h1>Offices</h1>
+      <h1>Sites</h1>
       <span v-if="result" class="mono count">{{ count }}</span>
       <BaseButton variant="primary" class="new" @click="panel.open('new')">
         <Plus aria-hidden="true" />
-        New office
+        New site
       </BaseButton>
     </div>
 
     <div class="filters" role="search">
       <ListSearch
         :value="search"
-        label="Search offices"
+        label="Search sites"
         placeholder="Search name or address"
         @search="list.set({ search: $event })"
       />
@@ -123,22 +123,22 @@ const SKELETON_COLUMNS = ['72px', '1.6fr', '1fr', '1.6fr', '96px', '32px']
       </div>
       <TableSkeleton v-else-if="loading && !result" :columns="SKELETON_COLUMNS" />
       <template v-else-if="result && !result.items.length">
-        <EmptyState v-if="filtered" filtered title="No offices match" :text="`Nothing matches ${words.join(', ')}.`">
+        <EmptyState v-if="filtered" filtered title="No sites match" :text="`Nothing matches ${words.join(', ')}.`">
           <BaseButton @click="list.reset()">Clear filters</BaseButton>
-          <BaseButton variant="primary" @click="panel.open('new')">New office</BaseButton>
+          <BaseButton variant="primary" @click="panel.open('new')">New site</BaseButton>
         </EmptyState>
-        <EmptyState v-else title="No offices yet" text="Add the first office.">
-          <BaseButton variant="primary" @click="panel.open('new')">New office</BaseButton>
+        <EmptyState v-else title="No sites yet" text="Add the first site.">
+          <BaseButton variant="primary" @click="panel.open('new')">New site</BaseButton>
         </EmptyState>
       </template>
       <div v-else-if="result" class="table-scroll" :aria-busy="loading || undefined">
         <table class="list">
-          <caption class="sr-only">Offices</caption>
+          <caption class="sr-only">Sites</caption>
           <thead>
             <tr>
               <th class="col-serial" scope="col">Serial</th>
-              <th scope="col">Office</th>
-              <th scope="col">Province</th>
+              <th scope="col">Site</th>
+              <th scope="col">Province/City</th>
               <th class="col-address" scope="col">Address</th>
               <th scope="col">State</th>
               <th scope="col"><span class="sr-only">Actions</span></th>

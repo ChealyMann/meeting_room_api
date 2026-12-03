@@ -99,7 +99,7 @@ describe('Request slip settings', () => {
   it('links to the pages that set the heads', async () => {
     const w = await open()
     expect(w.text()).toContain('Departments')
-    expect(w.text()).toContain('Offices')
+    expect(w.text()).toContain('Divisions')
   })
 
   it('saves the director and the address, and says so', async () => {

@@ -14,7 +14,7 @@ from app.services import booking_review, booking_view
 router = APIRouter(prefix="/protocol/bookings", tags=["Protocol"])
 
 
-@router.get("", response_model=Page[BookingListItem], summary="List bookings in my province")
+@router.get("", response_model=Page[BookingListItem], summary="List bookings in my province/city")
 def list_protocol_bookings(
     current: ProtocolUser,
     session: DbSession,
@@ -44,7 +44,7 @@ def list_protocol_bookings(
 @router.get(
     "/decided",
     response_model=Page[DecidedBookingItem],
-    summary="List decided bookings in my province",
+    summary="List decided bookings in my province/city",
 )
 def list_decided_bookings(
     current: ProtocolUser,

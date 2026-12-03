@@ -177,7 +177,7 @@ async function turn(active: boolean) {
               :described-by="division ? `move-help ${describedBy ?? ''}`.trim() : describedBy"
               @update:model-value="form.department_id = $event"
             />
-            <p v-if="division" id="move-help" class="help">Its users' province follows the new department's office.</p>
+            <p v-if="division" id="move-help" class="help">Its users' province/city follows the new department's site.</p>
           </template>
         </BaseField>
       </section>

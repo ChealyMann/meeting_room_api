@@ -202,7 +202,7 @@ describe('ReviewView', () => {
     const { wrapper } = await mountReview()
 
     expect(wrapper.text()).toContain('Nothing to review')
-    expect(wrapper.text()).toContain('New bookings in your province show here.')
+    expect(wrapper.text()).toContain('New bookings in your province/city show here.')
     expect(wrapper.get('[role="tab"]').text()).toBe('Waiting0')
   })
 })
@@ -458,7 +458,7 @@ describe('Review panel and decisions', () => {
     expect(p.querySelector('.sessions-head')?.textContent).toContain('3 sessions')
     expect(p.querySelector('.delivery')?.textContent?.trim()).toBe('The start of every session (3 times)')
     const facts = [...p.querySelectorAll('#tabpanel-details .details dt')].map((d) => d.textContent?.trim())
-    expect(facts).toEqual(['Room', 'Where', 'Office', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
+    expect(facts).toEqual(['Room', 'Where', 'Site', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
   })
 
   it('tells the Protocol on an owner’s own room that only the food and IT are theirs to check', async () => {

@@ -93,19 +93,28 @@ export function freeStarts(busy: Span[], hours: Hours, day: string, today: strin
 export function nowLine(busy: Span[], hours: Hours, day: string, today: string, now: number): NowLine {
   if (day !== today || now >= hours.close) return { tone: 'off', text: 'Closed now' }
   if (now < hours.open) return { tone: 'off', text: `Opens at ${toTime(hours.open)}` }
+  /** The end of a meeting and of every meeting touching it. */
+  const endOf = (first: Span) => {
+    let until = first.b
+    for (const s of busy) if (s.a <= until && s.b > until) until = s.b
+    return until
+  }
+  // Less than the shortest booking (30 minutes) between a meeting and closing time can not be
+  // booked: the day is Full, as the week table says (owner, 1 Dec 2026). No end time is named.
+  const fullAfter = (until: number) => hours.close - until < 30
   const current = busy.find((s) => s.a <= now && now < s.b)
   if (current) {
-    let until = current.b
-    for (const s of busy) if (s.a <= until && s.b > until) until = s.b
-    // Busy up to closing time: the room does not come free after it, so no end time is named.
-    if (until >= hours.close) return { tone: 'alert', text: 'Full' }
+    const until = endOf(current)
+    if (fullAfter(until)) return { tone: 'alert', text: 'Full' }
     return { tone: 'alert', text: `In use until ${toTime(until)}` }
   }
   const next = busy.find((s) => s.a > now)
   // Less than the shortest booking (30 minutes) left is not "free": nothing can be booked in it.
   const freeUntil = next ? next.a : hours.close
   if (freeUntil - now < 30) {
-    return next ? { tone: 'alert', text: `Busy from ${toTime(next.a)}` } : { tone: 'off', text: `Closes at ${toTime(hours.close)}` }
+    if (!next) return { tone: 'off', text: `Closes at ${toTime(hours.close)}` }
+    if (fullAfter(endOf(next))) return { tone: 'alert', text: 'Full' }
+    return { tone: 'alert', text: `Busy from ${toTime(next.a)}` }
   }
   return next ? { tone: 'ok', text: `Free until ${toTime(next.a)}` } : { tone: 'ok', text: 'Free all day' }
 }

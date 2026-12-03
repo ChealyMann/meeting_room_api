@@ -43,7 +43,7 @@ describe('Room section', () => {
     expect(roomRows(w)).toEqual([
       ['Room', 'Chinit Riverស្ទឹងជីនិត'],
       ['Where', 'Floor 18 - Executive Suite Headquarters Building'],
-      ['Office', 'Head Office, Phnom Penh Open in Maps'],
+      ['Site', 'Head Office, Phnom Penh Open in Maps'],
       ['Seats', '60 · Grand Hall'],
     ])
   })

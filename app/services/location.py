@@ -49,9 +49,9 @@ def update_location(session: Session, location_id: int, changes: dict) -> Locati
     if turning_off or moving:
         room_ids = room_ids_in(session, location_id=location.id)
         if turning_off:
-            check_no_future_bookings(session, room_ids, "office", "is_active")
+            check_no_future_bookings(session, room_ids, "site", "is_active")
         if moving:
-            check_no_future_bookings(session, room_ids, "office", "province")
+            check_no_future_bookings(session, room_ids, "site", "province")
     apply_changes(location, changes)
     save(session)
     return location

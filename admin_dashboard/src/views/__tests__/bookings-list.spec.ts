@@ -49,7 +49,10 @@ beforeEach(() => {
     }),
   )
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 async function mountAt(path: string) {
   const router: Router = createRouter({
@@ -128,6 +131,9 @@ describe('BookingsView', () => {
   })
 
   it('sets the day range with the date pickers, and To cannot be before From', async () => {
+    // An empty picker opens on today's month, and the days below are in November 2026.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-05T02:00:00Z'))
     const { router } = await mountAt('/bookings')
     expect(dateLabel('filter-from')).toBe('Any day')
 

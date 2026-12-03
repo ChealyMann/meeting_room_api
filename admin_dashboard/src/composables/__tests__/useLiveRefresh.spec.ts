@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, KeepAlive, ref } from 'vue'
 
 import { ApiError } from '../../api/errors'
 import { LIVE_REFRESH_MS, useLiveRefresh } from '../useLiveRefresh'
@@ -53,6 +53,26 @@ describe('useLiveRefresh', () => {
     await flushPromises()
     expect(refresh).not.toHaveBeenCalled()
     setHidden(false)
+    await flushPromises()
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops while a kept page is away, and refreshes once when it comes back', async () => {
+    const refresh = vi.fn()
+    const Page = defineComponent({ name: 'KeptPage', setup: () => ((live = useLiveRefresh(refresh)), () => h('div')) })
+    const Other = defineComponent({ name: 'OtherPage', setup: () => () => h('p') })
+    const shown = ref(true)
+    mount(defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => (shown.value ? h(Page) : h(Other)) }) }))
+    await flushPromises()
+    expect(refresh).not.toHaveBeenCalled() // opening the page is not a refresh
+
+    shown.value = false
+    await flushPromises()
+    vi.advanceTimersByTime(60_000)
+    await flushPromises()
+    expect(refresh).not.toHaveBeenCalled()
+
+    shown.value = true
     await flushPromises()
     expect(refresh).toHaveBeenCalledTimes(1)
   })

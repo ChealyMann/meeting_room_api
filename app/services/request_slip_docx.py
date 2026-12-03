@@ -1,10 +1,11 @@
 """The request slip (ប័ណ្ណស្នើ) as a Word file, laid out like the NBC signed paper.
 
-A4. On top the logo with the bank's name and the national motto; "លេខ" with dots; the title;
-then two columns: labels and the opinion boxes on the left, the text on the right, every text
-line on a dashed rule (dashed underline, carried to the right edge by an underlined tab). Under
-it the lunar date and the city date, the office head's box, and the booker's signature. The
-address sits in the page footer. Text uses the Khmer fonts of the bank's own template.
+A4, printed on NBC letterhead paper (owner, 2 Dec 2026): the top of the page stays empty for the
+paper's own logo, bank name and national motto; no "លេខ" line and no address footer. Then the
+title; then two columns: labels and the opinion boxes on the left, the text on the
+right, every text line on a dashed rule (dashed underline, carried to the right edge by an
+underlined tab). Under it the lunar date and the city date, the office head's box, and the
+booker's signature. Text uses the Khmer fonts of the bank's own template.
 
 Always one page (owner, 13 Nov 2026): a long booking prints its timetable two sessions to a row,
 and `fit_scale` shrinks every font, space and picture together when the content would not fit.
@@ -14,7 +15,6 @@ import io
 import math
 import unicodedata
 from contextvars import ContextVar
-from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -51,7 +51,10 @@ def blue_ink(png: bytes) -> io.BytesIO:
     return out
 
 
-LOGO = Path(__file__).resolve().parent.parent / "assets" / "nbc-logo.png"
+# The empty top of the page, for the letterhead (owner, 2 Dec 2026): the height the printed logo,
+# bank name and motto took (105 pt, measured in Word), the "លេខ" line that is gone too (24 pt),
+# and 40 pt more so the form sits lower on the letterhead paper.
+LETTERHEAD_PT = 169.0
 
 LEFT_CM, MIDDLE_CM, RIGHT_CM = 6.6, 6.3, 6.0  # 18.9 cm of text width
 TEXT_CM = MIDDLE_CM + RIGHT_CM
@@ -190,19 +193,9 @@ def _signer(cell, signer: SlipSigner | None, comment_size: float = PEN_SIZE) -> 
 
 
 def _header(document) -> None:
-    table = _plain_table(document, 1, [8.2, 10.7])
-    brand, motto = table.rows[0].cells
-    logo = _tight(_first(brand), align=WD_ALIGN_PARAGRAPH.CENTER)
-    logo.add_run().add_picture(str(LOGO), width=_picture_cm(2.4))
-    name = _tight(brand.add_paragraph(), align=WD_ALIGN_PARAGRAPH.CENTER, line=1.2)
-    _run(name, "ធនាគារជាតិ នៃ កម្ពុជា", font=LABEL_FONT, size=16)
-    first = _tight(_first(motto), align=WD_ALIGN_PARAGRAPH.CENTER, before=8, line=1.4)
-    _run(first, "ព្រះរាជាណាចក្រកម្ពុជា", font=LABEL_FONT, size=12)
-    second = _tight(motto.add_paragraph(), align=WD_ALIGN_PARAGRAPH.CENTER, line=1.4)
-    _run(second, "ជាតិ  សាសនា  ព្រះមហាក្សត្រ", font=LABEL_FONT, size=12)
-    number = _tight(document.add_paragraph(), before=4)
-    number.paragraph_format.left_indent = Cm(0.8)
-    _run(number, "លេខ" + "." * 55, size=10.5)
+    """The empty space for the letterhead, then the title."""
+    space = _tiny(document.add_paragraph())
+    space.paragraph_format.space_before = _pt(LETTERHEAD_PT)
     title = _tight(document.add_paragraph(), align=WD_ALIGN_PARAGRAPH.CENTER, before=2, after=4)
     title.paragraph_format.left_indent = Cm(4)
     _run(title, "ប័ណ្ណស្នើ", font=LABEL_FONT, size=14, underline=True)
@@ -310,14 +303,10 @@ def _render(data: SlipData) -> bytes:
     section.page_width, section.page_height = Mm(210), Mm(297)
     section.top_margin, section.bottom_margin = Cm(1.2), Cm(1.4)
     section.left_margin, section.right_margin = Cm(1.0), Cm(1.1)
-    section.footer_distance = Cm(0.6)
 
     _header(document)
     _body(document, data)
     _tiny(document.add_paragraph())
-
-    footer = _tight(section.footer.paragraphs[0], align=WD_ALIGN_PARAGRAPH.CENTER)
-    _run(footer, data.address, size=7.5)
 
     out = io.BytesIO()
     document.save(out)
@@ -333,7 +322,7 @@ PAGE_MM = 271.0
 LINE_MM = 9.5
 ROW_MM = 6.6
 TWO_ROW_MM = 5.8
-FIXED_MM = 179.0
+FIXED_MM = 193.0  # 179 measured, + 14 mm (40 pt) of extra letterhead space
 TABLE_MM = 5.0  # the space around the timetable
 WIDTH_PER_LINE = 38.0  # Word fits about 40 Khmer letters on a ruled line
 SMALLEST = 0.55

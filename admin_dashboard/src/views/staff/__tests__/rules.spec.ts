@@ -106,6 +106,18 @@ describe('nowLine', () => {
     expect(nowLine(chain, hours, D, D, toMin('14:30'))).toEqual({ tone: 'alert', text: 'Full' })
   })
 
+  it('says Full, like the week table, when nothing can be booked for the rest of the day', () => {
+    // Less than 30 minutes free, then a meeting until closing time.
+    const toClose = [{ a: 960, b: 1080, masked: false }]
+    expect(nowLine(toClose, hours, D, D, toMin('15:40'))).toEqual({ tone: 'alert', text: 'Full' })
+    // A meeting that leaves less than 30 minutes before closing: that is no time to book either.
+    const nearClose = [{ a: 960, b: 1065, masked: false }]
+    expect(nowLine(nearClose, hours, D, D, toMin('15:40'))).toEqual({ tone: 'alert', text: 'Full' })
+    expect(nowLine(nearClose, hours, D, D, toMin('16:30'))).toEqual({ tone: 'alert', text: 'Full' })
+    // Time to book after the meeting: still "Busy from".
+    expect(nowLine([{ a: 960, b: 1020, masked: false }], hours, D, D, toMin('15:40'))).toEqual({ tone: 'alert', text: 'Busy from 16:00' })
+  })
+
   it('says until when a room is in use, through meetings that touch', () => {
     expect(nowLine(busy, hours, D, D, toMin('14:30'))).toEqual({ tone: 'alert', text: 'In use until 15:00' })
     const chain = [...busy, { a: 900, b: 960, masked: true }]

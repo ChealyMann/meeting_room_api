@@ -31,7 +31,7 @@ const props = defineProps<{ building: BuildingDetail | null; defaultOfficeId?: n
 const emit = defineEmits<{ saved: [building: BuildingDetail]; close: [] }>()
 
 const LABELS: Record<string, string> = {
-  location_id: 'Office',
+  location_id: 'Site',
   name_kh: 'Khmer name',
   name_en: 'English name',
   short_name: 'Short name',
@@ -154,7 +154,7 @@ async function turn(active: boolean) {
         <h3 id="g-where">Where</h3>
         <BaseField
           id="location_id"
-          label="Office"
+          label="Site"
           :hint="building ? 'Change to move the building' : undefined"
           :error="errors.location_id"
         >

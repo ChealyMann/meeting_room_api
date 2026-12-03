@@ -116,7 +116,7 @@ watch(
             ? 'Nothing decided matches these filters.'
             : 'Nothing you decided matches these filters.'
           : team
-            ? `Bookings ${word} in your province show here.`
+            ? `Bookings ${word} in your province/city show here.`
             : `Bookings you ${decision === 'APPROVED' ? 'approve' : 'reject'} show here.`
       "
     >

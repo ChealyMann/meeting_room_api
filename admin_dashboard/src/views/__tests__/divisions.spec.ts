@@ -132,7 +132,7 @@ describe('DivisionsView', () => {
     await mountAt('/divisions?id=12')
 
     const select = document.getElementById('department_id')!
-    expect(select.closest('.field')?.textContent).toContain("Its users' province follows the new department's office.")
+    expect(select.closest('.field')?.textContent).toContain("Its users' province/city follows the new department's site.")
     expect(select.getAttribute('aria-describedby')).toContain('move-help')
     expect(pickerLabel('department_id')).toBe('Old Department (off)')
 

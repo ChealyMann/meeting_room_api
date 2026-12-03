@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useSessionStore } from '../../../stores/session'
 import { choosePicker, pickerOptions } from '../../../test-utils/picker'
 import { building, roomItem } from '../../../test-utils/staff'
+import PageView from '../../../layouts/PageView.vue'
 import FindRoomView from '../FindRoomView.vue'
 
 enableAutoUnmount(afterEach)
@@ -142,6 +143,25 @@ async function search(w: Awaited<ReturnType<typeof open>>, text: string) {
 }
 
 describe('Find a room', () => {
+  it('comes back as it was after opening a room: search, cards and scroll', async () => {
+    const w = mount(PageView, { global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+    await search(w, 'bassac')
+    expect(names(w)).toEqual(['Bassac Room'])
+    const searches = roomCalls().length
+    w.get('.find-room').element.scrollTop = 480
+
+    await router.push('/find-room/2')
+    await flushPromises()
+    await router.push('/find-room')
+    await flushPromises()
+
+    expect(names(w)).toEqual(['Bassac Room'])
+    expect((w.get('input[type="search"]').element as HTMLInputElement).value).toBe('bassac')
+    expect(roomCalls()).toHaveLength(searches) // no new search
+    expect(w.get('.find-room').element.scrollTop).toBe(480)
+  })
+
   it('loads the first 24 bookable rooms and their day in one request', async () => {
     const w = await open()
     expect(names(w)).toEqual(['Mekong Room', 'Bassac Room', 'Governor Room'])
@@ -209,7 +229,7 @@ describe('Find a room', () => {
     await flushPromises()
     expect(roomCalls().at(-1)).toMatchObject({ building_id: '2', page: '1' })
     expect(names(w)).toEqual(['Bassac Room'])
-    await w.get('.chip-place [data-office="all"]').trigger('click') // "All offices" clears the building too
+    await w.get('.chip-place [data-office="all"]').trigger('click') // "All sites" clears the building too
     await w.get('[role="radio"][data-kind="private"]').trigger('click')
     await flushPromises()
     expect(roomCalls().at(-1)).toMatchObject({ is_private: 'true' })
@@ -313,7 +333,7 @@ describe('Find a room office list (look A "One search list", owner pick 20 Nov 2
     await w.get('.chip-place .pl-search input').setValue('សែនសុខ')
     expect(rows(w)).toEqual(['office 5'])
     await w.get('.chip-place .pl-search input').setValue('zzz')
-    expect(w.get('.chip-place .pl-none').text()).toBe('No office or building matches "zzz"')
+    expect(w.get('.chip-place .pl-none').text()).toBe('No site or building matches "zzz"')
   })
 
   it('puts the offices in the user\'s province first', async () => {

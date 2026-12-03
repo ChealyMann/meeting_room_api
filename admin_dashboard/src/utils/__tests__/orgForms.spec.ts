@@ -25,7 +25,7 @@ const DEPARTMENT = { id: 3, location_id: 3, name_en: 'IT Department', name_kh: '
 describe('department form', () => {
   it('needs an office and both names', () => {
     expect(departmentProblems(emptyDepartmentForm())).toEqual({
-      location_id: 'Choose an office.',
+      location_id: 'Choose a site.',
       name_kh: 'Enter the Khmer name.',
       name_en: 'Enter the English name.',
     })

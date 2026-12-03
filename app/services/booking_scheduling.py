@@ -129,16 +129,17 @@ def first_status(route: BookingRoute) -> BookingStatus:
 
 
 def steps_for(route: BookingRoute, has_it: bool) -> list[BookingStep]:
+    """The reviews, then Confirmed, then IT setup when IT was asked: IT is an add-on that runs
+    beside a confirmed booking and never holds it (owner, 19 Nov 2026)."""
     steps = {
         BookingRoute.R1: [BookingStep.PROTOCOL],
         BookingRoute.R2: [BookingStep.PROTOCOL, BookingStep.OWNER],
         BookingRoute.R3: [],
         BookingRoute.R4: [BookingStep.PROTOCOL],
     }[route]
-    steps = list(steps)
+    steps = [*steps, BookingStep.CONFIRMED]
     if has_it and route != BookingRoute.R3:
         steps.append(BookingStep.IT_SETUP)
-    steps.append(BookingStep.CONFIRMED)
     return steps
 
 
@@ -166,7 +167,7 @@ def check_reviewer(session: Session, room: Room, route: BookingRoute) -> None:
     if route == BookingRoute.R3:
         return
     if active_protocol_count(session, booking_access.room_province(room)) == 0:
-        raise AppError(ErrorCode.NO_REVIEWER, 409, "No reviewer for this office yet.")
+        raise AppError(ErrorCode.NO_REVIEWER, 409, "No reviewer for this site yet.")
 
 
 def check_clashes(

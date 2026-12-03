@@ -12,8 +12,8 @@ export interface PickerItem {
 }
 
 /**
- * The picker's words. `all` names the empty choice: "All offices" in a filter, "No owner" in an
- * optional field, "Choose an office" (shown greyed) in a required one.
+ * The picker's words. `all` names the empty choice: "All sites" in a filter, "No owner" in an
+ * optional field, "Choose a site" (shown greyed) in a required one.
  */
 export interface PickerWords {
   all: string

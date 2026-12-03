@@ -33,7 +33,7 @@ const props = defineProps<{ department: DepartmentOut | null; defaultOfficeId?: 
 const emit = defineEmits<{ saved: [department: DepartmentOut]; close: [] }>()
 
 const LABELS: Record<string, string> = {
-  location_id: 'Office',
+  location_id: 'Site',
   name_kh: 'Khmer name',
   name_en: 'English name',
   sort_order: 'Order',
@@ -158,7 +158,7 @@ async function turn(active: boolean) {
         <h3 id="g-where">Where</h3>
         <BaseField
           id="location_id"
-          label="Office"
+          label="Site"
           :hint="department ? 'Change to move the department' : undefined"
           :error="errors.location_id"
         >
@@ -172,7 +172,7 @@ async function turn(active: boolean) {
               :described-by="department ? `move-help ${describedBy ?? ''}`.trim() : describedBy"
               @update:model-value="form.location_id = $event"
             />
-            <p v-if="department" id="move-help" class="help">Its users' province changes with it.</p>
+            <p v-if="department" id="move-help" class="help">Its users' province/city changes with it.</p>
           </template>
         </BaseField>
       </section>

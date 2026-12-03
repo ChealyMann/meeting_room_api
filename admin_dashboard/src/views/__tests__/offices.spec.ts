@@ -116,7 +116,7 @@ describe('OfficesView', () => {
     expect(row.text()).toContain('OF·0003')
     expect(row.get('.name-plate').findAll('span').map((s) => s.text())).toEqual(['ការិយាល័យកណ្តាល', 'Head Office'])
     expect(row.text()).toContain('Phnom Penh')
-    expect(wrapper.get('.count').text()).toBe('002 offices')
+    expect(wrapper.get('.count').text()).toBe('002 sites')
   })
 
   it('filters by province with the search picker', async () => {
@@ -137,10 +137,10 @@ describe('OfficesView', () => {
 
   it('creates an office from the panel and reloads the list', async () => {
     const { wrapper, router } = await mountAt('/offices')
-    await wrapper.findAll('button').find((b) => b.text() === 'New office')!.trigger('click')
+    await wrapper.findAll('button').find((b) => b.text() === 'New site')!.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ id: 'new' })
-    expect(panel()?.textContent).toContain('New office')
+    expect(panel()?.textContent).toContain('New site')
 
     setValue('#name_kh', 'សាខាសៀមរាប')
     setValue('#name_en', 'Siem Reap Branch')
@@ -193,18 +193,18 @@ describe('OfficesView', () => {
   })
 
   it('says above the list when an office cannot open, with Try again and Close', async () => {
-    officeAnswer = () => json({ error: { code: 'NOT_FOUND', message: 'Office not found.' } }, 404)
+    officeAnswer = () => json({ error: { code: 'NOT_FOUND', message: 'Site not found.' } }, 404)
     const { wrapper, router } = await mountAt('/offices?id=3')
 
     expect(panel()).toBeNull()
     const alert = wrapper.get('.open-error')
-    expect(alert.text()).toContain('Office not found.')
+    expect(alert.text()).toContain('Site not found.')
     officeAnswer = () => json(office(3))
     await alert.findAll('button').find((b) => b.text() === 'Try again')!.trigger('click')
     await flushPromises()
     expect(inPanel<HTMLInputElement>('#name_en')?.value).toBe('Head Office')
 
-    officeAnswer = () => json({ error: { code: 'NOT_FOUND', message: 'Office not found.' } }, 404)
+    officeAnswer = () => json({ error: { code: 'NOT_FOUND', message: 'Site not found.' } }, 404)
     await router.push('/offices?id=4')
     await flushPromises()
     await wrapper.get('.open-error').findAll('button').find((b) => b.text() === 'Close')!.trigger('click')
@@ -275,7 +275,7 @@ describe('OfficesView', () => {
   })
 
   it('is a real page in the sidebar', () => {
-    const offices = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.label === 'Offices')
+    const offices = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.label === 'Sites')
     expect(offices?.route).toBe('offices')
   })
 })

@@ -47,7 +47,7 @@ describe('roomProblems', () => {
     expect(roomProblems(emptyRoomForm())).toEqual({
       name_kh: 'Enter the Khmer name.',
       name_en: 'Enter the English name.',
-      location_id: 'Choose an office.',
+      location_id: 'Choose a site.',
       building_id: 'Choose a building.',
       floor_id: 'Choose a floor.',
       category_id: 'Choose a room type.',

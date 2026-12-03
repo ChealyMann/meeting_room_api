@@ -102,6 +102,14 @@ describe('DepartmentsView', () => {
     expect(wrapper.get('.count').text()).toBe('002 departments')
   })
 
+  it('marks an office that is off', async () => {
+    OFFICES[0]!.is_active = false
+    const { wrapper } = await mountAt('/departments')
+    OFFICES[0]!.is_active = true
+
+    expect(wrapper.findAll('tbody tr')[0]!.text()).toContain('Head Office (off)')
+  })
+
   it('filters by office with the search picker', async () => {
     const { wrapper, router } = await mountAt('/departments')
 
@@ -134,7 +142,7 @@ describe('DepartmentsView', () => {
     saveAnswer = () =>
       json({ error: { code: 'DUPLICATE', message: 'Name used.', fields: { name_en: 'This office already has a department with this name.' } } }, 409)
     await mountAt('/departments?id=3')
-    expect(inPanel('label[for="location_id"]')?.closest('.field')?.textContent).toContain("Its users' province changes with it.")
+    expect(inPanel('label[for="location_id"]')?.closest('.field')?.textContent).toContain("Its users' province/city changes with it.")
     const before = listCalls.length
 
     await choosePicker('location_id', 'Siem Reap Branch')

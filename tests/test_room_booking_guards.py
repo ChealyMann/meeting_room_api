@@ -174,7 +174,7 @@ def _place(room, place):
     return {
         "floor": ("floors", floor.id, "floor"),
         "building": ("buildings", building.id, "building"),
-        "location": ("locations", building.location_id, "office"),
+        "location": ("locations", building.location_id, "site"),
     }[place]
 
 
@@ -262,7 +262,7 @@ def test_move_with_future_bookings(
             make_location().id,
             "building",
         ),
-        "location.province": ("locations", building.location_id, "province", "SIEM_REAP", "office"),
+        "location.province": ("locations", building.location_id, "province", "SIEM_REAP", "site"),
     }[move]
     response = patch(client, as_admin, f"{path}/{place_id}", {field: value})
     message = f"This {word} has 1 future bookings. Move it after they end."

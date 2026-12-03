@@ -15,7 +15,7 @@ from app.services.records import (
 )
 from app.services.room_bookings import check_no_future_bookings, room_ids_in
 
-OFFICE = "Office"
+OFFICE = "Site"
 
 
 def list_buildings(

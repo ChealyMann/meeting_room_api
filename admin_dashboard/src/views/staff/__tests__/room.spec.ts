@@ -113,7 +113,7 @@ describe('Room details', () => {
       ['Open', '08:00–17:00 every day'],
       ['Room type', 'Meeting room'],
       ['Building', 'Head office'],
-      ['Office', 'NBC'],
+      ['Site', 'NBC'],
     ])
   })
 

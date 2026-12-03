@@ -15,7 +15,7 @@ const props = defineProps<{
   name: string
   kind:
     | 'room'
-    | 'office'
+    | 'site'
     | 'building'
     | 'floor'
     | 'room type'

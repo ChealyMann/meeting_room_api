@@ -80,7 +80,7 @@ export function roomProblems(form: RoomForm): Record<string, string> {
     if (!text) problems[key] = missing
     else if (length(text) > 100) problems[key] = 'Max 100 characters.'
   }
-  if (form.location_id === null) problems.location_id = 'Choose an office.'
+  if (form.location_id === null) problems.location_id = 'Choose a site.'
   if (form.building_id === null) problems.building_id = 'Choose a building.'
   if (form.floor_id === null) problems.floor_id = 'Choose a floor.'
   if (form.category_id === null) problems.category_id = 'Choose a room type.'

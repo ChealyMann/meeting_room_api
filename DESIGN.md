@@ -2,11 +2,11 @@
 name: NBC Meeting Rooms Admin
 description: The National Bank of Cambodia's room-booking admin, where every record is handled like a numbered riel banknote.
 colors:
-  rail: "#260707"
-  rail-raised: "#3A0D0D"
-  rail-line: "#4A1414"
+  rail: "#6C1010"
+  rail-raised: "#560C0C"
+  rail-line: "#5E0E0E"
   rail-ink: "#F3E3DC"
-  rail-muted: "#C9A9A0"
+  rail-muted: "#E6CDC6"
   thread: "#E2B33C"
   paper: "#F9F7F5"
   sheet: "#FFFFFF"
@@ -285,10 +285,10 @@ A warm, low-saturation paper-and-ink palette under one deep crimson; gold exists
 - **Lock Amber** (#9A4A06): the "Private" mark.
 
 ### Neutral
-- **Note Crimson Rail** (#260707): rail background.
-- **Rail Raised** (#3A0D0D): active nav item ground and the initials disc.
-- **Rail Line** (#4A1414): rail right edge and the hairline above the user foot.
-- **Rail Ink** (#F3E3DC) / **Rail Muted** (#C9A9A0): rail labels / nav group labels, counts, inactive icons, the email line.
+- **Note Crimson Rail** (#6C1010): rail background.
+- **Rail Raised** (#560C0C): active nav item ground and the initials disc.
+- **Rail Line** (#5E0E0E): rail right edge and the hairline above the user foot.
+- **Rail Ink** (#F3E3DC) / **Rail Muted** (#E6CDC6): rail labels / nav group labels, counts, inactive icons, the email line.
 - **Cream Paper** (#F9F7F5): the canvas, top bar, sticky table header, panel footer.
 - **Sheet White** (#FFFFFF): inputs, buttons, side panel, toast, current pager page.
 - **Engraved Hairline** (#E9E3DD): row rules, top bar rule, panel section rules.
@@ -372,7 +372,7 @@ Gently softened, never pill-shaped except where the form is a switch or avatar. 
 
 ### Rail and Navigation
 Crimson, quiet, one point of gold.
-- **Rail:** #260707 ground, 1px rail-line right edge. Brand block (36px logo, "Meeting Rooms" 600 14px over "Admin" 12px muted) at 20px padding. User foot at the bottom: 32px initials disc (rail-raised, gold initials), name 500 13px, email 12px muted, sign-out icon button; separated by a rail-line hairline.
+- **Rail:** #991B1B ground, 1px rail-line right edge. Brand block (36px logo, "Meeting Rooms" 600 14px over "Admin" 12px muted) at 20px padding. User foot at the bottom: 32px initials disc (rail-raised, gold initials), name 500 13px, email 12px muted, sign-out icon button; separated by a rail-line hairline.
 - **Group labels:** label-caps in rail-muted, 16px above, 4px below.
 - **Order (owner decision, 4 Nov 2026, "daily first, setup folds"):** "Daily" first (Bookings, Food list, Rooms), then a "Setup" label over four groups that fold: Places, Catalog, Organisation, People. A group header is a row like a link (its icon, name, a mono count of its links, a 14px chevron); an open group's links sit under it, indented on a 1px rail-line. The group holding the current page opens by itself; the others stay as the Admin left them. The folded (icon-only) rail (owner decision, 4 Nov 2026, option A) shows the three daily links, a 1px rail-line, then one icon per setup group; the icon of the group holding the current page carries the raised ground, gold icon and security thread. Clicking a group icon pops its links out in a white pointer card beside it (owner decision, 4 Nov 2026: sheet ground, rule border, 12px corners, soft shadow, a small turned-square pointer level with the group icon; a head row with the group icon on a crimson-wash tile, the group name 14px 600 and a mono count; each link with its 16px intaglio icon; the current page on crimson wash in crimson, no dot); a pick, the same icon, Escape or a click outside closes it.
 - **Nav item:** 13.5px rail-ink, muted 16px icon, optional mono count right-aligned in muted. Hover: white at 5%. 
@@ -451,7 +451,7 @@ Making something inactive or deleting it is confirmed in a SweetAlert-style dial
 The pages outside the shell (sign-in, new password, no access) are the one place with a scene (owner decisions, 27 Oct 2026). They show one card in the middle of the paper (owner decision, 30 Oct 2026; replaces the two-panel layout): a 420px sheet card with a hairline border, 16px corners and a soft shadow. In it, centred: the NBC logo at 56px on its own (no filled disc behind it), the title at 26px with an intaglio subtitle, then the form (46px inputs and button, the primary button casting a soft crimson shadow), and one centred footer under a hairline: "National Bank of Cambodia" and "Authorised NBC personnel only". Behind the card, the Bakong temple fills the window as a diamond halftone at 16% opacity, 5px cells, fading in along a wavy left edge. At or below 680px the card moves near the top, loses its shadow and takes less padding; the temple stays behind it. "Forgot password?" opens a note (there is no self-service reset). These pages carry no status pills, clocks, version labels or badges.
 
 ### Night Theme
-A sun/moon button at the right of the top bar switches day and night. The app always starts in day; night is used only after the user picks it, and the choice is kept in that browser (owner decision, 27 Oct 2026). Night is "midnight slate" (owner decision, 27 Oct 2026, replacing warm brown-black): it swaps the colour tokens on `<html data-theme="dark">` to paper #0E1217, sheet #151B22, rules #222A33 / #364250, ink #E6EBF1, intaglio #9BA7B5, off ink #8693A2, placeholder #8A96A5, row hover #19212A. Crimson splits in two: crimson text, focus and error colour is #F2766D (6.8:1 on paper), and a separate fill token, crimson-fill, carries white text (by day #991B1B, at night #B3332B, 6.1:1) on the primary button and the switch. The rail keeps the bank's crimson (#230808, raised #3A0F0F), so the brand stands out against the cool grey. The signature sheet stays white in both themes, because a signature is black ink on a transparent ground. The sign-in temple is drawn on the theme's paper with the halftone token: ink by day, crimson #F2766D at night (owner decision, 27 Oct 2026).
+A sun/moon button at the right of the top bar switches day and night. The app always starts in day; night is used only after the user picks it, and the choice is kept in that browser (owner decision, 27 Oct 2026). Night is "midnight slate" (owner decision, 27 Oct 2026, replacing warm brown-black): it swaps the colour tokens on `<html data-theme="dark">` to paper #0E1217, sheet #151B22, rules #222A33 / #364250, ink #E6EBF1, intaglio #9BA7B5, off ink #8693A2, placeholder #8A96A5, row hover #19212A. Crimson splits in two: crimson text, focus and error colour is #F2766D (6.8:1 on paper), and a separate fill token, crimson-fill, carries white text (by day #991B1B, at night #B3332B, 6.1:1) on the primary button and the switch. The rail keeps the bank's crimson (#7F231E, raised #691C18), so the brand stands out against the cool grey. The signature sheet stays white in both themes, because a signature is black ink on a transparent ground. The sign-in temple is drawn on the theme's paper with the halftone token: ink by day, crimson #F2766D at night (owner decision, 27 Oct 2026).
 
 ### Folding the Sidebar
 On screens wider than 1100px, a menu button (three lines, the same icon as the phone Menu button) at the left of the top bar folds the rail to the 64px icons-only rail and opens it again; the choice is kept in that browser. From 761px to 1100px the rail is always folded and the button is hidden; at or below 760px the rail is the drawer opened by the Menu button.
@@ -508,7 +508,7 @@ Ease-out-quint (`cubic-bezier(0.23, 1, 0.32, 1)`) for things that travel (toast 
 
 ### Accessibility
 - Global focus: 2px crimson outline, 2px offset, 4px corner. Inputs replace it with the crimson border and halo.
-- Contrast on paper and sheet: ink 15.4:1, intaglio 6.8:1, crimson 8.3:1, off ink 5.6:1, lock amber 6.3:1, ledger green 6.4:1. In the rail: rail-ink 13.5:1 and gold 8.6:1 on the active ground, rail-muted 8.7:1.
+- Contrast on paper and sheet: ink 15.4:1, intaglio 6.8:1, crimson 8.3:1, off ink 5.6:1, lock amber 6.3:1, ledger green 6.4:1. In the rail: rail-ink 6.5:1 on the rail, gold 5.0:1 on the active ground, rail-muted 5.1:1.
 - State never relies on colour alone: each mark has a distinct shape and a word.
 - Field errors are tied to inputs with `aria-describedby`; the summary is an alert; the toast is a status.
 

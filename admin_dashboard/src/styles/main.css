@@ -2,11 +2,11 @@
 
 /* The Riel Security Print: values from DESIGN.md. */
 @theme {
-  --color-rail: #260707;
-  --color-rail-raised: #3a0d0d;
-  --color-rail-line: #4a1414;
+  --color-rail: #6c1010;
+  --color-rail-raised: #560c0c;
+  --color-rail-line: #5e0e0e;
   --color-rail-ink: #f3e3dc;
-  --color-rail-muted: #c9a9a0;
+  --color-rail-muted: #e6cdc6;
   --color-thread: #e2b33c;
   --color-paper: #f9f7f5;
   --color-sheet: #ffffff;
@@ -79,9 +79,10 @@
   --color-skeleton-light: #27313c;
   --color-scrim: rgba(0, 0, 0, 0.45);
   --color-halftone: #f2766d;
-  --color-rail: #230808;
-  --color-rail-raised: #3a0f0f;
-  --color-rail-line: #331010;
+  --color-rail: #7f231e;
+  --color-rail-raised: #691c18;
+  --color-rail-line: #722019;
+  --color-rail-muted: #f0dcd6;
   --shadow-toast: 0 8px 20px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 

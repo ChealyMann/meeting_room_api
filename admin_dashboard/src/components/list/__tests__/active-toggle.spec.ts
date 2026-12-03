@@ -9,7 +9,7 @@ import ActiveToggle from '../ActiveToggle.vue'
 enableAutoUnmount(afterEach)
 
 type Kind =
-  | 'office'
+  | 'site'
   | 'building'
   | 'floor'
   | 'room type'
@@ -29,7 +29,7 @@ beforeEach(() => setActivePinia(createPinia()))
 
 async function mountToggle(
   active: boolean,
-  { kind = 'office' as Kind, name = 'Head Office', count = counted(12), turn = vi.fn<(active: boolean) => Promise<void>>(async () => {}) } = {},
+  { kind = 'site' as Kind, name = 'Head Office', count = counted(12), turn = vi.fn<(active: boolean) => Promise<void>>(async () => {}) } = {},
 ) {
   mountConfirmHost()
   const wrapper = mount(ActiveToggle, { props: { active, name, kind, count, turn }, attachTo: document.body })
@@ -69,7 +69,7 @@ describe('ActiveToggle', () => {
   })
 
   it('says it can be made active again', async () => {
-    expect(await warningFor('office', counted(2))).toContain('You can make it active again.')
+    expect(await warningFor('site', counted(2))).toContain('You can make it active again.')
   })
 
   it('counts first, warns, then turns off', async () => {
@@ -79,7 +79,7 @@ describe('ActiveToggle', () => {
 
     expect(count).toHaveBeenCalledTimes(1)
     expect(confirmDialog()?.textContent).toContain('Make Head Office inactive?')
-    expect(confirmDialog()?.textContent).toContain('12 rooms in this office stop being bookable.')
+    expect(confirmDialog()?.textContent).toContain('12 rooms in this site stop being bookable.')
     await answerConfirm('Make inactive')
     expect(turn).toHaveBeenCalledWith(false)
     expect(turn).toHaveBeenCalledTimes(1)
@@ -95,12 +95,12 @@ describe('ActiveToggle', () => {
   })
 
   it('says "1 room" and "No rooms are affected."', async () => {
-    expect(await warningFor('office', counted(1))).toContain('1 room in this office stops being bookable.')
-    expect(await warningFor('office', counted(0))).toContain('No rooms are affected.')
+    expect(await warningFor('site', counted(1))).toContain('1 room in this site stops being bookable.')
+    expect(await warningFor('site', counted(0))).toContain('No rooms are affected.')
   })
 
   it('still asks when the count fails', async () => {
-    expect(await warningFor('office', failing())).toContain('Its rooms stop being bookable.')
+    expect(await warningFor('site', failing())).toContain('Its rooms stop being bookable.')
   })
 
   it('says room types and equipment stay in their rooms', async () => {

@@ -118,7 +118,7 @@ const router = createRouter({
           path: 'offices',
           name: 'offices',
           component: () => import('../views/OfficesView.vue'),
-          meta: { title: 'Offices', roles: ['ADMIN'] },
+          meta: { title: 'Sites', roles: ['ADMIN'] },
         },
         {
           path: 'buildings',

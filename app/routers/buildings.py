@@ -31,7 +31,7 @@ def list_buildings(
 @router.get(
     "/{building_id}",
     response_model=BuildingDetail,
-    summary="See one building, with its office and province",
+    summary="See one building, with its site and province/city",
 )
 def get_building(building_id: IdPath, current: AnyUser, session: DbSession) -> BuildingDetail:
     return BuildingDetail.from_model(building_service.get_building(session, building_id))
@@ -45,7 +45,7 @@ def create_building(body: BuildingCreate, current: AdminUser, session: DbSession
 @router.patch(
     "/{building_id}",
     response_model=BuildingDetail,
-    summary="Change a building, move it to another office, or turn it off or on",
+    summary="Change a building, move it to another site, or turn it off or on",
 )
 def update_building(
     building_id: IdPath, body: BuildingUpdate, current: AdminUser, session: DbSession

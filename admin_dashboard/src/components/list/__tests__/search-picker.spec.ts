@@ -6,11 +6,11 @@ import SearchPicker, { type PickerItem } from '../SearchPicker.vue'
 enableAutoUnmount(afterEach)
 
 const WORDS = {
-  all: 'All provinces',
-  search: 'Search provinces',
-  unknown: 'Unknown province',
-  none: 'No province matches',
-  clear: 'Show all provinces',
+  all: 'All provinces/cities',
+  search: 'Search provinces/cities',
+  unknown: 'Unknown province/city',
+  none: 'No province/city matches',
+  clear: 'Show all provinces/cities',
 }
 const PROVINCES: PickerItem[] = [
   { value: 'PP', label: 'Phnom Penh', keywords: 'ភ្នំពេញ' },
@@ -38,7 +38,7 @@ function mountPicker(items: PickerItem[], modelValue: string | number | null = n
 }
 const options = (wrapper: Pick<VueWrapper, 'findAll'>) => wrapper.findAll('[role="option"]').map((o) => o.text())
 
-const FIELD_WORDS = { all: 'Choose an office', search: 'Search offices', unknown: 'Unknown office', none: 'No office matches' }
+const FIELD_WORDS = { all: 'Choose a site', search: 'Search sites', unknown: 'Unknown site', none: 'No site matches' }
 const MANY: PickerItem[] = Array.from({ length: 9 }, (_, i) => ({ value: i + 1, label: `Office ${i + 1}` }))
 
 function mountField(props: Record<string, unknown>) {
@@ -63,7 +63,7 @@ describe('SearchPicker as a form field', () => {
     const wrapper = mountField({ items: MANY, modelValue: null, invalid: true, describedBy: 'location_id-error' })
     const trigger = wrapper.get('#location_id')
 
-    expect(trigger.text()).toBe('Choose an office')
+    expect(trigger.text()).toBe('Choose a site')
     expect(trigger.classes()).toContain('empty')
     expect(trigger.attributes('aria-invalid')).toBe('true')
     expect(trigger.attributes('aria-describedby')).toBe('location_id-error')
@@ -123,7 +123,7 @@ describe('SearchPicker as a form field', () => {
 describe('SearchPicker', () => {
   it('works with text values, and searches the keywords too', async () => {
     const wrapper = mountPicker(PROVINCES)
-    expect(wrapper.get('#picker').text()).toBe('All provinces')
+    expect(wrapper.get('#picker').text()).toBe('All provinces/cities')
 
     await wrapper.get('#picker').trigger('click')
     await wrapper.get('[role="combobox"]').setValue('សៀម')
@@ -136,12 +136,12 @@ describe('SearchPicker', () => {
 
   it('uses its own words for an unknown value and for no match', async () => {
     const wrapper = mountPicker(PROVINCES, 'XX')
-    expect(wrapper.get('#picker').text()).toBe('Unknown province')
+    expect(wrapper.get('#picker').text()).toBe('Unknown province/city')
 
     await wrapper.get('#picker').trigger('click')
     await wrapper.get('[role="combobox"]').setValue('zzz')
-    expect(wrapper.text()).toContain('No province matches “zzz”.')
-    expect(wrapper.find('button[aria-label="Show all provinces"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('No province/city matches “zzz”.')
+    expect(wrapper.find('button[aria-label="Show all provinces/cities"]').exists()).toBe(true)
   })
 
   it('shows a heading over each named group', async () => {
@@ -150,7 +150,7 @@ describe('SearchPicker', () => {
     await flushPromises()
 
     expect(wrapper.findAll('.heading').map((h) => h.text())).toEqual(['Head Office', 'Siem Reap Branch'])
-    expect(options(wrapper)).toEqual(['All provinces', 'IT Department', 'Human Resources', 'Branch Operations'])
+    expect(options(wrapper)).toEqual(['All provinces/cities', 'IT Department', 'Human Resources', 'Branch Operations'])
 
     await wrapper.get('[role="combobox"]').setValue('branch')
     expect(wrapper.findAll('.heading').map((h) => h.text())).toEqual(['Siem Reap Branch'])

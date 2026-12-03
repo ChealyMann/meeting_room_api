@@ -14,7 +14,7 @@ from app.services.records import (
     save,
 )
 
-OFFICE = "Office"
+OFFICE = "Site"
 
 
 def list_departments(
@@ -30,6 +30,8 @@ def list_departments(
         query = query.where(Department.location_id == location_id)
     query = apply_active_filter(query, Department, is_active)
     query = apply_search(query, search, [Department.name_en, Department.name_kh])
+    # Departments of an office that is off come last, then the usual order.
+    query = query.join(Location).order_by(Location.is_active.desc())
     return paginate(session, apply_default_order(query, Department), page, size)
 
 

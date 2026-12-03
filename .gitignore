@@ -19,3 +19,6 @@ attachments/
 
 # Local frontend mockup (own GitHub repo)
 frontend_mockup/
+
+# Local data backups (personal data, password hashes): never commit
+data/

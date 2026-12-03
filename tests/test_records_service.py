@@ -52,18 +52,16 @@ def test_get_or_404_with_lock(db_session, make_catering_package):
 
 
 def test_reference_must_exist(db_session):
-    error = _raises(lambda: get_reference(db_session, Location, 999_999, "location_id", "Office"))
+    error = _raises(lambda: get_reference(db_session, Location, 999_999, "location_id", "Site"))
     assert (error.status, error.code) == (422, "VALIDATION_ERROR")
-    assert error.fields == {"location_id": "Office not found."}
+    assert error.fields == {"location_id": "Site not found."}
 
 
 def test_reference_must_be_active(db_session, make_location):
     location = make_location(is_active=False)
-    error = _raises(
-        lambda: get_reference(db_session, Location, location.id, "location_id", "Office")
-    )
+    error = _raises(lambda: get_reference(db_session, Location, location.id, "location_id", "Site"))
     assert (error.status, error.code) == (409, "INACTIVE_REFERENCE")
-    assert error.fields == {"location_id": "This office is inactive."}
+    assert error.fields == {"location_id": "This site is inactive."}
 
 
 def test_active_reference_is_returned(db_session, make_location):
@@ -72,10 +70,10 @@ def test_active_reference_is_returned(db_session, make_location):
 
 
 def test_parent_must_be_active_to_reactivate(make_location):
-    check_parent_active(make_location(), "Office")
-    error = _raises(lambda: check_parent_active(make_location(is_active=False), "Office"))
+    check_parent_active(make_location(), "Site")
+    error = _raises(lambda: check_parent_active(make_location(is_active=False), "Site"))
     assert (error.status, error.code) == (409, "INACTIVE_REFERENCE")
-    assert error.fields == {"is_active": "The office is inactive."}
+    assert error.fields == {"is_active": "The site is inactive."}
 
 
 def test_save_turns_duplicate_name_into_409(db_session, make_location):

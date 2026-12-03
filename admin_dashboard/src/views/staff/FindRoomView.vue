@@ -5,8 +5,8 @@
 // Office, Equipment, and Shared / Private. All of them are asked of the server; with a time, it
 // sends only rooms free then on every day. Each page's day comes in one request.
 import { Building2, CalendarDays, LoaderCircle, Monitor, Search, Users, X } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import { api } from '../../api'
 import { listBuildings, listEquipment, listOffices } from '../../api/references'
@@ -163,6 +163,16 @@ onBeforeUnmount(() => {
   observer?.disconnect()
   clearTimeout(typing)
 })
+// The page stays alive while a room is open (PageView): the list scrolls inside it, and a page
+// put back in the document starts at the top, so its place is kept on leaving and set again.
+let scrolled = 0
+onBeforeRouteLeave(() => {
+  scrolled = page.value?.scrollTop ?? 0
+})
+onActivated(async () => {
+  await nextTick()
+  if (page.value) page.value.scrollTop = scrolled
+})
 
 // Offices, buildings and equipment for the chips. Each list is read once; a failure hides its chip.
 const offices = ref<PlaceOffice[]>([])
@@ -197,7 +207,7 @@ const placeLabel = computed(() => {
   const b = buildings.value.find((x) => x.id === building.value)
   if (b) return o ? `${o.en.replace(/ Branch$/, '')} · ${b.en}` : b.en
   if (o) return o.en
-  return offices.value.length > 1 ? 'Office' : 'Building'
+  return offices.value.length > 1 ? 'Site' : 'Building'
 })
 const equipmentLabel = computed(() =>
   equipment.value.length ? equipmentList.value.filter((e) => equipment.value.includes(e.id)).map((e) => e.name).join(', ') || 'Equipment' : 'Equipment',
