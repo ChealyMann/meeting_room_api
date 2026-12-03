@@ -54,6 +54,7 @@ import { rowBooker } from '../utils/booker'
 import { MEETING_TYPE_LABELS } from '../utils/bookingLabels'
 import { formatDay, sentLabel } from '../utils/time'
 import BookingActionDialog from './bookings/BookingActionDialog.vue'
+import ReviewMessages from './review/ReviewMessages.vue'
 import ReviewPanel from './bookings/ReviewPanel.vue'
 import DecidedList from './review/DecidedList.vue'
 import OfflineNote from '../components/list/OfflineNote.vue'
@@ -215,6 +216,8 @@ watch(
 type Decision = 'approve' | 'reject'
 const asking = ref<{ action: Decision; booking: BookingListItem } | null>(null)
 const askText = ref('')
+/** The dialog, to put the caret back in the box after a saved message goes in or out. */
+const askDialog = ref<InstanceType<typeof BookingActionDialog> | null>(null)
 const askBusy = ref(false)
 const askError = ref('')
 const askFieldError = ref('')
@@ -417,6 +420,7 @@ async function decide() {
 
     <BookingActionDialog
       v-if="asking"
+      ref="askDialog"
       v-model="askText"
       :action="asking.action"
       :title="asking.action === 'approve' ? 'Approve this booking?' : 'Reject this booking?'"
@@ -442,6 +446,16 @@ async function decide() {
           <b>{{ askHoliday.text }}</b> · <span class="kh">{{ askHoliday.name }}</span>{{ ' ' }}<small>You can still approve it.</small>
         </p>
       </div>
+      <!-- Saved messages: the Protocol's own and their team's (owner, 3 Dec 2026, look C). -->
+      <template v-if="R.key === 'protocol'" #aside>
+        <ReviewMessages
+          v-model:note="askText"
+          :action="asking.action"
+          :max="1000"
+          :disabled="askBusy"
+          @picked="askDialog?.focusField()"
+        />
+      </template>
     </BookingActionDialog>
   </div>
 </template>

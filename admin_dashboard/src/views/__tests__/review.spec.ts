@@ -112,6 +112,11 @@ beforeEach(() => {
         })
       }
       if (url.pathname === '/api/v1/rooms') return json({ items: ROOMS, page: 1, size: 100, total: ROOMS.length })
+      if (url.pathname === '/api/v1/protocol/messages') {
+        const author = { id: 7, name_en: 'Sok Dara' }
+        const saved = [{ id: 1, kind: 'APPROVE', label: 'Door pass', text: 'Show the door pass at the desk.', mine: true, author }]
+        return json({ items: saved, total: saved.length })
+      }
       if (url.pathname === '/api/v1/public-holidays') {
         const year = url.searchParams.get('year')
         const list = holidays.filter((h) => h.holiday_date.startsWith(`${year}-`)).map((h, k) => ({ id: k + 1, remarks: null, created_at: '', updated_at: '', ...h }))
@@ -491,6 +496,22 @@ describe('Review panel and decisions', () => {
     await new Promise((done) => setTimeout(done, 0)) // the download frees its URL on a timer
     clickSpy.mockRestore()
     delete DETAILS[21]!.attachments
+  })
+
+  it('puts a saved message into the note from the panel beside it, then approves with it', async () => {
+    const { wrapper } = await mountReview()
+    await click(button(row(wrapper, 21).element, 'Approve'))
+
+    expect(dialog()!.classList).toContain('wide')
+    const messages = dialog()!.querySelector('.messages')!
+    expect(messages.textContent).toContain('Saved messages')
+    await click(messages.querySelector<HTMLElement>('.m-pick')!)
+    const box = dialog()!.querySelector('textarea')!
+    expect(box.value).toBe('Show the door pass at the desk.')
+    expect(document.activeElement).toBe(box)
+
+    await click(dialog()!.querySelector<HTMLElement>('button.confirm')!)
+    expect(bodies).toEqual([JSON.stringify({ notes: 'Show the door pass at the desk.', version: 1 })])
   })
 
   it('approves from the row with optional notes, then the row leaves', async () => {

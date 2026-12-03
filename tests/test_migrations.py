@@ -23,6 +23,7 @@ ALL_TABLES = {
     "slip_settings",
     "booking_signers",
     "booking_attachments",
+    "review_messages",
     "roles",
     "user_roles",
     "catering_packages",
