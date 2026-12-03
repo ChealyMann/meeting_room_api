@@ -43,7 +43,7 @@ def test_check_r2_with_it(
     data = response.json()
     assert data["route"] == "R2"
     assert data["first_status"] == "PENDING_PROTOCOL"
-    assert data["steps"] == ["PROTOCOL", "OWNER", "IT_SETUP", "CONFIRMED"]
+    assert data["steps"] == ["PROTOCOL", "OWNER", "CONFIRMED", "IT_SETUP"]
     assert data["problem"] is None
 
 

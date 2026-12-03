@@ -203,15 +203,16 @@ def test_first_status():
 
 
 def test_steps():
+    # IT is an add-on (owner, 19 Nov 2026): the last approval confirms, IT sets up after it.
     protocol, owner = BookingStep.PROTOCOL, BookingStep.OWNER
     it_setup, confirmed = BookingStep.IT_SETUP, BookingStep.CONFIRMED
     assert scheduling.steps_for(BookingRoute.R1, False) == [protocol, confirmed]
-    assert scheduling.steps_for(BookingRoute.R1, True) == [protocol, it_setup, confirmed]
+    assert scheduling.steps_for(BookingRoute.R1, True) == [protocol, confirmed, it_setup]
     assert scheduling.steps_for(BookingRoute.R2, False) == [protocol, owner, confirmed]
-    assert scheduling.steps_for(BookingRoute.R2, True) == [protocol, owner, it_setup, confirmed]
+    assert scheduling.steps_for(BookingRoute.R2, True) == [protocol, owner, confirmed, it_setup]
     assert scheduling.steps_for(BookingRoute.R3, False) == [confirmed]
     assert scheduling.steps_for(BookingRoute.R3, True) == [confirmed]
-    assert scheduling.steps_for(BookingRoute.R4, True) == [protocol, it_setup, confirmed]
+    assert scheduling.steps_for(BookingRoute.R4, True) == [protocol, confirmed, it_setup]
     assert scheduling.steps_for(BookingRoute.R4, False) == [protocol, confirmed]
 
 
@@ -222,7 +223,7 @@ def test_no_reviewer(make_bookable_room, db_session):
     room = make_bookable_room(province="SIEM_REAP")
     error = refused(scheduling.check_reviewer, db_session, room, BookingRoute.R1)
     assert (error.status, error.code) == (409, ErrorCode.NO_REVIEWER)
-    assert error.message == "No reviewer for this office yet."
+    assert error.message == "No reviewer for this site yet."
 
 
 def test_reviewer_in_the_province_passes(make_bookable_room, make_protocol, db_session):
