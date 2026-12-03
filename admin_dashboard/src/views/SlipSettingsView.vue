@@ -126,11 +126,11 @@ async function save() {
       <div class="set-row">
         <div class="say">
           <span class="name">Heads</span>
-          <p>Each department and office signs with its own head.</p>
+          <p>Each department and division signs with its own head.</p>
         </div>
         <div class="links">
           <RouterLink :to="{ name: 'departments' }">Departments<ChevronRight :size="16" aria-hidden="true" /></RouterLink>
-          <RouterLink :to="{ name: 'offices' }">Offices<ChevronRight :size="16" aria-hidden="true" /></RouterLink>
+          <RouterLink :to="{ name: 'divisions' }">Divisions<ChevronRight :size="16" aria-hidden="true" /></RouterLink>
         </div>
       </div>
 

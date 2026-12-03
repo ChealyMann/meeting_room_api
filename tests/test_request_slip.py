@@ -77,7 +77,6 @@ def test_booker_downloads_the_slip(client, auth_headers, confirmed, maker, org, 
     document = _open(response)
     text = _all_text(document)
     for expected in (
-        "ធនាគារជាតិ នៃ កម្ពុជា",
         "ប័ណ្ណស្នើ",
         "លោកនាយកខុទ្ទកាល័យ",
         "លោកប្រធាននាយកដ្ឋានប្រព័ន្ធទូទាត់",
@@ -95,10 +94,26 @@ def test_booker_downloads_the_slip(client, auth_headers, confirmed, maker, org, 
         "ឯកភាពតាមសំណើ។",
         "លោកស្រី ហេង សុខលីណា",
         "០៩/១១/២០២៦",
-        "ប្រអប់សំបុត្រលេខ ២៥",
     ):
         assert expected in text, expected
-    assert len(document.inline_shapes) == 5  # the logo, the booker and the three boxes
+    assert len(document.inline_shapes) == 4  # the booker and the three boxes
+
+
+def test_no_letterhead_on_the_slip(client, auth_headers, confirmed, maker, org):
+    """Printed on NBC letterhead paper (owner, 2 Dec 2026): no logo, bank name, national motto,
+    "លេខ" line or address; the top of the page stays empty for the paper's own header."""
+    document = _open(client.get(url(confirmed()), headers=auth_headers(maker)))
+    text = _all_text(document)
+    for gone in ("ធនាគារជាតិ នៃ កម្ពុជា", "ព្រះរាជាណាចក្រកម្ពុជា", "ជាតិ  សាសនា  ព្រះមហាក្សត្រ"):
+        assert gone not in text, gone
+    for section in document.sections:
+        assert all(not p.text.strip() for p in section.footer.paragraphs)
+        assert all(not p.text.strip() for p in section.header.paragraphs)
+    first = document.paragraphs[0]
+    assert not first.text.strip()  # the empty space for the letterhead
+    assert first.paragraph_format.space_before.cm > 2.5
+    assert "ប័ណ្ណស្នើ" in document.paragraphs[1].text  # the title comes right after it
+    assert not any(p.text.strip().startswith("លេខ") for p in document.paragraphs)
 
 
 def test_admin_and_the_protocol_of_the_province_download(
@@ -144,13 +159,13 @@ def test_old_booking_without_copies(
 ):
     """Confirmed before the slip existed: it downloads, with the booker's signature from their
     profile now, and the boxes signed by the people set now (fill empty boxes, 18 Nov 2026);
-    their signature files were never written here, so only the logo and the booker's show."""
+    their signature files were never written here, so only the booker's shows."""
     _write_png(settings, "users/9/me.png")
     booking = make_booking(make_bookable_room(), maker, status=BookingStatus.CONFIRMED)
     booking.requester_info = {"name_en": "Sok Dara", "name_kh": "សុខ ដារ៉ា"}
     db_session.flush()
     document = _open(client.get(url(booking), headers=auth_headers(maker)))
-    assert len(document.inline_shapes) == 2
+    assert len(document.inline_shapes) == 1
     assert "ឯកភាពតាមសំណើ។" in _all_text(document)
 
 
@@ -158,7 +173,7 @@ def test_no_signature_files_means_no_pictures_but_the_words_stay(
     client, auth_headers, confirmed, maker, org
 ):
     document = _open(client.get(url(confirmed()), headers=auth_headers(maker)))
-    assert len(document.inline_shapes) == 1  # the logo
+    assert len(document.inline_shapes) == 0
     assert "លោក ចាន់ សុភក្ត្រ" in _all_text(document)
 
 
