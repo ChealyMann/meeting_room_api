@@ -3,8 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { useToast } from '../../../composables/useToast'
 import { useSessionStore } from '../../../stores/session'
-import { bookingStubs, roomDetail, service } from '../../../test-utils/staff'
+import { bookingStubs, roomDetail, service, type StubAnswers } from '../../../test-utils/staff'
 import BookView from '../BookView.vue'
 
 enableAutoUnmount(afterEach)
@@ -124,5 +125,73 @@ describe('Booking step 3: food and IT', () => {
     const w = await step3()
     await food(w).get('.row').trigger('click')
     expect(food(w).get('textarea[name="foodNote"]').attributes('rows')).toBe('3')
+  })
+})
+
+describe('Booking step 3: the lists stay up to date (quiet refresh)', () => {
+  const titles = () => useToast().toasts.value.map((t) => t.title)
+  /** The lists the server gives now; a test changes them while the page is open. */
+  let answers: StubAnswers
+  let servicesFail = false
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(new Date('2026-11-12T03:00:00Z'))
+    useToast().toasts.value = []
+    servicesFail = false
+    answers = { foods: [...FOODS], its: [...ITS] }
+    const stub = bookingStubs(roomDetail(12, 'Mekong Room'), answers).fetch
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      if (servicesFail && /catering-packages|it-services/.test(String(input))) return Promise.resolve(new Response('{}', { status: 500 }))
+      return stub(input, init)
+    })
+  })
+  async function refresh() {
+    vi.advanceTimersByTime(15_000)
+    await flushPromises()
+  }
+
+  it('drops a turned-off item and shows a new one, with no click', async () => {
+    const w = await step3()
+    answers.foods = [FOODS[0]!, FOODS[2]!, FOODS[3]!, service(5, 'Sandwiches', 'MEALS')]
+    answers.its = [ITS[0]!]
+    await refresh()
+    expect(names(w)).not.toContain('Rice soup')
+    expect(names(w)).toContain('Sandwiches')
+    expect(w.get('.svc[data-kind="it"]').findAll('.row .name').map((n) => n.text())).toEqual(['Projector'])
+    expect(titles()).toEqual([])
+  })
+
+  it('takes a picked item off the booking when it is turned off, with a toast', async () => {
+    const w = await step3()
+    await food(w).findAll('.row').find((r) => r.text().includes('Rice soup'))!.trigger('click')
+    await food(w).findAll('.row').find((r) => r.text().includes('Lunch box'))!.trigger('click')
+    await w.get('.svc[data-kind="it"] .row').trigger('click')
+    expect(food(w).get('.svc-h').text()).toContain('2 picked')
+    answers.foods = FOODS.filter((f) => f.name !== 'Rice soup')
+    answers.its = []
+    await refresh()
+    expect(food(w).get('.svc-h').text()).toContain('1 picked')
+    expect(food(w).get('.row.on').text()).toContain('Lunch box')
+    expect(w.get('.svc[data-kind="it"] .svc-h').text()).toContain('None')
+    expect(titles()).toEqual(['Rice soup and Projector are no longer offered and were taken off your booking.'])
+  })
+
+  it('says "is" for one item taken off', async () => {
+    const w = await step3()
+    await food(w).findAll('.row').find((r) => r.text().includes('Rice soup'))!.trigger('click')
+    answers.foods = FOODS.filter((f) => f.name !== 'Rice soup')
+    await refresh()
+    expect(titles()).toEqual(['Rice soup is no longer offered and was taken off your booking.'])
+  })
+
+  it('keeps the lists and the picks when a refresh fails', async () => {
+    const w = await step3()
+    await food(w).get('.row').trigger('click')
+    servicesFail = true
+    await refresh()
+    expect(names(w)).toHaveLength(4)
+    expect(food(w).get('.svc-h').text()).toContain('1 picked')
+    expect(titles()).toEqual([])
   })
 })
