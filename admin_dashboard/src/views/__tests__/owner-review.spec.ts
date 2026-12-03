@@ -174,6 +174,8 @@ describe('Owner To review', () => {
     button(row(wrapper).element, 'Approve')!.click()
     await flushPromises()
     expect(dialog()?.textContent).toContain('It is confirmed, with a door pass. IT gets the setup to do.')
+    expect(dialog()!.querySelector('.messages')).toBeNull() // saved messages are the Protocol's
+    expect(dialog()!.classList).not.toContain('wide')
     dialog()!.querySelector<HTMLElement>('button.confirm')!.click()
     await flushPromises()
 

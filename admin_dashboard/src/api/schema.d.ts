@@ -160,7 +160,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the 25 provinces (fixed list, not paged) */
+        /** List the 25 provinces and cities (fixed list, not paged) */
         get: operations["list_provinces_api_v1_provinces_get"];
         put?: never;
         post?: never;
@@ -178,13 +178,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List offices
+         * List sites
          * @description Filter by province code and status; search matches English name, Khmer name and
          *     address. Sorted by English name.
          */
         get: operations["list_locations_api_v1_locations_get"];
         put?: never;
-        /** Create an office */
+        /** Create a site */
         post: operations["create_location_api_v1_locations_post"];
         delete?: never;
         options?: never;
@@ -199,14 +199,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** See one office */
+        /** See one site */
         get: operations["get_location_api_v1_locations__location_id__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Change an office, or turn it off or on */
+        /** Change a site, or turn it off or on */
         patch: operations["update_location_api_v1_locations__location_id__patch"];
         trace?: never;
     };
@@ -239,14 +239,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** See one building, with its office and province */
+        /** See one building, with its site and province/city */
         get: operations["get_building_api_v1_buildings__building_id__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Change a building, move it to another office, or turn it off or on */
+        /** Change a building, move it to another site, or turn it off or on */
         patch: operations["update_building_api_v1_buildings__building_id__patch"];
         trace?: never;
     };
@@ -279,7 +279,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** See one floor, with its building, office and province */
+        /** See one floor, with its building, site and province/city */
         get: operations["get_floor_api_v1_floors__floor_id__get"];
         put?: never;
         post?: never;
@@ -405,7 +405,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change a department, move it to another office, or turn it off or on */
+        /** Change a department, move it to another site, or turn it off or on */
         patch: operations["update_department_api_v1_departments__department_id__patch"];
         trace?: never;
     };
@@ -1046,7 +1046,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List bookings in my province
+         * List bookings in my province/city
          * @description Bookings of rooms in the province of your office, earliest first start first. `q`
          *     matches the title, the reference code or the requester's name. With no province you
          *     get an empty list.
@@ -1068,7 +1068,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List decided bookings in my province
+         * List decided bookings in my province/city
          * @description Bookings approved or rejected at the Protocol stage (`decision`), newest decision first,
          *     in rooms of your current province: by you, by the other Protocols of the province, or by an
          *     Admin as a backup. Each has `decided_at`, `decision_note` (the notes on an approval, the
@@ -1145,6 +1145,51 @@ export interface paths {
          */
         post: operations["reject_booking_api_v1_protocol_bookings__booking_id__reject_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protocol/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List saved messages
+         * @description Mine first, then the ones the other Protocols of my province/city saved (`mine: false`,
+         *     read only), each newest first. Not paged: at most 100 each.
+         */
+        get: operations["list_messages_api_v1_protocol_messages_get"];
+        put?: never;
+        /**
+         * Save a message
+         * @description 409 DUPLICATE when I already saved the same text for the same kind. 422 when I have 100.
+         */
+        post: operations["create_message_api_v1_protocol_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/protocol/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete my saved message
+         * @description Only my own; another Protocol's message is 404.
+         */
+        delete: operations["delete_message_api_v1_protocol_messages__message_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2937,6 +2982,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** ItemList[ReviewMessageOut] */
+        ItemList_ReviewMessageOut_: {
+            /** Items */
+            items: components["schemas"]["ReviewMessageOut"][];
+            /** Total */
+            total: number;
+        };
         /** ItemList[RoleOut] */
         ItemList_RoleOut_: {
             /** Items */
@@ -3438,6 +3490,41 @@ export interface components {
          * @enum {string}
          */
         ReviewDecision: "APPROVED" | "REJECTED" | "NOT_REQUIRED";
+        /**
+         * ReviewMessageCreate
+         * @description `kind`: APPROVE (a note) or REJECT (a reason: at least 5 characters, like a reason).
+         *     `label` is the short name shown in the list; `text` is what goes into the note.
+         */
+        ReviewMessageCreate: {
+            kind: components["schemas"]["ReviewMessageKind"];
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * ReviewMessageKind
+         * @description What a Protocol's saved message is for: an approve note or a reject reason.
+         * @enum {string}
+         */
+        ReviewMessageKind: "APPROVE" | "REJECT";
+        /**
+         * ReviewMessageOut
+         * @description `mine`: saved by me, so I may delete it. Otherwise another Protocol of my province/city
+         *     saved it (`author`).
+         */
+        ReviewMessageOut: {
+            /** Id */
+            id: number;
+            kind: components["schemas"]["ReviewMessageKind"];
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /** Mine */
+            mine: boolean;
+            author: components["schemas"]["PersonRef"];
+        };
         /** ReviewOut */
         ReviewOut: {
             stage: components["schemas"]["ReviewStage"];
@@ -6924,6 +7011,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BookingDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_messages_api_v1_protocol_messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemList_ReviewMessageOut_"];
+                };
+            };
+        };
+    };
+    create_message_api_v1_protocol_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewMessageCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewMessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_message_api_v1_protocol_messages__message_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

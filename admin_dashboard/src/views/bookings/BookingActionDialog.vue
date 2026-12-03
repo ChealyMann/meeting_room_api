@@ -5,7 +5,7 @@
 // the side panel, the icon tile beside the question, and the booking as a small table
 // so the Admin sees exactly which meeting they act on.
 import { CalendarX2, CircleCheck, CircleX } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, type Component } from 'vue'
 
 import BaseButton from '../../components/base/BaseButton.vue'
 
@@ -34,7 +34,8 @@ const props = defineProps<{
   /** No text box (IT: Mark ready). A default slot can add content above the box (IT: the staff). */
   noField?: boolean
   /** Another icon in the tile (IT: assign staff). The `summary` slot can replace the booking
-   *  table, and the `foot-start` slot puts something before Back. */
+   *  table, the `foot-start` slot puts something before Back, and the `aside` slot adds a column
+   *  on the right (Protocol: saved messages), which makes the dialog wide. */
   icon?: Component
 }>()
 const text = defineModel<string>({ required: true })
@@ -42,6 +43,8 @@ const emit = defineEmits<{ back: []; confirm: [] }>()
 
 /** Too short to send yet (only when a minimum is set). */
 const short = computed(() => !!props.minLength && [...text.value.trim()].length < props.minLength)
+const slots = useSlots()
+const wide = computed(() => !!slots.aside)
 
 const titleId = useId()
 const effectId = useId()
@@ -81,6 +84,17 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
+/** Back into the box with the caret at the end, after a saved message went in or out. */
+async function focusField() {
+  await nextTick()
+  const box = field.value
+  if (!box) return
+  box.focus()
+  box.setSelectionRange(box.value.length, box.value.length)
+  box.scrollTop = box.scrollHeight
+}
+defineExpose({ focusField })
+
 onMounted(async () => {
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
   document.addEventListener('keydown', onKey, true)
@@ -101,12 +115,13 @@ onBeforeUnmount(() => {
         <div
           ref="card"
           class="action-dialog"
-          :class="action"
+          :class="[action, { wide }]"
           role="alertdialog"
           aria-modal="true"
           :aria-labelledby="titleId"
           :aria-describedby="effectId"
         >
+          <div class="main">
           <div class="head">
             <span class="tile" aria-hidden="true">
               <component :is="icon" v-if="icon" />
@@ -159,6 +174,7 @@ onBeforeUnmount(() => {
             </div>
             <p v-if="error" class="step-error" role="alert">{{ error }}</p>
           </div>
+          </div>
 
           <div class="foot">
             <slot name="foot-start" />
@@ -166,6 +182,10 @@ onBeforeUnmount(() => {
             <BaseButton variant="primary" class="confirm" :busy="busy" :disabled="!allowed || short" @click="emit('confirm')">
               {{ confirmLabel }}
             </BaseButton>
+          </div>
+
+          <div v-if="wide" class="aside">
+            <slot name="aside" />
           </div>
         </div>
       </div>
@@ -337,6 +357,57 @@ h2 {
 .foot .btn {
   min-width: 112px;
   height: 40px;
+}
+
+/* With saved messages (Protocol): the note on the left, the messages in a paper column on the
+   right that is as tall as the left side and scrolls inside. */
+.action-dialog.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas:
+    'main aside'
+    'foot aside';
+  max-width: 860px;
+}
+.wide .main {
+  grid-area: main;
+}
+.wide .foot {
+  grid-area: foot;
+}
+.wide .aside {
+  grid-area: aside;
+  position: relative;
+  border-left: 1px solid var(--color-rule);
+}
+.wide .aside > * {
+  position: absolute;
+  inset: 0;
+}
+.wide .field textarea {
+  min-height: 132px;
+}
+@media (max-width: 760px) {
+  .action-dialog.wide {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'main'
+      'aside'
+      'foot';
+    max-width: 480px;
+  }
+  .wide .aside {
+    margin-top: 20px;
+    border-top: 1px solid var(--color-rule);
+    border-left: 0;
+  }
+  .wide .aside > * {
+    position: static;
+    max-height: 420px;
+  }
+  .wide .foot {
+    margin-top: 0;
+  }
 }
 
 @media (max-width: 480px) {
