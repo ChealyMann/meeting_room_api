@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// The head of every queue page (To review, IT setup): today's ring, the title, one calm line,
-// and a tab switch with numbers. The page says what goes in; this draws it the same way.
+// The head of every queue page (To review, IT setup, My tasks): today's ring, the title, one calm
+// line, and a tab switch with numbers. The page says what goes in; this draws it the same way.
+// `noRing`: a page with no day to count (My tasks) has no ring, not an empty circle.
 import { computed, ref, watch } from 'vue'
 
 export interface HeadRing {
@@ -18,7 +19,7 @@ export interface HeadTab {
   count: number | null
 }
 
-const props = defineProps<{ title: string; line: string | null; ring: HeadRing | null; tabs: HeadTab[]; tab: string }>()
+const props = defineProps<{ title: string; line: string | null; ring: HeadRing | null; tabs: HeadTab[]; tab: string; noRing?: boolean }>()
 const emit = defineEmits<{ select: [string] }>()
 
 // The ring: a circle of length 100 (pathLength); each part starts where the one before ended.
@@ -52,7 +53,7 @@ watch(
 
 <template>
   <div class="review-head">
-    <div class="today-ring" :class="{ empty: ring?.label === '0/0' }" :role="ring ? 'img' : undefined" :aria-label="ring?.spoken">
+    <div v-if="!noRing" class="today-ring" :class="{ empty: ring?.label === '0/0' }" :role="ring ? 'img' : undefined" :aria-label="ring?.spoken">
       <svg viewBox="0 0 60 60" aria-hidden="true">
         <circle class="track" cx="30" cy="30" r="25" />
         <circle

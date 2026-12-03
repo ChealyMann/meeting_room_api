@@ -161,6 +161,7 @@ def list_tickets(
         .join(User, Booking.requester_id == User.id)
         .options(
             selectinload(ITTicket.staff),
+            selectinload(ITTicket.ready_user),
             selectinload(ITTicket.booking).options(
                 *booking_view.booking_load_options(), selectinload(Booking.reviews)
             ),
@@ -395,6 +396,11 @@ def build_ticket_items(tickets: list[ITTicket], settings: Settings) -> list[ITTi
                 forwarded_at=ticket.forwarded_at,
                 assigned_at=ticket.assigned_at,
                 ready_at=ticket.ready_at,
+                ready_by=(
+                    {"id": ticket.ready_user.id, "name_en": ticket.ready_user.name_en}
+                    if ticket.ready_user
+                    else None
+                ),
                 missed=ticket.status != ITStatus.READY and transitions.has_started(booking),
                 review_notes=[
                     review.notes
@@ -504,8 +510,10 @@ def assign_staff(
 
 def mark_ready(session: Session, current: CurrentUser, ticket_id: int, version: int) -> ITTicket:
     """T11 (BR-IT-03, B-22): needs at least one assigned user who is active and still holds
-    IT_STAFF. Marks only the setup: the booking is already confirmed (owner, 19 Nov 2026), so its
-    version moves on and its status and door pass stay. A booking still in IT setup from before
+    IT_STAFF. An assigned IT Staff presses it, or the IT Lead as a backup (owner, 3 Dec 2026); IT
+    Staff not on the setup do not see it (404). `ready_by` keeps who pressed it. Marks only the
+    setup: the booking is already confirmed (owner, 19 Nov 2026), so its version moves on and its
+    status and door pass stay. A booking still in IT setup from before
     that change is confirmed, as it was."""
     ticket, booking = _load_for_write(session, current, ticket_id)
     _check_open(booking, version)
@@ -515,6 +523,7 @@ def mark_ready(session: Session, current: CurrentUser, ticket_id: int, version: 
 
     ticket.status = ITStatus.READY.value
     ticket.ready_at = now_utc()
+    ticket.ready_by = current.id
     if booking.status == BookingStatus.SETUP_IN_PROGRESS:
         transitions.make_confirmed(session, booking, version)
     else:

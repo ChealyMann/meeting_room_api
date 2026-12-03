@@ -195,8 +195,8 @@ def test_item_shape(client, frozen, lead, staff, setup, auth_headers):
     item = client.get(URL, headers=auth_headers(lead)).json()["items"][0]
     assert set(item) == {
         "id", "status", "items", "special_requirements", "technician_notes", "staff",
-        "setup_date", "setup_time", "forwarded_at", "assigned_at", "ready_at", "missed",
-        "review_notes", "setups", "booking",
+        "setup_date", "setup_time", "forwarded_at", "assigned_at", "ready_at", "ready_by",
+        "missed", "review_notes", "setups", "booking",
     }  # fmt: skip
     assert item["id"] == booking.it_ticket.id
     assert item["booking"]["id"] == booking.id
@@ -446,8 +446,75 @@ def test_staff_item_shows_inactive(client, frozen, lead, make_user, setup, auth_
     assert item["staff"][0]["is_active"] is False
 
 
-def test_it_staff_cannot_change(client, frozen, staff, setup, auth_headers):
+def test_it_staff_cannot_assign(client, frozen, staff, setup, auth_headers):
     booking = setup(assigned_staff=(staff,))
     headers = auth_headers(staff)
     assert error(assign(client, headers, booking, [staff.id])) == (403, "FORBIDDEN")
-    assert error(ready(client, headers, booking)) == (403, "FORBIDDEN")
+
+
+# --- Ready by IT Staff (owner, 3 Dec 2026): the assigned staff press Ready, the IT Lead keeps it
+# as a backup, and the setup remembers who pressed it.
+
+
+def test_assigned_it_staff_mark_ready_and_are_named(
+    client, frozen, staff, make_user, setup, auth_headers, db_session
+):
+    other = make_user(roles=["IT_STAFF"], name_en="Keo Vanna")
+    booking = setup(assigned_staff=(staff, other))
+    response = ready(client, auth_headers(other), booking)
+    assert response.status_code == 200, response.json()
+    data = response.json()
+    assert data["status"] == "READY"
+    assert data["ready_by"] == {"id": other.id, "name_en": "Keo Vanna"}
+    db_session.expire_all()
+    assert booking.it_ticket.ready_by == other.id
+
+
+def test_the_it_lead_can_still_mark_ready_as_a_backup(
+    client, frozen, lead, staff, setup, auth_headers
+):
+    booking = setup(assigned_staff=(staff,))
+    response = ready(client, auth_headers(lead), booking)
+    assert response.status_code == 200
+    assert response.json()["ready_by"]["id"] == lead.id
+
+
+def test_it_staff_not_on_the_setup_cannot_mark_it_ready(
+    client, frozen, staff, make_user, setup, auth_headers
+):
+    outsider = make_user(roles=["IT_STAFF"])
+    booking = setup(assigned_staff=(staff,))
+    assert error(ready(client, auth_headers(outsider), booking)) == (404, "NOT_FOUND")
+
+
+def test_it_staff_follow_the_same_ready_rules(client, frozen, staff, setup, auth_headers):
+    headers = auth_headers(staff)
+    started = setup(
+        assigned_staff=(staff,), sessions=((DAY - timedelta(days=1), time(7), time(9)),)
+    )
+    assert error(ready(client, headers, started)) == (409, "INVALID_TRANSITION")
+    booking = setup(assigned_staff=(staff,))
+    assert error(ready(client, headers, booking, version=9)) == (409, "STALE_VERSION")
+    version = ready(client, headers, booking).json()["booking"]["version"]
+    assert error(ready(client, headers, booking, version=version)) == (409, "INVALID_TRANSITION")
+
+
+def test_ready_by_is_empty_until_ready_and_shows_in_the_list(
+    client, frozen, lead, staff, setup, auth_headers
+):
+    booking = setup(assigned_staff=(staff,))
+    item = client.get(URL, headers=auth_headers(lead)).json()["items"][0]
+    assert item["ready_by"] is None
+    ready(client, auth_headers(staff), booking)
+    done = client.get(URL, params={"state": "done"}, headers=auth_headers(lead)).json()["items"]
+    assert done[0]["ready_by"]["id"] == staff.id
+
+
+def test_the_booking_says_who_made_it_ready(client, frozen, staff, setup, auth_headers, as_admin):
+    """The booking's History names who pressed Ready, not just "IT Lead" (owner, 3 Dec 2026)."""
+    booking = setup(assigned_staff=(staff,))
+    before = client.get(f"/api/v1/bookings/{booking.id}", headers=as_admin).json()["it"]
+    assert before["ready_by"] is None
+    ready(client, auth_headers(staff), booking)
+    after = client.get(f"/api/v1/bookings/{booking.id}", headers=as_admin).json()["it"]
+    assert after["ready_by"] == {"id": staff.id, "name_en": staff.name_en}

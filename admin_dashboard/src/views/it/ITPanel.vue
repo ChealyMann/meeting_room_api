@@ -21,6 +21,7 @@ import StepProgress from '../../components/StepProgress.vue'
 import RoomPhoto from '../../components/RoomPhoto.vue'
 import { buildHistory } from '../../utils/bookingHistory'
 import { hasSessionAhead } from '../../utils/itQueue'
+import { useSessionStore } from '../../stores/session'
 
 const props = defineProps<{
   ticket: ITTicketItem
@@ -28,6 +29,8 @@ const props = defineProps<{
   detail: BookingDetail | null
   photo: string | null
   actions: boolean
+  /** false: Mark ready only (IT Staff, owner 3 Dec 2026). */
+  canAssign: boolean
 }>()
 const emit = defineEmits<{ close: []; assign: []; ready: [] }>()
 
@@ -44,7 +47,10 @@ const canStaff = computed(() => isOpen.value || hasSessionAhead(props.ticket, ne
 /** Where the setup is, beside the step bar. */
 const subtitle = computed(() => {
   if (props.ticket.missed) return 'Missed · not marked ready'
-  if (props.ticket.status === 'READY') return 'Ready'
+  if (props.ticket.status === 'READY') {
+    const by = props.ticket.ready_by
+    return by ? `Ready · by ${by.id === useSessionStore().user?.id ? 'you' : by.name_en}` : 'Ready'
+  }
   return props.ticket.staff.length ? 'Staff set · not ready' : 'Needs staff'
 })
 
@@ -63,6 +69,7 @@ const services = computed(() => {
     forwarded_at: t.forwarded_at,
     assigned_at: t.assigned_at,
     ready_at: t.ready_at,
+    ready_by: t.ready_by,
   }
   const d = props.detail
   return d ? { ...d, it } : { display_status: b.value.display_status, sessions: [], catering: null, it }
@@ -115,7 +122,11 @@ const tabs = computed(() => {
     <template #foot>
       <div class="foot">
         <BaseButton variant="quiet" @click="emit('close')">Close</BaseButton>
-        <template v-if="actions && canStaff">
+        <template v-if="actions && !canAssign && isOpen && ticket.status === 'ASSIGNED'">
+          <span class="spacer" />
+          <BaseButton variant="primary" @click="emit('ready')"><Check aria-hidden="true" />Mark ready</BaseButton>
+        </template>
+        <template v-else-if="actions && canAssign && canStaff">
           <span class="spacer" />
           <BaseButton v-if="ticket.status === 'RECEIVED'" variant="primary" @click="emit('assign')">Assign staff</BaseButton>
           <template v-else>

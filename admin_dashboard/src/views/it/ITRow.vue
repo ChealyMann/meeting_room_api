@@ -14,6 +14,7 @@ import type { ITSetup, ITTicketItem } from '../../api/types'
 import BaseButton from '../../components/base/BaseButton.vue'
 import SoftRow from '../../components/SoftRow.vue'
 import StaffAvatar from '../../components/StaffAvatar.vue'
+import { useSessionStore } from '../../stores/session'
 import { sessionDate } from '../../utils/itQueue'
 import { startsAt } from '../../utils/reviewQueue'
 import { rowBooker } from '../../utils/booker'
@@ -30,10 +31,14 @@ const props = defineProps<{
   today: string
   /** false: read only (My tasks). */
   actions: boolean
+  /** false: Mark ready only (IT Staff, owner 3 Dec 2026). */
+  canAssign: boolean
   current?: boolean
 }>()
 const emit = defineEmits<{ open: []; assign: []; ready: [] }>()
 
+/** "by you" when I pressed Ready myself. */
+const meId = useSessionStore().user?.id
 const { b, isOpen, soon, needs, staffNames, state } = useTicketFacts(toRef(props, 'ticket'), toRef(props, 'now'), toRef(props, 'today'))
 const hhmm = (time: string) => time.slice(0, 5)
 const start = computed(() => props.session?.start_time ?? b.value.first_session.start_time)
@@ -62,7 +67,8 @@ const status = computed(() => {
   if (state.value === 'missed') return { text: 'Missed · not marked ready', tone: 'alert' }
   if (state.value === 'ready') {
     const at = props.ticket.ready_at ? ` · ${phnomPenhClock(new Date(props.ticket.ready_at))}` : ''
-    return { text: `Ready${at}`, tone: 'ok' }
+    const by = props.ticket.ready_by ? ` · by ${props.ticket.ready_by.id === meId ? 'you' : props.ticket.ready_by.name_en}` : ''
+    return { text: `Ready${at}${by}`, tone: 'ok' }
   }
   if (startsSoon.value) return { text: startsSoon.value, tone: 'alert' }
   if (state.value === 'staffed') return laterSession.value ? again : { text: 'Next: Mark ready', tone: 'next' }
@@ -107,12 +113,15 @@ const status = computed(() => {
     <template #status>
       <span class="state-word" :class="status.tone">{{ status.text }}</span>
     </template>
-    <template v-if="actions && (isOpen || session)" #actions>
+    <template v-if="actions && canAssign && (isOpen || session)" #actions>
       <BaseButton v-if="ticket.status === 'RECEIVED'" variant="primary" @click="emit('assign')">Assign staff</BaseButton>
       <template v-else>
         <BaseButton aria-label="Change staff" class="change" @click="emit('assign')">Change</BaseButton>
         <BaseButton v-if="isOpen && !laterSession" variant="primary" @click="emit('ready')">Mark ready</BaseButton>
       </template>
+    </template>
+    <template v-else-if="actions && !canAssign && isOpen && !laterSession && ticket.status === 'ASSIGNED'" #actions>
+      <BaseButton variant="primary" @click="emit('ready')">Mark ready</BaseButton>
     </template>
   </SoftRow>
 </template>

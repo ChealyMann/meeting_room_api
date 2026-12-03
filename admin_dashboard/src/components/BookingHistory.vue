@@ -15,6 +15,7 @@ import {
   Clock,
   DoorOpen,
   Flag,
+  HardHat,
   Hourglass,
   Mail,
   Monitor,
@@ -60,6 +61,7 @@ const ROLE_ICON: Record<RoleKey, Component> = {
   protocol: ClipboardCheck,
   owner: DoorOpen,
   it: Wrench,
+  itStaff: HardHat,
   system: RefreshCw,
   admin: UserCog,
 }

@@ -262,6 +262,7 @@ EXPECTED_COLUMNS = {
         "forwarded_at": ("datetime", True),
         "assigned_at": ("datetime", True),
         "ready_at": ("datetime", True),
+        "ready_by": ("int unsigned", True),
     },
     "it_ticket_staff": {"ticket_id": ("int unsigned", False), "user_id": ("int unsigned", False)},
 }
@@ -336,6 +337,7 @@ EXPECTED_FOREIGN_KEYS = {
     ("catering_orders", "booking_id", "bookings"),
     ("catering_orders", "decided_by", "users"),
     ("it_tickets", "booking_id", "bookings"),
+    ("it_tickets", "ready_by", "users"),
     ("it_ticket_staff", "ticket_id", "it_tickets"),
     ("it_ticket_staff", "user_id", "users"),
 }
@@ -371,6 +373,7 @@ EXPECTED_INDEXED = {
     ("booking_reviews", "booking_id"),
     ("booking_door_passes", "passcode"),
     ("it_ticket_staff", "user_id"),
+    ("it_tickets", "ready_by"),
 }
 
 

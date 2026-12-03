@@ -11,12 +11,13 @@ export interface ProcessStep {
   state: StepState
 }
 
-export type RoleKey = 'booker' | 'protocol' | 'owner' | 'it' | 'system' | 'admin'
+export type RoleKey = 'booker' | 'protocol' | 'owner' | 'it' | 'itStaff' | 'system' | 'admin'
 export const ROLE_LABELS: Record<RoleKey, string> = {
   booker: 'Booker',
   protocol: 'Protocol',
   owner: 'Room owner',
   it: 'IT Lead',
+  itStaff: 'IT Staff',
   system: 'System',
   admin: 'Admin',
 }
@@ -161,7 +162,11 @@ export function buildHistory(b: BookingDetail, now: Date = new Date()): BookingH
       role: 'it',
       note: staff ? `Staff: ${staff}` : null,
     })
-    add(b.it.ready_at, { kind: 'ready', label: 'IT ready', name: null, role: 'it' })
+    // Who pressed Ready (owner, 3 Dec 2026): an assigned IT Staff, or the IT Lead as a backup.
+    // Older answers name nobody: the IT Lead, as before.
+    const by = b.it.ready_by ?? null
+    const onSetup = !!by && b.it.staff.some((s) => s.id === by.id)
+    add(b.it.ready_at, { kind: 'ready', label: 'IT ready', name: by?.name_en ?? null, role: onSetup ? 'itStaff' : 'it' })
   }
   if (confirmed && !confirmedAt) confirmRow()
 

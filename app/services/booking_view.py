@@ -192,6 +192,7 @@ def _it_out(booking: Booking, settings: Settings) -> ITOut | None:
         forwarded_at=ticket.forwarded_at,
         assigned_at=ticket.assigned_at,
         ready_at=ticket.ready_at,
+        ready_by=_person(ticket.ready_user),
     )
 
 
