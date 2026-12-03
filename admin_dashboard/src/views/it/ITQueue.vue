@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // One IT list (spec 2026-11-05-owner-and-it-pages-design, Part B): a tab of the IT Lead's IT setup,
-// or IT Staff's My tasks (`mine`, read only). Rows are grouped by setup day (Ready: by the day it
-// was made ready), a row opens the panel, and the IT Lead assigns staff or marks a setup ready in
-// the Ledger pop-up. The filters live in the address (`from`, `to`, `q`), shared with the page.
+// or IT Staff's My tasks (`mine`). Rows are grouped by setup day (Ready: by the day it was made
+// ready), a row opens the panel, and in the Ledger pop-up the IT Lead assigns staff, and the
+// assigned IT Staff mark a setup ready, the IT Lead too as a backup (owner, 3 Dec 2026). My tasks
+// has a Done tab too (`mineDone`): my setups made ready or missed, newest first (owner, 3 Dec 2026).
+// The filters live in the address (`from`, `to`, `q`), shared with the page.
 import { CircleAlert, Plus, Search, TriangleAlert, UserPlus } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -28,25 +30,30 @@ import ITPanel from './ITPanel.vue'
 import ITRow from './ITRow.vue'
 
 const props = defineProps<{
-  /** A tab of IT setup, or `mine`: my tasks (assigned to me, not ready). */
-  tab: ItTab | 'mine'
+  /** A tab of IT setup, or My tasks: `mine` (assigned to me, to do) or `mineDone` (made ready
+   *  or missed). */
+  tab: ItTab | 'mine' | 'mineDone'
   rooms: RoomListItem[]
-  /** false: read only (My tasks). */
+  /** false: read only. */
   actions: boolean
+  /** Mark ready only, no Assign or Change (IT Staff's My tasks, owner 3 Dec 2026). */
+  readyOnly?: boolean
   /** More to reload with each refresh (the page's summary). */
   alsoRefresh?: () => unknown
 }>()
 const emit = defineEmits<{ changed: []; loaded: [items: SetupRow[], total: number] }>()
 
-const paged = props.tab === 'ready'
-const STATE = { to_assign: 'to_assign', in_progress: 'in_progress', ready: 'done', mine: 'in_progress' } as const
+/** Ready or missed: paged, newest first, grouped by the day it was done. */
+const done = props.tab === 'ready' || props.tab === 'mineDone'
+const paged = done
+const STATE = { to_assign: 'to_assign', in_progress: 'in_progress', ready: 'done', mine: 'in_progress', mineDone: 'done' } as const
 const { list, result, loading, error, filtered, load, live } = useResourceList<ITTicketItem>(
   { from: 'string', to: 'string', q: 'string' },
   // To assign, In progress and My tasks on one page (short, grouped); Ready is paged.
   (params) =>
     listTicketPage(api, {
       state: STATE[props.tab],
-      mine: props.tab === 'mine',
+      mine: props.tab === 'mine' || props.tab === 'mineDone',
       from: params.from as string | undefined,
       to: params.to as string | undefined,
       q: params.q as string | undefined,
@@ -64,10 +71,10 @@ onMounted(() => (tick = setInterval(() => (now.value = new Date()), 60_000)))
 onBeforeUnmount(() => clearInterval(tick))
 
 // IT sets up before every session: a booking with several is a row per session still to come.
-const rows = computed(() => setupRows(items.value, now.value, props.tab === 'ready'))
+const rows = computed(() => setupRows(items.value, now.value, done))
 watch(rows, (list) => result.value && emit('loaded', list, result.value.total))
 const groups = computed(() =>
-  props.tab === 'ready'
+  done
     ? groupByDoneDay(rows.value, today.value).map((g) => ({ ...g, today: false }))
     : groupBySetupDay(rows.value, today.value).map((g) => ({ ...g, today: g.key === 'today' })),
 )
@@ -77,11 +84,12 @@ const roomOf = (id: number) => props.rooms.find((r) => r.id === id) ?? null
 const thumbOf = (t: ITTicketItem) => roomOf(t.booking.room.id)?.cover_photo?.thumbnail_url ?? null
 const photoOf = (t: ITTicketItem) => roomOf(t.booking.room.id)?.cover_photo?.url ?? null
 
-const EMPTY: Record<ItTab | 'mine', [string, string]> = {
+const EMPTY: Record<ItTab | 'mine' | 'mineDone', [string, string]> = {
   to_assign: ['Nothing to assign', 'New IT setups show here once the bookings are approved.'],
   in_progress: ['Nothing in progress', 'Setups with staff assigned show here.'],
   ready: ['Nothing ready yet', 'Setups marked ready, and missed ones, show here.'],
   mine: ['Nothing to set up', 'Setups assigned to you show here.'],
+  mineDone: ['Nothing done yet', 'Setups you made ready, and missed ones, show here.'],
 }
 
 // --- The panel (the open ticket lives in the address, ?id=5) --------------------------------
@@ -241,6 +249,7 @@ defineExpose({ live })
             :now="now"
             :today="today"
             :actions="actions"
+            :can-assign="!readyOnly"
             :current="panel.id.value === t.id"
             @open="panel.open(t.id)"
             @assign="ask('assign', t)"
@@ -265,6 +274,7 @@ defineExpose({ live })
       :detail="detail"
       :photo="photoOf(openTicket)"
       :actions="actions"
+      :can-assign="!readyOnly"
       @close="panel.close"
       @assign="ask('assign', openTicket)"
       @ready="ask('ready', openTicket)"

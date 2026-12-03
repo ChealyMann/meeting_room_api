@@ -143,6 +143,31 @@ describe('buildHistory', () => {
     expect(rows(b, AFTER)).toEqual(['Sent', 'Approved', 'Confirmed', 'Sent to IT', 'Staff assigned', 'IT ready', 'Meeting ended'])
   })
 
+  // Who pressed Ready (owner, 3 Dec 2026): IT Staff on the setup, or the IT Lead as a backup.
+  it('names who made IT ready: IT Staff on the setup, the IT Lead otherwise, nobody when not known', () => {
+    const ready = (readyBy: { id: number; name_en: string } | null) => {
+      const b = booking({
+        has_it: true,
+        status: 'CONFIRMED',
+        display_status: 'CONFIRMED',
+        confirmed_at: LATER,
+        reviews: [review('PROTOCOL', 'APPROVED', LATER, 'Chan Sophea')],
+        it: it_({
+          status: 'READY',
+          staff: [{ id: 32, name_en: 'Sok Pisey', name_kh: 'x' }],
+          forwarded_at: LATER,
+          assigned_at: LATER,
+          ready_at: NEXT_DAY,
+          ready_by: readyBy,
+        }),
+      })
+      return buildHistory(b).events.find((e) => e.kind === 'ready')
+    }
+    expect(ready({ id: 32, name_en: 'Sok Pisey' })).toMatchObject({ name: 'Sok Pisey', role: 'itStaff' })
+    expect(ready({ id: 9, name_en: 'Keo Lina' })).toMatchObject({ name: 'Keo Lina', role: 'it' })
+    expect(ready(null)).toMatchObject({ name: null, role: 'it' })
+  })
+
   it('marks the IT step crimson when IT missed it, and the booking stays confirmed', () => {
     const b = booking({
       has_it: true,

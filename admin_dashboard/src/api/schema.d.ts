@@ -1005,8 +1005,9 @@ export interface paths {
         put?: never;
         /**
          * Mark the setup ready
-         * @description T11. IT Lead only. `version` is the booking's. Needs at least one active assigned IT
-         *     Staff (409 INVALID_TRANSITION). The booking becomes CONFIRMED with a door pass.
+         * @description T11. An IT Staff assigned to the setup, or the IT Lead as a backup (owner, 3 Dec 2026);
+         *     other IT Staff get 404. `version` is the booking's. Needs at least one active assigned IT Staff
+         *     (409 INVALID_TRANSITION). Marks the setup only; `ready_by` names who pressed it.
          */
         post: operations["mark_ready_api_v1_it_tickets__ticket_id__ready_post"];
         delete?: never;
@@ -1160,7 +1161,7 @@ export interface paths {
         /**
          * List saved messages
          * @description Mine first, then the ones the other Protocols of my province/city saved (`mine: false`,
-         *     read only), each newest first. Not paged: at most 100 each.
+         *     read only), each newest first. Not paged.
          */
         get: operations["list_messages_api_v1_protocol_messages_get"];
         put?: never;
@@ -2748,6 +2749,7 @@ export interface components {
             assigned_at: string | null;
             /** Ready At */
             ready_at: string | null;
+            ready_by: components["schemas"]["PersonRef"] | null;
         };
         /** ITServiceCreate */
         ITServiceCreate: {
@@ -2922,6 +2924,7 @@ export interface components {
             assigned_at: string | null;
             /** Ready At */
             ready_at: string | null;
+            ready_by: components["schemas"]["PersonRef"] | null;
             /** Missed */
             missed: boolean;
             /** Review Notes */

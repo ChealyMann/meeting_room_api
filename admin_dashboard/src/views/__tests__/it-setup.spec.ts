@@ -64,7 +64,7 @@ let IN_PROGRESS = [ticket(7, '2026-11-06', { status: 'ASSIGNED', staff: [STAFF[1
 const setupOn = (n: number, date: string) => ({ session_number: n, date, setup_time: '07:30', start_time: '08:00', end_time: '11:00' })
 const THREE = [setupOn(1, '2026-11-05'), setupOn(2, '2026-11-06'), setupOn(3, '2026-11-09')]
 const DONE = [
-  ticket(8, '2026-11-05', { status: 'READY', staff: [STAFF[0]], ready_at: '2026-11-05T01:00:00Z' }),
+  ticket(8, '2026-11-05', { status: 'READY', staff: [STAFF[0]], ready_at: '2026-11-05T01:00:00Z', ready_by: { id: 31, name_en: 'Chan Bopha' } }),
   ticket(9, '2026-11-04', { missed: true, status: 'ASSIGNED', staff: [STAFF[0]] }),
 ]
 const SUMMARY = { to_assign: 2, in_progress: 1, ready_today: 1, due_today: 6, due_today_ready: 4, repeat_today: 0 }
@@ -212,7 +212,7 @@ describe('IT setup', () => {
     expect(calls).toContain('GET /api/v1/it/tickets?state=done&page=1&size=20')
     expect(wrapper.findAll('.group-head h2').map((h) => h.text())).toEqual(['Today · Thu 5 Nov', 'Yesterday · Wed 4 Nov'])
     expect(row(wrapper, 9).get('.state-word').text()).toBe('Missed · not marked ready')
-    expect(row(wrapper, 8).get('.state-word').text()).toBe('Ready · 08:00')
+    expect(row(wrapper, 8).get('.state-word').text()).toBe('Ready · 08:00 · by Chan Bopha') // who pressed it (owner, 3 Dec 2026)
     expect(buttons(row(wrapper, 8))).toEqual([])
     expect(buttons(row(wrapper, 9))).toEqual([])
   })
