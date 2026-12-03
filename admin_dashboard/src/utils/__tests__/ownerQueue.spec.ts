@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import type { BookingDetail, BookingListItem } from '../../api/types'
 import { listItem } from '../../test-utils/bookings'
-import { ownerCheckLabels, ownerNextStepText, ownerRowSteps, pitikaNotes } from '../ownerQueue'
+import { ownerCheckLabels, ownerNextStepText, ownerRowSteps, protocolNotes } from '../ownerQueue'
 
 const item = (changes: Record<string, unknown> = {}) => listItem(21, { route: 'R2', status: 'PENDING_OWNER', ...changes }) as unknown as BookingListItem
 const review = (notes: string | null, by_admin = false) => ({
-  stage: 'PITIKA',
+  stage: 'PROTOCOL',
   decision: 'APPROVED',
   reviewer: { id: 9, name_en: 'Chan Sophea' },
   notes,
@@ -26,10 +26,10 @@ const detail = (changes: Record<string, unknown> = {}) =>
   }) as unknown as BookingDetail
 
 describe('ownerRowSteps', () => {
-  it('shows Sent and Pitika done, then the gap into Confirmed when there is no IT', () => {
+  it('shows Sent and Protocol done, then the gap into Confirmed when there is no IT', () => {
     expect(ownerRowSteps(item({ has_it: false }))).toEqual([
       { label: 'Sent', state: 'done' },
-      { label: 'Pitika', state: 'done' },
+      { label: 'Protocol', state: 'done' },
       { label: 'Confirmed', state: 'todo', gap: true },
     ])
   })
@@ -37,7 +37,7 @@ describe('ownerRowSteps', () => {
   it('puts IT setup after Confirmed when IT help was asked (an add-on since 19 Nov 2026)', () => {
     expect(ownerRowSteps(item({ has_it: true }))).toEqual([
       { label: 'Sent', state: 'done' },
-      { label: 'Pitika', state: 'done' },
+      { label: 'Protocol', state: 'done' },
       { label: 'Confirmed', state: 'todo', gap: true },
       { label: 'IT setup', state: 'todo' },
     ])
@@ -52,7 +52,7 @@ describe('ownerNextStepText', () => {
 })
 
 describe('ownerCheckLabels', () => {
-  it('shows the private reason, the Governor, people vs seats and the Pitika notes', () => {
+  it('shows the private reason, the Governor, people vs seats and the Protocol notes', () => {
     const labels = ownerCheckLabels(
       detail({ attendees: 25, meeting_type: 'EXTERNAL_WITH_GOVERNOR', reviews: [review('Check the projector')] }),
       20,
@@ -61,7 +61,7 @@ describe('ownerCheckLabels', () => {
       { kind: 'private', text: 'Private · reason given' },
       { kind: 'governor', text: 'With Governor' },
       { kind: 'seats', text: '25 people · 20 seats', over: true },
-      { kind: 'pitika-notes', text: 'Pitika notes' },
+      { kind: 'protocol-notes', text: 'Protocol notes' },
     ])
   })
 
@@ -85,15 +85,15 @@ describe('ownerCheckLabels', () => {
   })
 })
 
-describe('pitikaNotes', () => {
-  it('reads the notes of the Pitika approval, also an Admin backup one', () => {
-    expect(pitikaNotes(detail({ reviews: [review('Check the projector', true)] }))).toBe('Check the projector')
-    expect(ownerCheckLabels(detail({ reviews: [review('Check the projector', true)] }), 20).map((l) => l.kind)).toContain('pitika-notes')
+describe('protocolNotes', () => {
+  it('reads the notes of the Protocol approval, also an Admin backup one', () => {
+    expect(protocolNotes(detail({ reviews: [review('Check the projector', true)] }))).toBe('Check the projector')
+    expect(ownerCheckLabels(detail({ reviews: [review('Check the projector', true)] }), 20).map((l) => l.kind)).toContain('protocol-notes')
   })
 
   it('is null without notes', () => {
-    expect(pitikaNotes(detail({ reviews: [review(null)] }))).toBeNull()
-    expect(pitikaNotes(detail({ reviews: [review('   ')] }))).toBeNull()
-    expect(pitikaNotes(detail({ reviews: [] }))).toBeNull()
+    expect(protocolNotes(detail({ reviews: [review(null)] }))).toBeNull()
+    expect(protocolNotes(detail({ reviews: [review('   ')] }))).toBeNull()
+    expect(protocolNotes(detail({ reviews: [] }))).toBeNull()
   })
 })

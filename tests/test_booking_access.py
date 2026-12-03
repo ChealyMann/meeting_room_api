@@ -12,7 +12,7 @@ from tests.booking_helpers import current_for
 
 
 @pytest.fixture
-def world(make_bookable_room, make_user, make_pitika, make_booking, db_session):
+def world(make_bookable_room, make_user, make_protocol, make_booking, db_session):
     """A private room in Phnom Penh with a CONFIRMED booking that has an IT ticket."""
     owner = make_user(roles=["ROOM_OWNER"])
     room = make_bookable_room(private=True, owner=owner)
@@ -33,8 +33,8 @@ def world(make_bookable_room, make_user, make_pitika, make_booking, db_session):
         booking=booking,
         helper=helper,
         other_helper=make_user(roles=["IT_STAFF"]),
-        pitika=make_pitika(province="PHNOM_PENH"),
-        far_pitika=make_pitika(province="SIEM_REAP"),
+        protocol=make_protocol(province="PHNOM_PENH"),
+        far_protocol=make_protocol(province="SIEM_REAP"),
         admin=make_user(roles=["ADMIN"]),
         stranger=make_user(roles=["STAFF"]),
         lead=make_user(roles=["IT_LEAD"]),
@@ -59,16 +59,16 @@ def test_another_owner_cannot_view(world, make_user, db_session):
     assert not access.can_view(db_session, world.current(other), world.booking)
 
 
-def test_pitika_of_same_province_can_view(world, db_session):
-    assert access.can_view(db_session, world.current(world.pitika), world.booking)
+def test_protocol_of_same_province_can_view(world, db_session):
+    assert access.can_view(db_session, world.current(world.protocol), world.booking)
 
 
-def test_pitika_of_other_province_cannot_view(world, db_session):
-    assert not access.can_view(db_session, world.current(world.far_pitika), world.booking)
+def test_protocol_of_other_province_cannot_view(world, db_session):
+    assert not access.can_view(db_session, world.current(world.far_protocol), world.booking)
 
 
-def test_pitika_without_division_cannot_view(world, make_user, db_session):
-    nobody = make_user(roles=["PITIKA"])
+def test_protocol_without_division_cannot_view(world, make_user, db_session):
+    nobody = make_user(roles=["PROTOCOL"])
     assert not access.can_view(db_session, world.current(nobody), world.booking)
 
 
@@ -118,19 +118,19 @@ def test_it_staff_not_assigned_cannot_view(world, db_session):
 
 def test_province_helpers(world):
     assert access.room_province(world.room) == "PHNOM_PENH"
-    assert access.pitika_province(world.current(world.far_pitika)) == "SIEM_REAP"
-    assert access.pitika_province(world.current(world.stranger)) is None
+    assert access.protocol_province(world.current(world.far_protocol)) == "SIEM_REAP"
+    assert access.protocol_province(world.current(world.stranger)) is None
 
 
 # --- Door pass -------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("who", ["booker", "admin", "owner", "pitika"])
+@pytest.mark.parametrize("who", ["booker", "admin", "owner", "protocol"])
 def test_door_pass_viewers(world, who):
     assert access.is_door_pass_viewer(world.current(getattr(world, who)), world.booking)
 
 
-@pytest.mark.parametrize("who", ["far_pitika", "lead", "helper", "stranger"])
+@pytest.mark.parametrize("who", ["far_protocol", "lead", "helper", "stranger"])
 def test_not_door_pass_viewers(world, who):
     assert not access.is_door_pass_viewer(world.current(getattr(world, who)), world.booking)
 
@@ -160,7 +160,7 @@ def test_private_title_masked_for_others(world, db_session):
     assert title == MASKED_TITLE
 
 
-@pytest.mark.parametrize("who", ["booker", "owner", "admin", "pitika"])
+@pytest.mark.parametrize("who", ["booker", "owner", "admin", "protocol"])
 def test_private_title_shown_to_those_who_can_view(world, who, db_session):
     current = world.current(getattr(world, who))
     assert access.visible_title(db_session, current, world.booking) == "Budget talk"

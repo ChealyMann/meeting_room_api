@@ -22,9 +22,9 @@ export function lanePct(minutes: number): number {
 }
 
 export type BlockKind = 'booked' | 'waiting' | 'masked'
-const WAITING = ['PENDING_PITIKA', 'PENDING_OWNER']
+const WAITING = ['PENDING_PROTOCOL', 'PENDING_OWNER']
 
-/** Masked: a private booking the reader may not see. Waiting: for Pitika or the room owner. */
+/** Masked: a private booking the reader may not see. Waiting: for Protocol or the room owner. */
 export function blockKind(item: { status: string; is_masked: boolean }): BlockKind {
   if (item.is_masked) return 'masked'
   return WAITING.includes(item.status) ? 'waiting' : 'booked'

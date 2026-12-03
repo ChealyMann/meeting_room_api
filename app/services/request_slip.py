@@ -33,7 +33,7 @@ def content_disposition(booking: Booking) -> str:
 def get_request_slip(
     session: Session, settings: Settings, current: CurrentUser, booking_id: int
 ) -> tuple[Booking, bytes]:
-    """Not visible 404; visible but not the booker, Admin or Pitika of the province 403; not
+    """Not visible 404; visible but not the booker, Admin or Protocol of the province 403; not
     CONFIRMED (a COMPLETED booking is still CONFIRMED) 404."""
     booking = booking_access.load_visible_booking(session, current, booking_id)
     if not booking_access.is_slip_viewer(current, booking):

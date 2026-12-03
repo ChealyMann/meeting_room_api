@@ -53,7 +53,7 @@ def ids(response):
 
 
 def test_not_listed_before_forward(client, frozen, lead, staff, setup, auth_headers):
-    waiting = setup(status=BookingStatus.PENDING_PITIKA, forwarded=False)
+    waiting = setup(status=BookingStatus.PENDING_PROTOCOL, forwarded=False)
     sent = setup()
     headers = auth_headers(lead)
     assert ids(client.get(URL, headers=headers)) == [sent.id]
@@ -107,7 +107,7 @@ def test_lead_sees_only_their_province(
     # Another province's setup cannot be changed either.
     assert error(assign(client, auth_headers(lead), sr_booking, [staff.id])) == (404, "NOT_FOUND")
     assert error(ready(client, auth_headers(lead), sr_booking)) == (404, "NOT_FOUND")
-    # An IT Lead with no office sees nothing, like a Pitika with none.
+    # An IT Lead with no office sees nothing, like a Protocol with none.
     nowhere = make_user(roles=["IT_LEAD"], division_id=None)
     assert ids(client.get(URL, headers=auth_headers(nowhere))) == []
 
@@ -219,15 +219,15 @@ def test_setup_time_30_min_before(client, frozen, lead, setup, auth_headers):
 
 def test_review_notes_shown(client, frozen, lead, setup, db_session, make_user, auth_headers):
     booking = setup()
-    pitika = make_user(roles=["PITIKA"])
+    protocol = make_user(roles=["PROTOCOL"])
     for stage, decision, notes in (
-        (ReviewStage.PITIKA, ReviewDecision.APPROVED, "Bring a spare cable."),
+        (ReviewStage.PROTOCOL, ReviewDecision.APPROVED, "Bring a spare cable."),
         (ReviewStage.OWNER, ReviewDecision.APPROVED, None),
         (ReviewStage.OWNER, ReviewDecision.NOT_REQUIRED, "ignored"),
     ):
         db_session.add(
             BookingReview(
-                booking_id=booking.id, stage=stage, decision=decision, reviewer_id=pitika.id,
+                booking_id=booking.id, stage=stage, decision=decision, reviewer_id=protocol.id,
                 notes=notes, reviewed_at=booking.created_at,
             )
         )  # fmt: skip

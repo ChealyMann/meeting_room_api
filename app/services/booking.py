@@ -218,7 +218,7 @@ def _new_booking(
         # T2: the owner books their own room; no review is needed.
         booking.reviews = [
             BookingReview(
-                stage=ReviewStage.PITIKA,
+                stage=ReviewStage.PROTOCOL,
                 decision=ReviewDecision.NOT_REQUIRED,
                 reviewer_id=None,
                 reviewed_at=now_utc(),
@@ -431,7 +431,7 @@ def get_booking(session: Session, current: CurrentUser, booking_id: int) -> Book
 def get_door_pass(session: Session, current: CurrentUser, booking_id: int) -> BookingDoorPass:
     """Spec 9.9: not visible 404; visible but not CONFIRMED 404 ("No door pass yet.", or
     "This booking has no door pass." once REJECTED or CANCELLED); the booker, Admin, room
-    owner and the Pitika of the province see it, others 403."""
+    owner and the Protocol of the province see it, others 403."""
     booking = booking_access.load_visible_booking(session, current, booking_id)
     door_pass = booking.door_pass
     if booking.status in FINAL:

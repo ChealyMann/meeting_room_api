@@ -125,15 +125,15 @@ def first_status(route: BookingRoute) -> BookingStatus:
     """R3 has no reviewer, so it is confirmed at once."""
     if route == BookingRoute.R3:
         return BookingStatus.CONFIRMED
-    return BookingStatus.PENDING_PITIKA
+    return BookingStatus.PENDING_PROTOCOL
 
 
 def steps_for(route: BookingRoute, has_it: bool) -> list[BookingStep]:
     steps = {
-        BookingRoute.R1: [BookingStep.PITIKA],
-        BookingRoute.R2: [BookingStep.PITIKA, BookingStep.OWNER],
+        BookingRoute.R1: [BookingStep.PROTOCOL],
+        BookingRoute.R2: [BookingStep.PROTOCOL, BookingStep.OWNER],
         BookingRoute.R3: [],
-        BookingRoute.R4: [BookingStep.PITIKA],
+        BookingRoute.R4: [BookingStep.PROTOCOL],
     }[route]
     steps = list(steps)
     if has_it and route != BookingRoute.R3:
@@ -145,8 +145,8 @@ def steps_for(route: BookingRoute, has_it: bool) -> list[BookingStep]:
 # --- Checks that read the database -----------------------------------------------------
 
 
-def active_pitika_count(session: Session, province: str) -> int:
-    """Active users with role PITIKA whose division -> department -> office is in `province`."""
+def active_protocol_count(session: Session, province: str) -> int:
+    """Active users with role PROTOCOL whose division -> department -> office is in `province`."""
     query = (
         select(func.count(func.distinct(User.id)))
         .join(user_roles, user_roles.c.user_id == User.id)
@@ -155,17 +155,17 @@ def active_pitika_count(session: Session, province: str) -> int:
         .join(Department, Department.id == Division.department_id)
         .join(Location, Location.id == Department.location_id)
         .where(
-            User.is_active.is_(True), Role.code == RoleCode.PITIKA, Location.province == province
+            User.is_active.is_(True), Role.code == RoleCode.PROTOCOL, Location.province == province
         )
     )
     return session.scalar(query)
 
 
 def check_reviewer(session: Session, room: Room, route: BookingRoute) -> None:
-    """BR-SCH-13: every route but R3 needs a Pitika in the room's province."""
+    """BR-SCH-13: every route but R3 needs a Protocol in the room's province."""
     if route == BookingRoute.R3:
         return
-    if active_pitika_count(session, booking_access.room_province(room)) == 0:
+    if active_protocol_count(session, booking_access.room_province(room)) == 0:
         raise AppError(ErrorCode.NO_REVIEWER, 409, "No reviewer for this office yet.")
 
 

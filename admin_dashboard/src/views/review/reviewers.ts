@@ -1,25 +1,25 @@
-// Whose To review page it is (spec 2026-11-05-owner-and-it-pages-design, Part A: "like Pitika").
-// The page is the same for the Pitika and the room owner; what differs lives here: the API
+// Whose To review page it is (spec 2026-11-05-owner-and-it-pages-design, Part A: "like Protocol").
+// The page is the same for the Protocol and the room owner; what differs lives here: the API
 // calls, the row's process bar, what to check, what approving leads to, and which rooms.
 import { api } from '../../api'
 import {
   getOwnerSummary,
-  getPitikaSummary,
+  getProtocolSummary,
   listOwnerBookingPage,
   listOwnerDecidedPage,
-  listPitikaBookingPage,
-  listPitikaDecidedPage,
+  listProtocolBookingPage,
+  listProtocolDecidedPage,
   ownerApprove,
   ownerReject,
-  pitikaApprove,
-  pitikaReject,
+  protocolApprove,
+  protocolReject,
   type BookingFilters,
 } from '../../api/bookings'
 import type { BookingDetail, BookingListItem, DecidedBookingItem, Page, ReviewSummary, RoomListItem } from '../../api/types'
-import { ownerCheckLabels, ownerNextStepText, ownerRowSteps, pitikaNotes } from '../../utils/ownerQueue'
+import { ownerCheckLabels, ownerNextStepText, ownerRowSteps, protocolNotes } from '../../utils/ownerQueue'
 import { checkLabels, nextStepText, rowSteps, type RowStep } from '../../utils/reviewQueue'
 
-export type ReviewerKey = 'pitika' | 'owner'
+export type ReviewerKey = 'protocol' | 'owner'
 
 export interface ReviewLabel {
   kind: string
@@ -34,12 +34,12 @@ type DecidedFilters = Omit<BookingFilters, 'status' | 'province'> & { decision: 
 
 export interface Reviewer {
   key: ReviewerKey
-  waitingStatus: 'PENDING_PITIKA' | 'PENDING_OWNER'
+  waitingStatus: 'PENDING_PROTOCOL' | 'PENDING_OWNER'
   /** The panel's subtitle while the booking waits. */
   waitingLabel: string
   /** The empty queue's line. */
   emptyText: string
-  /** A team's queue: the Pitikas of a province share it and see each other's decisions, with
+  /** A team's queue: the Protocols of a province share it and see each other's decisions, with
    * who decided (owner, 17 Nov 2026). A room owner's queue is theirs alone. */
   team: boolean
   list(f: BookingFilters): Promise<Page<BookingListItem>>
@@ -60,17 +60,17 @@ export interface Reviewer {
 }
 
 export const REVIEWERS: Record<ReviewerKey, Reviewer> = {
-  pitika: {
-    key: 'pitika',
-    waitingStatus: 'PENDING_PITIKA',
-    waitingLabel: 'Waiting for Pitika',
+  protocol: {
+    key: 'protocol',
+    waitingStatus: 'PENDING_PROTOCOL',
+    waitingLabel: 'Waiting for Protocol',
     emptyText: 'New bookings in your province show here.',
     team: true,
-    list: (f) => listPitikaBookingPage(api, f),
-    approve: (id, body) => pitikaApprove(api, id, body),
-    reject: (id, body) => pitikaReject(api, id, body),
-    decided: (f) => listPitikaDecidedPage(api, f),
-    summary: () => getPitikaSummary(api),
+    list: (f) => listProtocolBookingPage(api, f),
+    approve: (id, body) => protocolApprove(api, id, body),
+    reject: (id, body) => protocolReject(api, id, body),
+    decided: (f) => listProtocolDecidedPage(api, f),
+    summary: () => getProtocolSummary(api),
     rowSteps,
     labels: (detail) => checkLabels(detail),
     nextStepText,
@@ -85,7 +85,7 @@ export const REVIEWERS: Record<ReviewerKey, Reviewer> = {
     key: 'owner',
     waitingStatus: 'PENDING_OWNER',
     waitingLabel: 'Waiting for room owner',
-    emptyText: 'Bookings of your rooms show here once the Pitika approves them.',
+    emptyText: 'Bookings of your rooms show here once the Protocol approves them.',
     team: false,
     list: (f) => listOwnerBookingPage(api, f),
     approve: (id, body) => ownerApprove(api, id, body),
@@ -97,8 +97,8 @@ export const REVIEWERS: Record<ReviewerKey, Reviewer> = {
     nextStepText: ownerNextStepText,
     leadCard: null,
     panelNote: (detail) => {
-      const notes = pitikaNotes(detail)
-      return notes ? `The Pitika wrote: “${notes}”` : null
+      const notes = protocolNotes(detail)
+      return notes ? `The Protocol wrote: “${notes}”` : null
     },
     rooms: (all, user) => all.filter((r) => r.is_private && user?.id !== undefined && r.owner?.id === user.id),
   },

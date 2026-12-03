@@ -7,11 +7,11 @@ const nav = (name: string, fullPath: string, meta: Nav['meta'] = {}): Nav => ({ 
 const ADMIN_ONLY = ['ADMIN']
 const HOME = nav('home', '/', { roles: ADMIN_ONLY })
 const OFFICES = nav('offices', '/offices', { roles: ADMIN_ONLY })
-const BOOKINGS = nav('bookings', '/bookings', { roles: ['ADMIN', 'PITIKA', 'ROOM_OWNER'] })
+const BOOKINGS = nav('bookings', '/bookings', { roles: ['ADMIN', 'PROTOCOL', 'ROOM_OWNER'] })
 const OWNER_REVIEW = nav('owner-review', '/owner-review', { roles: ['ROOM_OWNER'] })
 const IT_SETUP = nav('it-setup', '/it-setup', { roles: ['IT_LEAD'] })
 const MY_TASKS = nav('my-tasks', '/my-tasks', { roles: ['IT_STAFF'] })
-const REVIEW = nav('review', '/review', { roles: ['PITIKA'] })
+const REVIEW = nav('review', '/review', { roles: ['PROTOCOL'] })
 const PROFILE = nav('profile', '/profile')
 const SIGN_IN = nav('sign-in', '/sign-in', { public: true })
 const CHANGE = nav('change-password', '/change-password')
@@ -23,8 +23,8 @@ const signedOut = { signedIn: false, mustChangePassword: false, roles: [] }
 const mustChange = { signedIn: true, mustChangePassword: true, roles: ['ADMIN'] }
 const staff = { signedIn: true, mustChangePassword: false, roles: ['STAFF'] }
 const admin = { signedIn: true, mustChangePassword: false, roles: ['ADMIN'] }
-const pitika = { signedIn: true, mustChangePassword: false, roles: ['PITIKA', 'STAFF'] }
-const both = { signedIn: true, mustChangePassword: false, roles: ['ADMIN', 'PITIKA'] }
+const protocol = { signedIn: true, mustChangePassword: false, roles: ['PROTOCOL', 'STAFF'] }
+const both = { signedIn: true, mustChangePassword: false, roles: ['ADMIN', 'PROTOCOL'] }
 const owner = { signedIn: true, mustChangePassword: false, roles: ['ROOM_OWNER', 'STAFF'] }
 
 describe('IT', () => {
@@ -54,13 +54,13 @@ describe('Room owner', () => {
     expect(resolveNavigation(BOOKINGS, owner)).toBe(true)
   })
 
-  it('is sent home from Admin and Pitika pages', () => {
+  it('is sent home from Admin and Protocol pages', () => {
     expect(resolveNavigation(OFFICES, owner)).toEqual({ name: 'owner-review' })
     expect(resolveNavigation(REVIEW, owner)).toEqual({ name: 'owner-review' })
   })
 
-  it('keeps the Pitika home for a Pitika who also owns a room', () => {
-    expect(homeFor(['PITIKA', 'ROOM_OWNER'])).toBe('review')
+  it('keeps the Protocol home for a Protocol who also owns a room', () => {
+    expect(homeFor(['PROTOCOL', 'ROOM_OWNER'])).toBe('review')
     expect(homeFor(['STAFF'])).toBe('find-room')
   })
 })
@@ -86,7 +86,7 @@ describe('resolveNavigation', () => {
     expect(resolveNavigation(HOME, { ...mustChange, roles: ['STAFF'] })).toEqual({ name: 'change-password' })
   })
 
-  it('sends a Staff user to Find a room, and home from Admin and Pitika pages', () => {
+  it('sends a Staff user to Find a room, and home from Admin and Protocol pages', () => {
     expect(resolveNavigation(SIGN_IN, staff)).toEqual({ name: 'find-room' })
     expect(resolveNavigation(NO_ACCESS, staff)).toEqual({ name: 'find-room' })
     expect(resolveNavigation(HOME, staff)).toEqual({ name: 'find-room' })
@@ -101,9 +101,9 @@ describe('resolveNavigation', () => {
     expect(resolveNavigation(NO_ACCESS, nobody)).toBe(true)
   })
 
-  it('keeps a Pitika home on To review while they may also book', () => {
-    expect(homeFor(['PITIKA', 'STAFF'])).toBe('review')
-    expect(resolveNavigation(BOOK, pitika)).toBe(true)
+  it('keeps a Protocol home on To review while they may also book', () => {
+    expect(homeFor(['PROTOCOL', 'STAFF'])).toBe('review')
+    expect(resolveNavigation(BOOK, protocol)).toBe(true)
   })
 
   it('sends a signed-in admin away from sign-in and no-access', () => {
@@ -111,24 +111,24 @@ describe('resolveNavigation', () => {
     expect(resolveNavigation(NO_ACCESS, admin)).toEqual({ name: 'home' })
   })
 
-  it('lets an admin open the Admin pages, but not the Pitika queue', () => {
+  it('lets an admin open the Admin pages, but not the Protocol queue', () => {
     expect(resolveNavigation(PROFILE, admin)).toBe(true)
     expect(resolveNavigation(HOME, admin)).toBe(true)
     expect(resolveNavigation(CHANGE, admin)).toBe(true)
     expect(resolveNavigation(REVIEW, admin)).toEqual({ name: 'home' })
   })
 
-  it('lets a Pitika open their pages and sends them home from Admin pages', () => {
-    expect(resolveNavigation(REVIEW, pitika)).toBe(true)
-    expect(resolveNavigation(BOOKINGS, pitika)).toBe(true)
-    expect(resolveNavigation(PROFILE, pitika)).toBe(true)
-    expect(resolveNavigation(OFFICES, pitika)).toEqual({ name: 'review' })
-    expect(resolveNavigation(HOME, pitika)).toEqual({ name: 'review' })
-    expect(resolveNavigation(SIGN_IN, pitika)).toEqual({ name: 'review' })
-    expect(resolveNavigation(NO_ACCESS, pitika)).toEqual({ name: 'review' })
+  it('lets a Protocol open their pages and sends them home from Admin pages', () => {
+    expect(resolveNavigation(REVIEW, protocol)).toBe(true)
+    expect(resolveNavigation(BOOKINGS, protocol)).toBe(true)
+    expect(resolveNavigation(PROFILE, protocol)).toBe(true)
+    expect(resolveNavigation(OFFICES, protocol)).toEqual({ name: 'review' })
+    expect(resolveNavigation(HOME, protocol)).toEqual({ name: 'review' })
+    expect(resolveNavigation(SIGN_IN, protocol)).toEqual({ name: 'review' })
+    expect(resolveNavigation(NO_ACCESS, protocol)).toEqual({ name: 'review' })
   })
 
-  it('opens both sets of pages for an Admin who is also Pitika, home staying Rooms', () => {
+  it('opens both sets of pages for an Admin who is also Protocol, home staying Rooms', () => {
     expect(resolveNavigation(HOME, both)).toBe(true)
     expect(resolveNavigation(REVIEW, both)).toBe(true)
     expect(resolveNavigation(SIGN_IN, both)).toEqual({ name: 'home' })
@@ -136,10 +136,10 @@ describe('resolveNavigation', () => {
 })
 
 describe('homeFor', () => {
-  it('is Rooms for an Admin, To review for a Pitika, Find a room for Staff, and no-access otherwise', () => {
+  it('is Rooms for an Admin, To review for a Protocol, Find a room for Staff, and no-access otherwise', () => {
     expect(homeFor(['ADMIN'])).toBe('home')
-    expect(homeFor(['PITIKA'])).toBe('review')
-    expect(homeFor(['PITIKA', 'ADMIN'])).toBe('home')
+    expect(homeFor(['PROTOCOL'])).toBe('review')
+    expect(homeFor(['PROTOCOL', 'ADMIN'])).toBe('home')
     expect(homeFor(['STAFF'])).toBe('find-room')
     expect(homeFor([])).toBe('no-access')
   })

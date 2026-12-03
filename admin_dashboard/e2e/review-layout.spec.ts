@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// The Pitika's To review page, with every /api/v1 call answered here (no real API).
+// The Protocol's To review page, with every /api/v1 call answered here (no real API).
 const ME = {
   id: 9,
   name_en: 'Chan Sophea',
   email: 'chan.sophea@nbc.gov.kh',
   roles: [
-    { code: 'PITIKA', name_en: 'Pitika', name_kh: 'បិដក' },
+    { code: 'PROTOCOL', name_en: 'Protocol', name_kh: 'បិដក' },
     { code: 'STAFF', name_en: 'Staff', name_kh: 'បុគ្គលិក' },
   ],
   must_change_password: false,
@@ -39,8 +39,8 @@ const ITEMS = [0, 1, 9].map((offset, i) => ({
   meeting_title: `Quarterly budget and planning review with a long title ${i + 1}`,
   meeting_type: 'INTERNAL',
   route: i === 1 ? 'R2' : 'R1',
-  status: 'PENDING_PITIKA',
-  display_status: 'PENDING_PITIKA',
+  status: 'PENDING_PROTOCOL',
+  display_status: 'PENDING_PROTOCOL',
   requester: { id: 4, name_en: 'Sokunthea Chanthavong', name_kh: 'សុគន្ធា', avatar_url: null, position: 'Officer', department: 'Payment Systems Department' },
   first_session: { id: 1, date: day(offset), start_time: '23:00', end_time: '23:30' },
   session_count: 2,
@@ -85,9 +85,9 @@ async function signedIn(page: Page, path: string) {
       return route.fulfill({ json: { access_token: 'A1', refresh_token: 'R1', token_type: 'bearer' } })
     }
     if (url.pathname === '/api/v1/me') return route.fulfill({ json: ME })
-    if (url.pathname === '/api/v1/pitika/bookings') return route.fulfill({ json: { items: ITEMS, page: 1, size: 100, total: ITEMS.length } })
-    if (url.pathname === '/api/v1/pitika/bookings/summary') return route.fulfill({ json: { waiting: 3, approved_today: 5, rejected_today: 1 } })
-    if (url.pathname === '/api/v1/pitika/bookings/decided') return route.fulfill({ json: { items: DECIDED, page: 1, size: 20, total: DECIDED.length } })
+    if (url.pathname === '/api/v1/protocol/bookings') return route.fulfill({ json: { items: ITEMS, page: 1, size: 100, total: ITEMS.length } })
+    if (url.pathname === '/api/v1/protocol/bookings/summary') return route.fulfill({ json: { waiting: 3, approved_today: 5, rejected_today: 1 } })
+    if (url.pathname === '/api/v1/protocol/bookings/decided') return route.fulfill({ json: { items: DECIDED, page: 1, size: 20, total: DECIDED.length } })
     const one = /^\/api\/v1\/bookings\/(\d+)$/.exec(url.pathname)
     if (one) return route.fulfill({ json: detail(ITEMS.find((i) => i.id === Number(one[1]))!) })
     return route.fulfill({ json: { items: [], page: 1, size: 100, total: 0 } })
@@ -97,7 +97,7 @@ async function signedIn(page: Page, path: string) {
 
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 
-test('a Pitika lands on To review and sees only their menu', async ({ page }) => {
+test('a Protocol lands on To review and sees only their menu', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 800 })
   await signedIn(page, '/')
 

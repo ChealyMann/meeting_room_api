@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// The day's food list (GET /pitika/catering, spec B-12): every food order of bookings in IT setup
+// The day's food list (GET /protocol/catering, spec B-12): every food order of bookings in IT setup
 // or confirmed whose first session is on that day. The Admin sees every province; nothing is
 // changed here. The day lives in the address (?date=2026-11-04); none means today in Phnom Penh.
 // Look A (owner pick, 17 Nov 2026; the "To prepare" card was taken out the same day): the table
-// says where to bring the food (room, floor, building, office), the food with the booker's and the Pitika's notes under it, then the meeting. Today,
+// says where to bring the food (room, floor, building, office), the food with the booker's and the Protocol's notes under it, then the meeting. Today,
 // past rows are faded, the next time is marked, and a red Now line sits between them. Food has no
 // numbers (owner decision, 17 Nov 2026); "Confirmed" is not repeated, only "IT setting up".
 // The meeting opens the booking's drawer on this page (?booking=7, owner, 17 Nov 2026), the same
@@ -137,7 +137,7 @@ const SKELETON_COLUMNS = ['72px', '3fr', '3fr', '2fr', '110px']
         </div>
       </div>
       <TableSkeleton v-else-if="loading && !items" :columns="SKELETON_COLUMNS" />
-      <EmptyState v-else-if="items && !items.length" title="No food orders on this day." text="Orders show here once Pitika approves the booking." />
+      <EmptyState v-else-if="items && !items.length" title="No food orders on this day." text="Orders show here once Protocol approves the booking." />
       <div v-else-if="items" class="table-scroll" :aria-busy="loading || undefined">
         <table class="list food">
           <caption class="sr-only">Food orders on {{ formatDay(day) }}</caption>
@@ -169,7 +169,7 @@ const SKELETON_COLUMNS = ['72px', '3fr', '3fr', '2fr', '110px']
                 <td class="food-cell">
                   <span class="packages-line">{{ packages(order) }}</span>
                   <span v-if="order.remarks" class="note booker">Booker: {{ order.remarks }}</span>
-                  <span v-if="order.approver_notes" class="note pitika">Pitika: {{ order.approver_notes }}</span>
+                  <span v-if="order.approver_notes" class="note protocol">Protocol: {{ order.approver_notes }}</span>
                 </td>
                 <td class="meeting">
                   <button type="button" class="title link" @click="panel.open(order.booking_id)">{{ order.meeting_title }}</button>
@@ -268,7 +268,7 @@ table.food tbody tr {
 .note.booker {
   color: var(--color-warn);
 }
-.note.pitika {
+.note.protocol {
   color: var(--color-intaglio);
 }
 .meeting {

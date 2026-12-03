@@ -102,11 +102,11 @@ export function bookingStubs(room: { id: number }, answers: StubAnswers = {}) {
     if (key === 'GET /api/v1/catering-packages') return page(answers.foods ?? [])
     if (key === 'GET /api/v1/it-services') return page(answers.its ?? [])
     if (key === 'POST /api/v1/bookings/check') {
-      const [body, status] = answers.check?.() ?? [{ route: 'R1', first_status: 'PENDING_PITIKA', steps: ['PITIKA', 'CONFIRMED'], problem: null, warnings: [] }]
+      const [body, status] = answers.check?.() ?? [{ route: 'R1', first_status: 'PENDING_PROTOCOL', steps: ['PROTOCOL', 'CONFIRMED'], problem: null, warnings: [] }]
       return json(body, status)
     }
     if (key === 'POST /api/v1/bookings') {
-      const [body, status] = answers.send?.() ?? [{ id: 77, reference_code: 'NBC-26-77', status: 'PENDING_PITIKA', version: 1 }]
+      const [body, status] = answers.send?.() ?? [{ id: 77, reference_code: 'NBC-26-77', status: 'PENDING_PROTOCOL', version: 1 }]
       return json(body, status)
     }
     return json({}, 404)
@@ -169,6 +169,6 @@ export const bookingDetail = (item: ReturnType<typeof bookingItem>, extra: Recor
   cancelled_by: null,
   updated_at: '2026-11-10T02:00:00Z',
   attachments: [],
-  attachments_open: ['PENDING_PITIKA', 'PENDING_OWNER', 'SETUP_IN_PROGRESS'].includes(item.status),
+  attachments_open: ['PENDING_PROTOCOL', 'PENDING_OWNER', 'SETUP_IN_PROGRESS'].includes(item.status),
   ...extra,
 })

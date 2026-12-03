@@ -1,7 +1,7 @@
 """How a booking is shown: the list item and the detail answers (spec 9.1).
 
 `booking_load_options()` preloads what a list item reads, so a page of bookings costs a
-fixed number of queries. The Pitika, owner and IT lists reuse it.
+fixed number of queries. The Protocol, owner and IT lists reuse it.
 """
 
 from typing import Any

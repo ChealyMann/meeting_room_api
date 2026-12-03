@@ -107,17 +107,17 @@ def test_lists_my_owner_rejections_with_reason(client, frozen, owner, waiting, a
     assert decided(client, headers)["items"] == []
 
 
-def test_pitika_review_not_in_owner_list(
+def test_protocol_review_not_in_owner_list(
     client, frozen, make_user, make_division, make_department, make_location,
     make_bookable_room, make_booking, auth_headers,
 ):  # fmt: skip
     office = make_division(make_department(make_location(province="PHNOM_PENH")))
-    both = make_user(roles=["PITIKA", "ROOM_OWNER"], division=office)
+    both = make_user(roles=["PROTOCOL", "ROOM_OWNER"], division=office)
     room = make_bookable_room(private=True, owner=both)
-    booking = make_booking(room, make_user(roles=["STAFF"]), status=BookingStatus.PENDING_PITIKA,
+    booking = make_booking(room, make_user(roles=["STAFF"]), status=BookingStatus.PENDING_PROTOCOL,
                            route=BookingRoute.R2)  # fmt: skip
     response = client.post(
-        f"/api/v1/pitika/bookings/{booking.id}/approve",
+        f"/api/v1/protocol/bookings/{booking.id}/approve",
         json={"version": booking.version},
         headers=auth_headers(both),
     )
@@ -184,9 +184,9 @@ def test_decision_required_and_checked(client, frozen, owner, auth_headers):
     )
 
 
-def test_forbidden_for_staff_and_pitika(client, frozen, as_staff, make_pitika, auth_headers):
-    pitika = auth_headers(make_pitika(province="PHNOM_PENH"))
-    for headers in (as_staff, pitika):
+def test_forbidden_for_staff_and_protocol(client, frozen, as_staff, make_protocol, auth_headers):
+    protocol = auth_headers(make_protocol(province="PHNOM_PENH"))
+    for headers in (as_staff, protocol):
         assert (
             client.get(DECIDED, params={"decision": "APPROVED"}, headers=headers).status_code == 403
         )

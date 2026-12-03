@@ -47,12 +47,12 @@ def test_make_department_and_division(make_division, make_department, make_locat
 
 def test_make_user_with_division_and_roles(make_user, make_division, db_session):
     division = make_division()
-    user = make_user(roles=["PITIKA", "STAFF"], division=division)
+    user = make_user(roles=["PROTOCOL", "STAFF"], division=division)
     assert user.division_id == division.id
     codes = db_session.scalars(
         select(Role.code).join(user_roles).where(user_roles.c.user_id == user.id)
     ).all()
-    assert sorted(codes) == ["PITIKA", "STAFF"]
+    assert sorted(codes) == ["PROTOCOL", "STAFF"]
 
 
 def test_make_equipment_and_category(make_equipment, make_category):
@@ -60,12 +60,12 @@ def test_make_equipment_and_category(make_equipment, make_category):
     assert make_category(is_active=False).is_active is False
 
 
-def test_make_pitika_works_in_the_given_province(make_pitika):
+def test_make_protocol_works_in_the_given_province(make_protocol):
     from app.services.province import get_user_province
 
-    pitika = make_pitika(province="KAMPOT")
-    assert get_user_province(pitika).code == "KAMPOT"
-    assert pitika.is_active
+    protocol = make_protocol(province="KAMPOT")
+    assert get_user_province(protocol).code == "KAMPOT"
+    assert protocol.is_active
 
 
 def test_make_bookable_room_private_gets_an_owner(make_bookable_room):
@@ -80,7 +80,7 @@ def test_make_booking_blocks_unless_final(make_bookable_room, make_user, make_bo
     from app.constants.booking import BookingStatus
 
     room, user = make_bookable_room(), make_user()
-    pending = make_booking(room, user, status=BookingStatus.PENDING_PITIKA)
+    pending = make_booking(room, user, status=BookingStatus.PENDING_PROTOCOL)
     cancelled = make_booking(room, user, status=BookingStatus.CANCELLED)
     assert [x.is_blocking for x in pending.sessions] == [True]
     assert [x.is_blocking for x in cancelled.sessions] == [False]

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The Details tab of a booking pop-up (owner pick, 16 Nov 2026: "the same info as Pitika"), in To
-// review (Pitika and the room owner), IT setup and My bookings: every session, the meeting, and who
+// The Details tab of a booking pop-up (owner pick, 16 Nov 2026: "the same info as Protocol"), in To
+// review (Protocol and the room owner), IT setup and My bookings: every session, the meeting, and who
 // asks (ID, name, position and department, as kept when sent). Only meeting times, never IT's
 // setup times. The Room section (owner pick, 17 Nov 2026, look A "Rows") comes right after When:
 // the room, floor and building, the office with a map link, seats and type, and the owner of a

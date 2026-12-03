@@ -498,7 +498,7 @@ export interface paths {
         };
         /**
          * List the 6 roles
-         * @description Not paged. In seed order: Admin, Room owner, Staff, Pitika, IT Lead, IT Staff.
+         * @description Not paged. In seed order: Admin, Room owner, Staff, Protocol, IT Lead, IT Staff.
          */
         get: operations["list_roles_api_v1_roles_get"];
         put?: never;
@@ -1038,7 +1038,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pitika/bookings": {
+    "/api/v1/protocol/bookings": {
         parameters: {
             query?: never;
             header?: never;
@@ -1051,7 +1051,7 @@ export interface paths {
          *     matches the title, the reference code or the requester's name. With no province you
          *     get an empty list.
          */
-        get: operations["list_pitika_bookings_api_v1_pitika_bookings_get"];
+        get: operations["list_protocol_bookings_api_v1_protocol_bookings_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1060,7 +1060,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pitika/bookings/decided": {
+    "/api/v1/protocol/bookings/decided": {
         parameters: {
             query?: never;
             header?: never;
@@ -1069,13 +1069,13 @@ export interface paths {
         };
         /**
          * List decided bookings in my province
-         * @description Bookings approved or rejected at the Pitika stage (`decision`), newest decision first,
-         *     in rooms of your current province: by you, by the other Pitikas of the province, or by an
+         * @description Bookings approved or rejected at the Protocol stage (`decision`), newest decision first,
+         *     in rooms of your current province: by you, by the other Protocols of the province, or by an
          *     Admin as a backup. Each has `decided_at`, `decision_note` (the notes on an approval, the
          *     reason on a rejection), `decided_by` and `by_admin`. `q` matches the title, the reference
          *     code or the requester's name.
          */
-        get: operations["list_decided_bookings_api_v1_pitika_bookings_decided_get"];
+        get: operations["list_decided_bookings_api_v1_protocol_bookings_decided_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1084,7 +1084,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pitika/bookings/summary": {
+    "/api/v1/protocol/bookings/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -1093,11 +1093,11 @@ export interface paths {
         };
         /**
          * See my day in numbers
-         * @description `waiting`: bookings in your province waiting for Pitika now. `approved_today` and
-         *     `rejected_today`: the province's decisions at the Pitika stage today (every Pitika, and
+         * @description `waiting`: bookings in your province waiting for Protocol now. `approved_today` and
+         *     `rejected_today`: the province's decisions at the Protocol stage today (every Protocol, and
          *     Admin backups; Phnom Penh day). With no province, all are 0.
          */
-        get: operations["pitika_summary_api_v1_pitika_bookings_summary_get"];
+        get: operations["protocol_summary_api_v1_protocol_bookings_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1106,7 +1106,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pitika/bookings/{booking_id}/approve": {
+    "/api/v1/protocol/bookings/{booking_id}/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -1117,19 +1117,19 @@ export interface paths {
         put?: never;
         /**
          * Approve a booking
-         * @description T3, T4, T5. The booking must wait for Pitika (409 INVALID_TRANSITION otherwise) and
+         * @description T3, T4, T5. The booking must wait for Protocol (409 INVALID_TRANSITION otherwise) and
          *     its first session must not have started (409 TIME_PASSED). The notes go to the review and
          *     to the food order. A private-room booking goes on to the room owner; one with IT goes to
          *     IT setup; any other is confirmed with a door pass.
          */
-        post: operations["approve_booking_api_v1_pitika_bookings__booking_id__approve_post"];
+        post: operations["approve_booking_api_v1_protocol_bookings__booking_id__approve_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pitika/bookings/{booking_id}/reject": {
+    "/api/v1/protocol/bookings/{booking_id}/reject": {
         parameters: {
             query?: never;
             header?: never;
@@ -1143,7 +1143,7 @@ export interface paths {
          * @description T6. The reason (5 to 1000 characters) is shown to the booker. Allowed even after the
          *     meeting started.
          */
-        post: operations["reject_booking_api_v1_pitika_bookings__booking_id__reject_post"];
+        post: operations["reject_booking_api_v1_protocol_bookings__booking_id__reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1258,7 +1258,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/pitika/catering": {
+    "/api/v1/protocol/catering": {
         parameters: {
             query?: never;
             header?: never;
@@ -1268,10 +1268,10 @@ export interface paths {
         /**
          * See the day's food list
          * @description Food for bookings in IT setup or confirmed whose first session is on that day, by
-         *     delivery time and room name. A Pitika sees their province; Admin sees every province.
+         *     delivery time and room name. A Protocol sees their province; Admin sees every province.
          *     Servings are the current attendees.
          */
-        get: operations["list_food_orders_api_v1_pitika_catering_get"];
+        get: operations["list_food_orders_api_v1_protocol_catering_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1359,7 +1359,7 @@ export interface paths {
          * Send a booking
          * @description T1, T2. The server picks the route. A booking of your own private room with no food
          *     and no IT (R3) is confirmed at once, with a door pass; every other booking waits for
-         *     Pitika. Warnings (public holiday, more attendees than seats) do not stop it.
+         *     Protocol. Warnings (public holiday, more attendees than seats) do not stop it.
          */
         post: operations["create_booking_api_v1_bookings_post"];
         delete?: never;
@@ -1398,7 +1398,7 @@ export interface paths {
         };
         /**
          * See one booking
-         * @description For the booker, Admin, the room owner, a Pitika of the room's province and the IT
+         * @description For the booker, Admin, the room owner, a Protocol of the room's province and the IT
          *     users of a forwarded ticket. Anyone else gets 404.
          */
         get: operations["get_booking_api_v1_bookings__booking_id__get"];
@@ -1427,7 +1427,7 @@ export interface paths {
         };
         /**
          * See the door pass
-         * @description For the booker, Admin, the room owner and a Pitika of the room's province, once the
+         * @description For the booker, Admin, the room owner and a Protocol of the room's province, once the
          *     booking is CONFIRMED. Before that: 404. IT users get 403. Never cached (no-store).
          */
         get: operations["get_door_pass_api_v1_bookings__booking_id__door_pass_get"];
@@ -1469,7 +1469,7 @@ export interface paths {
         };
         /**
          * Download the request slip (ប័ណ្ណស្នើ) as a Word file
-         * @description The signed request slip of a CONFIRMED booking, for the booker, the Admin and the Pitika
+         * @description The signed request slip of a CONFIRMED booking, for the booker, the Admin and the Protocol
          *     of the room's province. It is built from the copies kept when the booking was sent and
          *     confirmed, so it never changes.
          */
@@ -1561,8 +1561,8 @@ export interface paths {
         };
         /**
          * What the Admin may do
-         * @description Cancel while the booking is open; approve or reject as a backup reviewer: for Pitika only
-         *     when the province has no active Pitika, for the room owner always (B-33, B-34).
+         * @description Cancel while the booking is open; approve or reject as a backup reviewer: for Protocol only
+         *     when the province has no active Protocol, for the room owner always (B-33, B-34).
          */
         get: operations["get_actions_api_v1_admin_bookings__booking_id__actions_get"];
         put?: never;
@@ -1604,8 +1604,8 @@ export interface paths {
         put?: never;
         /**
          * Approve as backup (Admin)
-         * @description B-34. 403 when the province has an active Pitika; 409 TIME_PASSED after the first
-         *     session started; 409 INVALID_TRANSITION unless the booking waits for Pitika or the owner.
+         * @description B-34. 403 when the province has an active Protocol; 409 TIME_PASSED after the first
+         *     session started; 409 INVALID_TRANSITION unless the booking waits for Protocol or the owner.
          */
         post: operations["approve_booking_api_v1_admin_bookings__booking_id__approve_post"];
         delete?: never;
@@ -1625,7 +1625,7 @@ export interface paths {
         put?: never;
         /**
          * Reject as backup (Admin)
-         * @description B-34. Allowed while the booking waits for Pitika (no active Pitika) or the owner; the
+         * @description B-34. Allowed while the booking waits for Protocol (no active Protocol) or the owner; the
          *     reason is optional ("Rejected by the Admin." when none).
          */
         post: operations["reject_booking_api_v1_admin_bookings__booking_id__reject_post"];
@@ -2019,13 +2019,13 @@ export interface components {
          * BookingStatus
          * @enum {string}
          */
-        BookingStatus: "PENDING_PITIKA" | "PENDING_OWNER" | "SETUP_IN_PROGRESS" | "CONFIRMED" | "REJECTED" | "CANCELLED";
+        BookingStatus: "PENDING_PROTOCOL" | "PENDING_OWNER" | "SETUP_IN_PROGRESS" | "CONFIRMED" | "REJECTED" | "CANCELLED";
         /**
          * BookingStep
          * @description The steps in the answer of the check endpoint.
          * @enum {string}
          */
-        BookingStep: "PITIKA" | "OWNER" | "IT_SETUP" | "CONFIRMED";
+        BookingStep: "PROTOCOL" | "OWNER" | "IT_SETUP" | "CONFIRMED";
         /**
          * BookingUpdate
          * @description The body of PATCH /bookings/{id} (T13): small edits only. A field left out keeps its
@@ -2343,7 +2343,7 @@ export interface components {
         };
         /**
          * DecidedBookingItem
-         * @description A decided booking, with when, what was written, and who decided (a Pitika of the
+         * @description A decided booking, with when, what was written, and who decided (a Protocol of the
          *     province, the room owner, or an Admin as a backup when `by_admin`).
          */
         DecidedBookingItem: {
@@ -2441,7 +2441,7 @@ export interface components {
          * @description What a reader sees: the six statuses, plus COMPLETED for a confirmed booking that ended.
          * @enum {string}
          */
-        DisplayStatus: "PENDING_PITIKA" | "PENDING_OWNER" | "SETUP_IN_PROGRESS" | "CONFIRMED" | "REJECTED" | "CANCELLED" | "COMPLETED";
+        DisplayStatus: "PENDING_PROTOCOL" | "PENDING_OWNER" | "SETUP_IN_PROGRESS" | "CONFIRMED" | "REJECTED" | "CANCELLED" | "COMPLETED";
         /** DivisionCreate */
         DivisionCreate: {
             /** Department Id */
@@ -3416,7 +3416,7 @@ export interface components {
          * RejectedBy
          * @enum {string}
          */
-        RejectedBy: "PITIKA" | "OWNER" | "SYSTEM";
+        RejectedBy: "PROTOCOL" | "OWNER" | "SYSTEM";
         /** RejectionOut */
         RejectionOut: {
             rejected_by: components["schemas"]["RejectedBy"];
@@ -3454,7 +3454,7 @@ export interface components {
          * ReviewStage
          * @enum {string}
          */
-        ReviewStage: "PITIKA" | "OWNER";
+        ReviewStage: "PROTOCOL" | "OWNER";
         /**
          * ReviewSummary
          * @description Bookings waiting for me now, and my decisions today (Phnom Penh day).
@@ -5497,7 +5497,7 @@ export interface operations {
                 division_id?: number | null;
                 department_id?: number | null;
                 position_id?: number | null;
-                /** @description A role code, e.g. PITIKA */
+                /** @description A role code, e.g. PROTOCOL */
                 role?: string | null;
                 province?: string | null;
                 is_active?: boolean | null;
@@ -6766,10 +6766,10 @@ export interface operations {
             };
         };
     };
-    list_pitika_bookings_api_v1_pitika_bookings_get: {
+    list_protocol_bookings_api_v1_protocol_bookings_get: {
         parameters: {
             query?: {
-                /** @description A display status, e.g. PENDING_PITIKA */
+                /** @description A display status, e.g. PENDING_PROTOCOL */
                 status?: string | null;
                 /** @description Any session on or after this day */
                 from?: string | null;
@@ -6806,7 +6806,7 @@ export interface operations {
             };
         };
     };
-    list_decided_bookings_api_v1_pitika_bookings_decided_get: {
+    list_decided_bookings_api_v1_protocol_bookings_decided_get: {
         parameters: {
             query: {
                 /** @description APPROVED or REJECTED */
@@ -6846,7 +6846,7 @@ export interface operations {
             };
         };
     };
-    pitika_summary_api_v1_pitika_bookings_summary_get: {
+    protocol_summary_api_v1_protocol_bookings_summary_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -6866,7 +6866,7 @@ export interface operations {
             };
         };
     };
-    approve_booking_api_v1_pitika_bookings__booking_id__approve_post: {
+    approve_booking_api_v1_protocol_bookings__booking_id__approve_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -6901,7 +6901,7 @@ export interface operations {
             };
         };
     };
-    reject_booking_api_v1_pitika_bookings__booking_id__reject_post: {
+    reject_booking_api_v1_protocol_bookings__booking_id__reject_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7106,7 +7106,7 @@ export interface operations {
             };
         };
     };
-    list_food_orders_api_v1_pitika_catering_get: {
+    list_food_orders_api_v1_protocol_catering_get: {
         parameters: {
             query?: {
                 /** @description Default today */
@@ -7304,7 +7304,7 @@ export interface operations {
     list_all_bookings_api_v1_bookings_get: {
         parameters: {
             query?: {
-                /** @description A display status, e.g. PENDING_PITIKA or COMPLETED */
+                /** @description A display status, e.g. PENDING_PROTOCOL or COMPLETED */
                 status?: string | null;
                 province?: string | null;
                 /** @description Any session on or after this day */

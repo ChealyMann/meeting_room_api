@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The steps of a booking as a thin bar (owner pick, 16 Nov 2026, look B): one segment per step,
 // green done, amber now, crimson stopped, grey to come; under it "Step 2 of 4" and where it
-// is ("Waiting for Pitika"). Used on top of every booking pop-up. The `right` slot replaces those
+// is ("Waiting for Protocol"). Used on top of every booking pop-up. The `right` slot replaces those
 // words (the booker's IT setup words, owner pick F, 19 Nov 2026).
 import { computed } from 'vue'
 
@@ -14,7 +14,7 @@ const props = defineProps<{
 }>()
 
 const NOW_WORDS: Record<string, string> = {
-  Pitika: 'Waiting for Pitika',
+  Protocol: 'Waiting for Protocol',
   'Room owner': 'Waiting for the room owner',
   'IT setup': 'IT is setting up the room',
 }

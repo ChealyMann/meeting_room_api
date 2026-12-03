@@ -22,7 +22,7 @@ def admin(make_user):
 @pytest.fixture
 def booking(make_user, make_bookable_room, make_booking):
     """`build(status, room=None, **options)`: a booking by a staff member, in a Siem Reap room
-    (no Pitika there unless a test adds one)."""
+    (no Protocol there unless a test adds one)."""
 
     def build(status, room=None, **options):
         room = room or make_bookable_room(province="SIEM_REAP")
@@ -48,7 +48,7 @@ def blocking(db_session, booking_id):
 @pytest.mark.parametrize(
     "status",
     [
-        BookingStatus.PENDING_PITIKA,
+        BookingStatus.PENDING_PROTOCOL,
         BookingStatus.PENDING_OWNER,
         BookingStatus.SETUP_IN_PROGRESS,
         BookingStatus.CONFIRMED,
@@ -106,49 +106,55 @@ def test_stale_version_before_status(client, frozen, admin, booking, auth_header
     assert error(response) == (409, "STALE_VERSION")
 
 
-# --- Approve and reject for Pitika (D-33) ------------------------------------------------
+# --- Approve and reject for Protocol (D-33) ------------------------------------------------
 
 
-def test_approve_for_pitika_confirms_r1(client, frozen, admin, booking, auth_headers):
-    b = booking(BookingStatus.PENDING_PITIKA, catering=True)
+def test_approve_for_protocol_confirms_r1(client, frozen, admin, booking, auth_headers):
+    b = booking(BookingStatus.PENDING_PROTOCOL, catering=True)
     data = post(client, auth_headers(admin), b, "approve", notes="Fine").json()
     assert data["status"] == "CONFIRMED"
     review = data["reviews"][-1]
-    assert (review["stage"], review["decision"], review["by_admin"]) == ("PITIKA", "APPROVED", True)
+    assert (review["stage"], review["decision"], review["by_admin"]) == (
+        "PROTOCOL",
+        "APPROVED",
+        True,
+    )
     assert review["reviewer"]["id"] == admin.id
     assert data["catering"]["decided_by"]["id"] == admin.id
 
 
-def test_approve_for_pitika_r2_goes_to_owner(
+def test_approve_for_protocol_r2_goes_to_owner(
     client, frozen, admin, booking, make_bookable_room, auth_headers
 ):
     room = make_bookable_room(province="SIEM_REAP", private=True)
-    b = booking(BookingStatus.PENDING_PITIKA, room)
+    b = booking(BookingStatus.PENDING_PROTOCOL, room)
     assert post(client, auth_headers(admin), b, "approve").json()["status"] == "PENDING_OWNER"
 
 
-def test_approve_for_pitika_with_it_confirms(client, frozen, admin, booking, auth_headers):
-    b = booking(BookingStatus.PENDING_PITIKA, it=True)
+def test_approve_for_protocol_with_it_confirms(client, frozen, admin, booking, auth_headers):
+    b = booking(BookingStatus.PENDING_PROTOCOL, it=True)
     assert post(client, auth_headers(admin), b, "approve").json()["status"] == "CONFIRMED"
 
 
-def test_active_pitika_blocks_the_admin(client, frozen, admin, booking, make_pitika, auth_headers):
-    make_pitika(province="SIEM_REAP")
-    b = booking(BookingStatus.PENDING_PITIKA)
+def test_active_protocol_blocks_the_admin(
+    client, frozen, admin, booking, make_protocol, auth_headers
+):
+    make_protocol(province="SIEM_REAP")
+    b = booking(BookingStatus.PENDING_PROTOCOL)
     for action in ("approve", "reject"):
         response = post(client, auth_headers(admin), b, action)
         assert error(response) == (403, "FORBIDDEN")
         assert response.json()["error"]["message"] == (
-            "This office has an active Pitika. Ask them to decide."
+            "This office has an active Protocol. Ask them to decide."
         )
 
 
-def test_active_pitika_403_before_stale_version(
-    client, frozen, admin, booking, make_pitika, auth_headers
+def test_active_protocol_403_before_stale_version(
+    client, frozen, admin, booking, make_protocol, auth_headers
 ):
     """Spec 8.5 order: the stage rule (403) is checked before the version (409)."""
-    make_pitika(province="SIEM_REAP")
-    b = booking(BookingStatus.PENDING_PITIKA)
+    make_protocol(province="SIEM_REAP")
+    b = booking(BookingStatus.PENDING_PROTOCOL)
     for action in ("approve", "reject"):
         response = client.post(
             f"{BASE}/{b.id}/{action}", json={"version": b.version + 5}, headers=auth_headers(admin)
@@ -156,29 +162,29 @@ def test_active_pitika_403_before_stale_version(
         assert error(response) == (403, "FORBIDDEN")
 
 
-def test_inactive_pitika_lets_the_admin_decide(
-    client, frozen, admin, booking, make_pitika, auth_headers
+def test_inactive_protocol_lets_the_admin_decide(
+    client, frozen, admin, booking, make_protocol, auth_headers
 ):
-    """Only an active Pitika covers the province (D-33): a turned-off one does not."""
-    make_pitika(province="SIEM_REAP", is_active=False)
-    b = booking(BookingStatus.PENDING_PITIKA)
-    assert actions(client, auth_headers(admin), b)["stage"] == "PITIKA"
+    """Only an active Protocol covers the province (D-33): a turned-off one does not."""
+    make_protocol(province="SIEM_REAP", is_active=False)
+    b = booking(BookingStatus.PENDING_PROTOCOL)
+    assert actions(client, auth_headers(admin), b)["stage"] == "PROTOCOL"
     data = post(client, auth_headers(admin), b, "approve").json()
     assert data["status"] == "CONFIRMED"
     assert data["reviews"][-1]["by_admin"] is True
 
 
 def test_approve_after_start_refused(client, frozen, admin, booking, auth_headers):
-    b = booking(BookingStatus.PENDING_PITIKA, sessions=((NOW_DAY, time(7), time(9)),))
+    b = booking(BookingStatus.PENDING_PROTOCOL, sessions=((NOW_DAY, time(7), time(9)),))
     assert error(post(client, auth_headers(admin), b, "approve")) == (409, "TIME_PASSED")
 
 
-def test_reject_for_pitika_without_reason(client, frozen, admin, booking, auth_headers):
-    b = booking(BookingStatus.PENDING_PITIKA)
+def test_reject_for_protocol_without_reason(client, frozen, admin, booking, auth_headers):
+    b = booking(BookingStatus.PENDING_PROTOCOL)
     data = post(client, auth_headers(admin), b, "reject").json()
     assert data["status"] == "REJECTED"
     rejection = data["rejection"]
-    assert (rejection["rejected_by"], rejection["by_admin"]) == ("PITIKA", True)
+    assert (rejection["rejected_by"], rejection["by_admin"]) == ("PROTOCOL", True)
     assert rejection["reason"] == "Rejected by the Admin."
     assert rejection["actor"]["id"] == admin.id
 
@@ -195,8 +201,8 @@ def owner_waiting(booking, make_bookable_room):
     return build
 
 
-def test_approve_for_owner(client, frozen, admin, owner_waiting, make_pitika, auth_headers):
-    make_pitika(province="PHNOM_PENH")  # an active Pitika does not matter at the owner stage
+def test_approve_for_owner(client, frozen, admin, owner_waiting, make_protocol, auth_headers):
+    make_protocol(province="PHNOM_PENH")  # an active Protocol does not matter at the owner stage
     data = post(client, auth_headers(admin), owner_waiting(), "approve").json()
     assert data["status"] == "CONFIRMED"
     review = data["reviews"][-1]
@@ -239,11 +245,11 @@ def actions(client, headers, b):
 
 
 def test_actions_for_each_case(
-    client, frozen, admin, booking, owner_waiting, make_pitika, make_bookable_room, auth_headers
+    client, frozen, admin, booking, owner_waiting, make_protocol, make_bookable_room, auth_headers
 ):
     h = auth_headers(admin)
-    assert actions(client, h, booking(BookingStatus.PENDING_PITIKA)) == {
-        "cancel": True, "approve": True, "reject": True, "stage": "PITIKA",
+    assert actions(client, h, booking(BookingStatus.PENDING_PROTOCOL)) == {
+        "cancel": True, "approve": True, "reject": True, "stage": "PROTOCOL",
     }  # fmt: skip
     assert actions(client, h, owner_waiting()) == {
         "cancel": True, "approve": True, "reject": True, "stage": "OWNER",
@@ -256,12 +262,12 @@ def test_actions_for_each_case(
     }  # fmt: skip
     ended = booking(BookingStatus.CONFIRMED, sessions=((PAST_DAY, time(9), time(10)),))
     assert actions(client, h, ended)["cancel"] is False
-    started = booking(BookingStatus.PENDING_PITIKA, sessions=((NOW_DAY, time(7), time(9)),))
+    started = booking(BookingStatus.PENDING_PROTOCOL, sessions=((NOW_DAY, time(7), time(9)),))
     assert actions(client, h, started) == {
-        "cancel": True, "approve": False, "reject": True, "stage": "PITIKA",
+        "cancel": True, "approve": False, "reject": True, "stage": "PROTOCOL",
     }  # fmt: skip
-    make_pitika(province="PHNOM_PENH")
-    covered = booking(BookingStatus.PENDING_PITIKA, make_bookable_room(province="PHNOM_PENH"))
+    make_protocol(province="PHNOM_PENH")
+    covered = booking(BookingStatus.PENDING_PROTOCOL, make_bookable_room(province="PHNOM_PENH"))
     assert actions(client, h, covered) == {
         "cancel": True, "approve": False, "reject": False, "stage": None,
     }  # fmt: skip
@@ -276,15 +282,15 @@ def test_actions_read_takes_no_row_lock(client, frozen, admin, booking, auth_hea
         raise AssertionError("the actions read locked the booking row")
 
     monkeypatch.setattr(booking_access, "load_booking_for_write", locked)
-    assert actions(client, auth_headers(admin), booking(BookingStatus.PENDING_PITIKA))["cancel"]
+    assert actions(client, auth_headers(admin), booking(BookingStatus.PENDING_PROTOCOL))["cancel"]
 
 
 # --- Access ------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("role", ["STAFF", "PITIKA"])
+@pytest.mark.parametrize("role", ["STAFF", "PROTOCOL"])
 def test_not_admin_403(client, frozen, booking, make_user, auth_headers, role):
-    b = booking(BookingStatus.PENDING_PITIKA)
+    b = booking(BookingStatus.PENDING_PROTOCOL)
     h = auth_headers(make_user(roles=[role]))
     assert client.get(f"{BASE}/{b.id}/actions", headers=h).status_code == 403
     for action in ("cancel", "approve", "reject"):

@@ -109,7 +109,7 @@ class UserDetail(ResponseModel):
     department: NamedRef | None
     position: NamedRef
     province: ProvinceRef | None
-    roles: list[RoleRef]  # seed order: ADMIN, ROOM_OWNER, STAFF, PITIKA, IT_LEAD, IT_STAFF
+    roles: list[RoleRef]  # seed order: ADMIN, ROOM_OWNER, STAFF, PROTOCOL, IT_LEAD, IT_STAFF
     owned_room_ids: list[int]
     is_active: bool
     must_change_password: bool

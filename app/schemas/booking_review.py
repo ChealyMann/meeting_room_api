@@ -1,4 +1,4 @@
-"""Pitika approve and reject bodies (spec 9.11), and the Pitika's decided list."""
+"""Protocol approve and reject bodies (spec 9.11), and the Protocol's decided list."""
 
 from app.schemas.booking import BookingListItem, PersonRef
 from app.schemas.common import (
@@ -11,7 +11,7 @@ from app.schemas.common import (
 
 
 class DecidedBookingItem(BookingListItem):
-    """A decided booking, with when, what was written, and who decided (a Pitika of the
+    """A decided booking, with when, what was written, and who decided (a Protocol of the
     province, the room owner, or an Admin as a backup when `by_admin`)."""
 
     decided_at: UtcDateTime
@@ -42,5 +42,5 @@ class ReviewSummary(ResponseModel):
     rejected_today: int
 
 
-# The Pitika's name for it, kept for its router.
-PitikaSummary = ReviewSummary
+# The Protocol's name for it, kept for its router.
+ProtocolSummary = ReviewSummary

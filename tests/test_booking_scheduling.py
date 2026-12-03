@@ -196,23 +196,23 @@ def test_pick_route(make_bookable_room, make_user, private, own, food, it, route
 
 
 def test_first_status():
-    assert scheduling.first_status(BookingRoute.R1) == BookingStatus.PENDING_PITIKA
-    assert scheduling.first_status(BookingRoute.R2) == BookingStatus.PENDING_PITIKA
-    assert scheduling.first_status(BookingRoute.R4) == BookingStatus.PENDING_PITIKA
+    assert scheduling.first_status(BookingRoute.R1) == BookingStatus.PENDING_PROTOCOL
+    assert scheduling.first_status(BookingRoute.R2) == BookingStatus.PENDING_PROTOCOL
+    assert scheduling.first_status(BookingRoute.R4) == BookingStatus.PENDING_PROTOCOL
     assert scheduling.first_status(BookingRoute.R3) == BookingStatus.CONFIRMED
 
 
 def test_steps():
-    pitika, owner = BookingStep.PITIKA, BookingStep.OWNER
+    protocol, owner = BookingStep.PROTOCOL, BookingStep.OWNER
     it_setup, confirmed = BookingStep.IT_SETUP, BookingStep.CONFIRMED
-    assert scheduling.steps_for(BookingRoute.R1, False) == [pitika, confirmed]
-    assert scheduling.steps_for(BookingRoute.R1, True) == [pitika, it_setup, confirmed]
-    assert scheduling.steps_for(BookingRoute.R2, False) == [pitika, owner, confirmed]
-    assert scheduling.steps_for(BookingRoute.R2, True) == [pitika, owner, it_setup, confirmed]
+    assert scheduling.steps_for(BookingRoute.R1, False) == [protocol, confirmed]
+    assert scheduling.steps_for(BookingRoute.R1, True) == [protocol, it_setup, confirmed]
+    assert scheduling.steps_for(BookingRoute.R2, False) == [protocol, owner, confirmed]
+    assert scheduling.steps_for(BookingRoute.R2, True) == [protocol, owner, it_setup, confirmed]
     assert scheduling.steps_for(BookingRoute.R3, False) == [confirmed]
     assert scheduling.steps_for(BookingRoute.R3, True) == [confirmed]
-    assert scheduling.steps_for(BookingRoute.R4, True) == [pitika, it_setup, confirmed]
-    assert scheduling.steps_for(BookingRoute.R4, False) == [pitika, confirmed]
+    assert scheduling.steps_for(BookingRoute.R4, True) == [protocol, it_setup, confirmed]
+    assert scheduling.steps_for(BookingRoute.R4, False) == [protocol, confirmed]
 
 
 # --- Reviewer --------------------------------------------------------------------------
@@ -225,35 +225,35 @@ def test_no_reviewer(make_bookable_room, db_session):
     assert error.message == "No reviewer for this office yet."
 
 
-def test_reviewer_in_the_province_passes(make_bookable_room, make_pitika, db_session):
-    make_pitika(province="SIEM_REAP")
+def test_reviewer_in_the_province_passes(make_bookable_room, make_protocol, db_session):
+    make_protocol(province="SIEM_REAP")
     room = make_bookable_room(province="SIEM_REAP")
     for route in (BookingRoute.R1, BookingRoute.R2, BookingRoute.R4):
         scheduling.check_reviewer(db_session, room, route)
 
 
-def test_pitika_of_another_province_does_not_count(make_bookable_room, make_pitika, db_session):
-    make_pitika(province="PHNOM_PENH")
+def test_protocol_of_another_province_does_not_count(make_bookable_room, make_protocol, db_session):
+    make_protocol(province="PHNOM_PENH")
     room = make_bookable_room(province="SIEM_REAP")
-    assert scheduling.active_pitika_count(db_session, "SIEM_REAP") == 0
+    assert scheduling.active_protocol_count(db_session, "SIEM_REAP") == 0
     assert refused(scheduling.check_reviewer, db_session, room, BookingRoute.R2).status == 409
 
 
-def test_inactive_pitika_does_not_count(make_bookable_room, make_pitika, db_session):
-    make_pitika(province="SIEM_REAP", is_active=False)
+def test_inactive_protocol_does_not_count(make_bookable_room, make_protocol, db_session):
+    make_protocol(province="SIEM_REAP", is_active=False)
     room = make_bookable_room(province="SIEM_REAP")
-    assert scheduling.active_pitika_count(db_session, "SIEM_REAP") == 0
+    assert scheduling.active_protocol_count(db_session, "SIEM_REAP") == 0
     assert refused(scheduling.check_reviewer, db_session, room, BookingRoute.R1).status == 409
 
 
-def test_active_pitika_count(make_pitika, db_session):
-    make_pitika(province="KAMPOT")
-    make_pitika(province="KAMPOT")
-    make_pitika(province="KAMPOT", is_active=False)
-    assert scheduling.active_pitika_count(db_session, "KAMPOT") == 2
+def test_active_protocol_count(make_protocol, db_session):
+    make_protocol(province="KAMPOT")
+    make_protocol(province="KAMPOT")
+    make_protocol(province="KAMPOT", is_active=False)
+    assert scheduling.active_protocol_count(db_session, "KAMPOT") == 2
 
 
-def test_r3_needs_no_pitika(make_bookable_room, db_session):
+def test_r3_needs_no_protocol(make_bookable_room, db_session):
     room = make_bookable_room(province="SIEM_REAP", private=True)
     scheduling.check_reviewer(db_session, room, BookingRoute.R3)
 
@@ -265,7 +265,7 @@ def test_r3_needs_no_pitika(make_bookable_room, db_session):
 def clash_setup(make_bookable_room, make_user, make_booking):
     """A shared room with a PENDING booking on DAY 09:00-10:00."""
     room = make_bookable_room()
-    booking = make_booking(room, make_user(), status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(room, make_user(), status=BookingStatus.PENDING_PROTOCOL)
     return SimpleNamespace(room=room, booking=booking)
 
 
@@ -347,7 +347,7 @@ def test_rejected_and_cancelled_do_not_block(
 @pytest.mark.parametrize(
     "status",
     [
-        BookingStatus.PENDING_PITIKA,
+        BookingStatus.PENDING_PROTOCOL,
         BookingStatus.PENDING_OWNER,
         BookingStatus.SETUP_IN_PROGRESS,
         BookingStatus.CONFIRMED,

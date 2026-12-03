@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One room on Find a room (look A "Clean", owner pick 20 Nov 2026): the photo, the names, the
 // facts with icons, the description on one line, then a foot with the live line ("Free until
-// 14:00"), Details, and Book (shared) or Request (private: Pitika and the owner both check it).
+// 14:00"), Details, and Book (shared) or Request (private: Protocol and the owner both check it).
 // The border takes the live line's tone (owner pick, 16 Nov 2026, kept 20 Nov): green free, red
 // in use or busy soon, the plain rule when closed or there is nothing to say.
 import { CalendarPlus, Clock, Layers, UserLock, Users } from 'lucide-vue-next'

@@ -56,7 +56,7 @@ def test_list_roles(client, admin_headers, roles):
 
 def test_list_in_seed_order(client, admin_headers, roles):
     codes = [item["code"] for item in client.get(URL, headers=admin_headers).json()["items"]]
-    assert codes == ["ADMIN", "ROOM_OWNER", "STAFF", "PITIKA", "IT_LEAD", "IT_STAFF"]
+    assert codes == ["ADMIN", "ROOM_OWNER", "STAFF", "PROTOCOL", "IT_LEAD", "IT_STAFF"]
 
 
 def test_list_is_not_paged(client, admin_headers, roles):
@@ -64,7 +64,7 @@ def test_list_is_not_paged(client, admin_headers, roles):
     assert (len(body["items"]), body["total"]) == (6, 6)
 
 
-@pytest.mark.parametrize("role", ["STAFF", "ROOM_OWNER", "PITIKA", "IT_LEAD", "IT_STAFF"])
+@pytest.mark.parametrize("role", ["STAFF", "ROOM_OWNER", "PROTOCOL", "IT_LEAD", "IT_STAFF"])
 def test_list_needs_admin(client, roles, make_user, auth_headers, role):
     headers = auth_headers(make_user(roles=[role]))
     assert _error(client.get(URL, headers=headers)) == (403, "FORBIDDEN")

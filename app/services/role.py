@@ -9,7 +9,7 @@ from app.services.records import apply_changes, get_or_404, save
 
 
 def list_roles(session: Session) -> list[Role]:
-    """Every role in seed order: ADMIN, ROOM_OWNER, STAFF, PITIKA, IT_LEAD, IT_STAFF."""
+    """Every role in seed order: ADMIN, ROOM_OWNER, STAFF, PROTOCOL, IT_LEAD, IT_STAFF."""
     return sorted(session.scalars(select(Role)).all(), key=lambda role: seed_order(role.code))
 
 

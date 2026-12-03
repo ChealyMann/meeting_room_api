@@ -11,7 +11,7 @@ import pytest
 
 from tests.booking_helpers import URL, book, error
 
-PITIKA_URL = "/api/v1/pitika/bookings"
+PROTOCOL_URL = "/api/v1/protocol/bookings"
 OWNER_URL = "/api/v1/owner/bookings"
 IT_URL = "/api/v1/it/tickets"
 
@@ -61,13 +61,13 @@ def test_route_to_confirmed(
     route,
     it,
     make_user,
-    make_pitika,
+    make_protocol,
     make_bookable_room,
     make_catering_package,
     make_it_service,
     auth_headers,
 ):
-    pitika = make_pitika()
+    protocol = make_protocol()
     owner = make_user(roles=["ROOM_OWNER"])
     lead = make_user(roles=["IT_LEAD"])
     staff = make_user(roles=["IT_STAFF"])
@@ -87,9 +87,9 @@ def test_route_to_confirmed(
     seen = [data["status"]]
 
     if route != "R3":
-        data = _approve(client, PITIKA_URL, auth_headers(pitika), data)
+        data = _approve(client, PROTOCOL_URL, auth_headers(protocol), data)
         seen.append(data["status"])
-        assert data["catering"]["decided_by"]["id"] == pitika.id
+        assert data["catering"]["decided_by"]["id"] == protocol.id
     if route == "R2":
         data = _approve(client, OWNER_URL, auth_headers(owner), data)
         seen.append(data["status"])
@@ -98,10 +98,10 @@ def test_route_to_confirmed(
         seen.append(data["status"])
 
     expected = {
-        "R1": ["PENDING_PITIKA"],
-        "R2": ["PENDING_PITIKA", "PENDING_OWNER"],
+        "R1": ["PENDING_PROTOCOL"],
+        "R2": ["PENDING_PROTOCOL", "PENDING_OWNER"],
         "R3": [],
-        "R4": ["PENDING_PITIKA"],
+        "R4": ["PENDING_PROTOCOL"],
     }[route]
     # IT is an add-on (owner, 19 Nov 2026): the booking is confirmed before IT starts, and
     # IT's Ready keeps it confirmed.
@@ -117,17 +117,17 @@ def test_route_to_confirmed(
 
 
 def test_move_not_in_table(
-    client, frozen, make_user, make_pitika, make_bookable_room, auth_headers
+    client, frozen, make_user, make_protocol, make_bookable_room, auth_headers
 ):
     """Approving a booking that is already CONFIRMED is not a move in the table."""
-    pitika = make_pitika()
+    protocol = make_protocol()
     room = make_bookable_room()
     data = _ok(book(client, auth_headers(make_user(roles=["STAFF"])), room.id))
-    data = _approve(client, PITIKA_URL, auth_headers(pitika), data)
+    data = _approve(client, PROTOCOL_URL, auth_headers(protocol), data)
     assert data["status"] == "CONFIRMED"
 
     body = {"notes": None, "version": data["version"]}
     response = client.post(
-        f"{PITIKA_URL}/{data['id']}/approve", json=body, headers=auth_headers(pitika)
+        f"{PROTOCOL_URL}/{data['id']}/approve", json=body, headers=auth_headers(protocol)
     )
     assert error(response) == (409, "INVALID_TRANSITION")

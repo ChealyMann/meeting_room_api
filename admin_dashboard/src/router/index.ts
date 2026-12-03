@@ -74,8 +74,8 @@ const router = createRouter({
           path: 'review',
           name: 'review',
           component: () => import('../views/ReviewView.vue'),
-          props: { reviewer: 'pitika' },
-          meta: { title: 'To review', roles: ['PITIKA'] },
+          props: { reviewer: 'protocol' },
+          meta: { title: 'To review', roles: ['PROTOCOL'] },
         },
         {
           path: 'owner-review',
@@ -100,19 +100,19 @@ const router = createRouter({
           path: 'bookings',
           name: 'bookings',
           component: () => import('../views/BookingsView.vue'),
-          meta: { title: 'Bookings', roles: ['ADMIN', 'PITIKA', 'ROOM_OWNER'] },
+          meta: { title: 'Bookings', roles: ['ADMIN', 'PROTOCOL', 'ROOM_OWNER'] },
         },
         {
           path: 'food-list',
           name: 'food-list',
           component: () => import('../views/FoodListView.vue'),
-          meta: { title: 'Food list', roles: ['ADMIN', 'PITIKA'] },
+          meta: { title: 'Food list', roles: ['ADMIN', 'PROTOCOL'] },
         },
         {
           path: 'room-availability',
           name: 'room-availability',
           component: () => import('../views/RoomAvailabilityView.vue'),
-          meta: { title: 'Room availability', roles: ['ADMIN', 'PITIKA'] },
+          meta: { title: 'Room availability', roles: ['ADMIN', 'PROTOCOL'] },
         },
         {
           path: 'offices',

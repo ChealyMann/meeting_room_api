@@ -24,9 +24,9 @@ def booker(make_user):
 
 
 @pytest.fixture
-def room(make_pitika, make_bookable_room):
-    """A shared room in Phnom Penh, with a Pitika there to review."""
-    make_pitika()
+def room(make_protocol, make_bookable_room):
+    """A shared room in Phnom Penh, with a Protocol there to review."""
+    make_protocol()
     return make_bookable_room()
 
 
@@ -34,7 +34,7 @@ def test_r1_created_pending(client, frozen, room, booker, auth_headers):
     response = book(client, auth_headers(booker), room.id)
     assert response.status_code == 201
     data = response.json()
-    assert (data["status"], data["display_status"]) == ("PENDING_PITIKA", "PENDING_PITIKA")
+    assert (data["status"], data["display_status"]) == ("PENDING_PROTOCOL", "PENDING_PROTOCOL")
     assert (data["route"], data["version"]) == ("R1", 1)
     assert re.fullmatch(r"NBC-26-\d{5}", data["reference_code"])
     assert data["requester"] == {
@@ -65,7 +65,7 @@ def test_r1_created_pending(client, frozen, room, booker, auth_headers):
 def test_r3_confirmed_with_door_pass(
     client, frozen, db_session, make_user, make_bookable_room, auth_headers
 ):
-    # No Pitika anywhere: R3 needs no reviewer.
+    # No Protocol anywhere: R3 needs no reviewer.
     owner = make_user(roles=["ROOM_OWNER"])
     room = make_bookable_room(private=True, owner=owner)
     response = book(client, auth_headers(owner), room.id)
@@ -76,7 +76,7 @@ def test_r3_confirmed_with_door_pass(
         select(BookingReview).where(BookingReview.booking_id == data["id"])
     ).all()
     assert [(r.stage, r.decision, r.reviewer_id) for r in reviews] == [
-        ("PITIKA", "NOT_REQUIRED", None)
+        ("PROTOCOL", "NOT_REQUIRED", None)
     ]
     assert data["reviews"][0]["reviewer"] is None
     door_pass = db_session.scalar(
@@ -109,15 +109,21 @@ def test_r3_saves_confirm_time_and_slip_signers(
 
 
 def test_r4_own_private_room_with_food(
-    client, frozen, make_user, make_pitika, make_bookable_room, make_catering_package, auth_headers
+    client,
+    frozen,
+    make_user,
+    make_protocol,
+    make_bookable_room,
+    make_catering_package,
+    auth_headers,
 ):
-    make_pitika()
+    make_protocol()
     owner = make_user(roles=["ROOM_OWNER"])
     room = make_bookable_room(private=True, owner=owner)
     package = make_catering_package()
     response = book(client, auth_headers(owner), room.id, catering={"package_ids": [package.id]})
     assert response.status_code == 201
-    assert (response.json()["route"], response.json()["status"]) == ("R4", "PENDING_PITIKA")
+    assert (response.json()["route"], response.json()["status"]) == ("R4", "PENDING_PROTOCOL")
 
 
 def test_requester_info_copied(
@@ -244,9 +250,9 @@ def test_51_participants(client, frozen, room, booker, auth_headers):
 
 
 def test_r2_needs_justification(
-    client, frozen, make_pitika, make_bookable_room, booker, auth_headers
+    client, frozen, make_protocol, make_bookable_room, booker, auth_headers
 ):
-    make_pitika()
+    make_protocol()
     room = make_bookable_room(private=True)
     response = book(client, auth_headers(booker), room.id)
     assert error(response) == (422, "VALIDATION_ERROR")
@@ -257,7 +263,7 @@ def test_r2_needs_justification(
     )
     assert response.status_code == 201
     data = response.json()
-    assert (data["route"], data["status"]) == ("R2", "PENDING_PITIKA")
+    assert (data["route"], data["status"]) == ("R2", "PENDING_PROTOCOL")
     assert data["private_justification"] == "Board meeting needs privacy."
 
 
@@ -355,7 +361,7 @@ def test_one_bad_session_saves_nothing(
 @pytest.mark.parametrize(
     ("status", "start", "end", "expected"),
     [
-        (BookingStatus.PENDING_PITIKA, "09:30", "10:30", 409),
+        (BookingStatus.PENDING_PROTOCOL, "09:30", "10:30", 409),
         (BookingStatus.SETUP_IN_PROGRESS, "08:30", "09:30", 409),
         (BookingStatus.CONFIRMED, "10:00", "11:00", 201),  # back to back
         (BookingStatus.CONFIRMED, "08:00", "09:00", 201),  # back to back
@@ -413,8 +419,8 @@ def test_unknown_room(client, frozen, booker, auth_headers):
     assert fields(response) == {"room_id": "Room not found."}
 
 
-def test_no_reviewer(client, frozen, make_pitika, make_bookable_room, booker, auth_headers):
-    make_pitika(province="SIEM_REAP")
+def test_no_reviewer(client, frozen, make_protocol, make_bookable_room, booker, auth_headers):
+    make_protocol(province="SIEM_REAP")
     room = make_bookable_room(province="PHNOM_PENH")
     assert error(book(client, auth_headers(booker), room.id)) == (409, "NO_REVIEWER")
 
@@ -474,7 +480,7 @@ def test_reference_code_taken_meanwhile_is_drawn_again(
     taken = make_booking(
         room,
         make_user(roles=["STAFF"]),
-        status=BookingStatus.PENDING_PITIKA,
+        status=BookingStatus.PENDING_PROTOCOL,
         sessions=((NEXT_DAY, time(9), time(10)),),
     ).reference_code
     draws = iter([taken, "NBC-26-11111"])

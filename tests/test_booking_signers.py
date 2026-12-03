@@ -37,7 +37,7 @@ def test_send_without_division(make_user):
 def test_confirm_keeps_time_and_four_signers(
     frozen, db_session, make_bookable_room, make_booking, maker, org
 ):
-    booking = make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PROTOCOL)
     signers = _confirm(db_session, booking)
     assert booking.status == BookingStatus.CONFIRMED
     assert booking.confirmed_at == clock.now_utc()
@@ -73,7 +73,7 @@ def test_copies_survive_moves(
     maker,
     org,
 ):
-    booking = make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PROTOCOL)
     _confirm(db_session, booking)
     maker.division_id = make_division().id
     org["division"].head_user_id = make_user().id
@@ -95,7 +95,7 @@ def test_copies_survive_moves(
 def test_heads_come_from_the_office_when_sent(
     frozen, db_session, make_bookable_room, make_booking, make_division, maker, org
 ):
-    booking = make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PROTOCOL)
     maker.division_id = make_division().id  # moved after sending, before confirm
     db_session.flush()
     signers = _confirm(db_session, booking)
@@ -107,7 +107,7 @@ def test_booker_is_office_head(frozen, db_session, make_bookable_room, make_book
     head.division_id = org["division"].id
     db_session.flush()
     signers = _confirm(
-        db_session, make_booking(make_bookable_room(), head, status=BookingStatus.PENDING_PITIKA)
+        db_session, make_booking(make_bookable_room(), head, status=BookingStatus.PENDING_PROTOCOL)
     )
     assert signers[SignerRole.MAKER].user_id == signers[SignerRole.OFFICE_HEAD].user_id == head.id
 
@@ -117,7 +117,7 @@ def test_booker_without_division(
 ):
     signers = _confirm(
         db_session,
-        make_booking(make_bookable_room(), make_user(), status=BookingStatus.PENDING_PITIKA),
+        make_booking(make_bookable_room(), make_user(), status=BookingStatus.PENDING_PROTOCOL),
     )
     assert set(signers) == {SignerRole.MAKER, SignerRole.DIRECTOR}
 
@@ -128,7 +128,7 @@ def test_unset_head_has_no_row(frozen, db_session, make_bookable_room, make_book
     db_session.flush()
     signers = _confirm(
         db_session,
-        make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PITIKA),
+        make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PROTOCOL),
     )
     assert set(signers) == {SignerRole.MAKER, SignerRole.OFFICE_HEAD}
 
@@ -136,7 +136,7 @@ def test_unset_head_has_no_row(frozen, db_session, make_bookable_room, make_book
 def test_last_review_confirms_and_records(
     frozen, db_session, make_bookable_room, make_booking, maker, org
 ):
-    booking = make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PROTOCOL)
     transitions.after_last_review(db_session, booking, booking.version)
     db_session.flush()
     assert db_session.query(BookingSigner).filter_by(booking_id=booking.id).count() == 4
@@ -152,7 +152,7 @@ def test_new_signature_keeps_the_old_file_a_slip_uses(
     old.write_bytes(b"png")
     _confirm(
         db_session,
-        make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PITIKA),
+        make_booking(make_bookable_room(), maker, status=BookingStatus.PENDING_PROTOCOL),
     )
     user_signature.remove_signature(db_session, settings, head)
     assert old.is_file()

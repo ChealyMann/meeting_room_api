@@ -19,7 +19,7 @@ def test_attachment_rows_belong_to_a_booking_in_order(
     from app.models import BookingAttachment
 
     booker = make_user(roles=["STAFF"])
-    booking = make_booking(make_bookable_room(), booker, status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(make_bookable_room(), booker, status=BookingStatus.PENDING_PROTOCOL)
     for name in ("a.pdf", "b.docx"):
         db_session.add(
             BookingAttachment(

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // A booking's steps as circles on a line (DESIGN.md "Booking Panel", History). Done is filled
 // ledger green with a check, stop crimson with an x, now a dashed amber ring with a clock, todo
-// an empty ring. `gap` draws the line into a step as a dashed amber line: on the Pitika queue
-// that gap is the Pitika's decision, waiting (owner pick, 5 Nov 2026: "gap is you").
+// an empty ring. `gap` draws the line into a step as a dashed amber line: on the Protocol queue
+// that gap is the Protocol's decision, waiting (owner pick, 5 Nov 2026: "gap is you").
 import { Check, Clock, X } from 'lucide-vue-next'
 
 export interface ProcessStep {

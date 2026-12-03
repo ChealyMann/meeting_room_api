@@ -22,7 +22,7 @@ import { MEETING_TYPE_LABELS, ROUTE_LABELS, statusLabel } from '../../utils/book
 import { confirmText } from '../../utils/reviewQueue'
 import { formatDay, formatPhnomPenh } from '../../utils/time'
 
-// `adminActions` false (a Pitika): no Admin actions are asked for or shown.
+// `adminActions` false (a Protocol): no Admin actions are asked for or shown.
 const props = withDefaults(defineProps<{ booking: BookingDetail; adminActions?: boolean }>(), { adminActions: true })
 const emit = defineEmits<{ close: []; changed: [booking: BookingDetail] }>()
 
@@ -94,12 +94,12 @@ const STEP_WORDS: Record<Action, { title: string; confirm: string; label: string
 }
 const stepWords = computed(() => (step.value ? STEP_WORDS[step.value] : null))
 const actingFor = computed(() =>
-  actions.value?.stage === 'PITIKA' ? 'You act for Pitika.' : actions.value?.stage === 'OWNER' ? 'You act for the room owner.' : '',
+  actions.value?.stage === 'PROTOCOL' ? 'You act for Protocol.' : actions.value?.stage === 'OWNER' ? 'You act for the room owner.' : '',
 )
 const stepEffect = computed(() => {
   if (step.value === 'cancel') return 'The room is free again. The booker sees the reason when they open the booking.'
   if (step.value === 'reject') return 'The booking stops and the room is free again.'
-  if (actions.value?.stage === 'PITIKA' && props.booking.route === 'R2') return 'It goes to the room owner next.'
+  if (actions.value?.stage === 'PROTOCOL' && props.booking.route === 'R2') return 'It goes to the room owner next.'
   return confirmText(props.booking.has_it)
 })
 
@@ -272,7 +272,7 @@ async function downloadIcs() {
           <dd v-else>{{ formatDay(booking.catering.delivery_date) }} {{ hhmm(booking.catering.delivery_time) }}</dd>
         </div>
         <div><dt>Remarks</dt><dd class="wrap" :class="{ none: !booking.catering.remarks }">{{ booking.catering.remarks || 'None' }}</dd></div>
-        <div><dt>Pitika notes</dt><dd class="wrap" :class="{ none: !booking.catering.approver_notes }">{{ booking.catering.approver_notes || 'None' }}</dd></div>
+        <div><dt>Protocol notes</dt><dd class="wrap" :class="{ none: !booking.catering.approver_notes }">{{ booking.catering.approver_notes || 'None' }}</dd></div>
         <div v-if="booking.catering.decided_at">
           <dt>Approved</dt>
           <dd>{{ booking.catering.decided_by?.name_en ?? 'Unknown' }} · <span class="mono">{{ formatPhnomPenh(booking.catering.decided_at) }}</span></dd>

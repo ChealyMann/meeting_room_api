@@ -103,7 +103,7 @@ def test_ics_escapes_and_folds(
 @pytest.mark.parametrize(
     ("status", "expected"),
     [
-        (BookingStatus.PENDING_PITIKA, "TENTATIVE"),
+        (BookingStatus.PENDING_PROTOCOL, "TENTATIVE"),
         (BookingStatus.PENDING_OWNER, "TENTATIVE"),
         (BookingStatus.SETUP_IN_PROGRESS, "TENTATIVE"),
         (BookingStatus.CONFIRMED, "CONFIRMED"),
@@ -133,12 +133,12 @@ def test_ics_visible_to_it_lead(
 
 
 def test_ics_404_for_others(
-    client, frozen, make_user, make_pitika, make_bookable_room, make_booking, auth_headers
+    client, frozen, make_user, make_protocol, make_bookable_room, make_booking, auth_headers
 ):
     booking = make_booking(
         make_bookable_room(), make_user(roles=["STAFF"]), status=BookingStatus.CONFIRMED
     )
-    for other in (make_user(roles=["STAFF"]), make_pitika(province="SIEM_REAP")):
+    for other in (make_user(roles=["STAFF"]), make_protocol(province="SIEM_REAP")):
         response = client.get(f"{URL}/{booking.id}/ics", headers=auth_headers(other))
         assert error(response) == (404, "NOT_FOUND")
     assert error(client.get(f"{URL}/999999/ics", headers=auth_headers(other))) == (

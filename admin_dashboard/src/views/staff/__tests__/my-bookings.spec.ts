@@ -11,7 +11,7 @@ import MyBookingsView from '../MyBookingsView.vue'
 enableAutoUnmount(afterEach)
 
 const SOON = bookingItem(7, 'Budget review', 'CONFIRMED', '2026-11-13')
-const WAITING = bookingItem(8, 'Team sync', 'PENDING_PITIKA', '2026-11-16')
+const WAITING = bookingItem(8, 'Team sync', 'PENDING_PROTOCOL', '2026-11-16')
 const GONE = bookingItem(9, 'Old plan', 'CANCELLED', '2026-11-03')
 const DONE = bookingItem(10, 'Kick-off', 'COMPLETED', '2026-11-02')
 
@@ -145,7 +145,7 @@ describe('My bookings', () => {
       SOON,
       WAITING,
       bookingItem(30, 'Owner check', 'PENDING_OWNER', '2026-11-17'),
-      bookingItem(31, 'Private sync', 'PENDING_PITIKA', '2026-11-18', { room: { ...SOON.room, is_private: true } }),
+      bookingItem(31, 'Private sync', 'PENDING_PROTOCOL', '2026-11-18', { room: { ...SOON.room, is_private: true } }),
       bookingItem(32, 'With IT', 'CONFIRMED', '2026-11-19', { has_it: true }),
     ]
     const w = await open()
@@ -154,16 +154,16 @@ describe('My bookings', () => {
       return [row.get('.stt').text(), row.get('.nx').text(), row.find('.stt svg').exists()]
     }
     expect(foot('Budget review')).toEqual(['Confirmed', 'Door pass ready', true])
-    expect(foot('Team sync')).toEqual(['Waiting for Pitika', 'Pitika checks it next', true])
+    expect(foot('Team sync')).toEqual(['Waiting for Protocol', 'Protocol checks it next', true])
     expect(foot('Owner check')).toEqual(['Waiting for the room owner', 'Private room · the owner decides', true])
-    expect(foot('Private sync')).toEqual(['Waiting for Pitika', 'Pitika checks it next, then the room owner', true])
+    expect(foot('Private sync')).toEqual(['Waiting for Protocol', 'Protocol checks it next, then the room owner', true])
     expect(foot('With IT')).toEqual(['Confirmed', 'Door pass ready · IT sets up the room', true])
     // Never a coloured dot for a status (owner rule).
     expect(w.findAll('.soft-row .dot')).toHaveLength(0)
   })
 
   it('shows the room line and the tags: Private, Food, IT help', async () => {
-    mine = [bookingItem(33, 'Full', 'PENDING_PITIKA', '2026-11-16', { room: { ...SOON.room, is_private: true }, has_catering: true, has_it: true })]
+    mine = [bookingItem(33, 'Full', 'PENDING_PROTOCOL', '2026-11-16', { room: { ...SOON.room, is_private: true }, has_catering: true, has_it: true })]
     const w = await open()
     const row = rowOf(w, 'Full')
     expect(row.findAll('.line .bit').map((b) => b.text())).toEqual(['x', 'Mekong Room', '2nd floor · A', '8'])
@@ -263,7 +263,7 @@ describe('My bookings', () => {
     const w = await open()
     await openCard(w, 'Team sync')
     expect(panel()!.querySelector('.panel-head .room-thumb.none')).not.toBeNull()
-    expect(panel()!.querySelector('.band.wait .say-status')?.textContent?.trim()).toBe('Waiting for Pitika')
+    expect(panel()!.querySelector('.band.wait .say-status')?.textContent?.trim()).toBe('Waiting for Protocol')
   })
 
   it('keeps the door pass in the ⋯ menu: it shows the code above the buttons, with Copy and Hide', async () => {
@@ -361,7 +361,7 @@ describe('My bookings', () => {
       { ...WAITING, status: 'REJECTED', display_status: 'REJECTED' },
       {
         rejection: {
-          rejected_by: 'PITIKA',
+          rejected_by: 'PROTOCOL',
           actor: { id: 3, name_en: 'Chan Rath' },
           reason: 'The hall is kept for a visit.',
           decided_at: '2026-11-11T03:42:00Z',
@@ -372,13 +372,13 @@ describe('My bookings', () => {
     const w = await open()
     await openCard(w, 'Team sync')
     const note = panel()!.querySelector('.callout')!
-    expect(note.textContent).toContain('Not approved by Pitika')
+    expect(note.textContent).toContain('Not approved by Protocol')
     expect(note.textContent).toContain('The hall is kept for a visit.')
     expect(note.textContent).toContain('Chan Rath')
     expect(buttonIn(panel()!, 'Cancel booking')).toBeUndefined()
   })
 
-  it('shows the same Details as Pitika: every session, the meeting, and the booker', async () => {
+  it('shows the same Details as Protocol: every session, the meeting, and the booker', async () => {
     detail8 = bookingDetail(WAITING, {
       sessions: [
         { id: 1, date: '2026-11-16', start_time: '12:30', end_time: '18:00' },
@@ -408,7 +408,7 @@ describe('My bookings', () => {
 
     it('shows a new booking with no click', async () => {
       const w = await open()
-      mine = [...mine, bookingItem(11, 'New plan', 'PENDING_PITIKA', '2026-11-17')]
+      mine = [...mine, bookingItem(11, 'New plan', 'PENDING_PROTOCOL', '2026-11-17')]
       vi.advanceTimersByTime(15_000)
       await flushPromises()
       expect(titles(w)).toEqual(['Budget review', 'Team sync', 'New plan'])
@@ -416,7 +416,7 @@ describe('My bookings', () => {
 
     it('updates an open booking when someone decides it', async () => {
       await open('?booking=8')
-      expect(panel()?.textContent).toContain('Waiting for Pitika')
+      expect(panel()?.textContent).toContain('Waiting for Protocol')
       detail8 = bookingDetail({
         ...WAITING,
         status: 'CONFIRMED',
@@ -426,14 +426,14 @@ describe('My bookings', () => {
       vi.advanceTimersByTime(15_000)
       await flushPromises()
       expect(panel()?.textContent).toContain('Confirmed')
-      expect(panel()?.textContent).not.toContain('Waiting for Pitika')
+      expect(panel()?.textContent).not.toContain('Waiting for Protocol')
     })
   })
 
   describe('refresh button', () => {
     it('refreshes at once', async () => {
       const w = await open()
-      mine = [...mine, bookingItem(12, 'Fresh plan', 'PENDING_PITIKA', '2026-11-18')]
+      mine = [...mine, bookingItem(12, 'Fresh plan', 'PENDING_PROTOCOL', '2026-11-18')]
       await w.get('button[aria-label="Refresh"]').trigger('click')
       await flushPromises()
       expect(titles(w)).toContain('Fresh plan')
@@ -535,8 +535,8 @@ describe('Tabs on my booking', () => {
     assigned_at: '2026-11-13T02:00:00Z',
     ready_at: '2026-11-16T01:40:00Z',
   }
-  const PITIKA_YES = {
-    stage: 'PITIKA',
+  const PROTOCOL_YES = {
+    stage: 'PROTOCOL',
     decision: 'APPROVED',
     reviewer: { id: 3, name_en: 'Chan Sophea' },
     notes: 'Food is fine for 8.',
@@ -544,7 +544,7 @@ describe('Tabs on my booking', () => {
     by_admin: false,
   }
   const DONE_FULL = () =>
-    bookingDetail({ ...WAITING, status: 'CONFIRMED', display_status: 'COMPLETED', has_catering: true, has_it: true }, { catering: FOOD, it: IT, reviews: [PITIKA_YES] })
+    bookingDetail({ ...WAITING, status: 'CONFIRMED', display_status: 'COMPLETED', has_catering: true, has_it: true }, { catering: FOOD, it: IT, reviews: [PROTOCOL_YES] })
   const tabNames = () => [...panel()!.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim())
   const tabPanel = (id: string) => panel()!.querySelector<HTMLElement>(`#tabpanel-${id}`)!
   async function pickTab(id: string) {
@@ -574,7 +574,7 @@ describe('Tabs on my booking', () => {
   const withIt = (it: Record<string, unknown>, first = '2026-11-16') =>
     bookingDetail(
       { ...WAITING, status: 'CONFIRMED', display_status: 'CONFIRMED', has_it: true, first_session: { id: 80, date: first, start_time: '09:00', end_time: '10:00' } },
-      { it: { ...IT, ...it }, reviews: [PITIKA_YES], confirmed_at: '2026-11-12T07:05:00Z' },
+      { it: { ...IT, ...it }, reviews: [PROTOCOL_YES], confirmed_at: '2026-11-12T07:05:00Z' },
     )
   const segs = () => [...panel()!.querySelectorAll('.step-progress .seg')].map((s) => s.className.replace('seg', '').trim())
   const itLine = () => panel()!.querySelector<HTMLButtonElement>('.step-progress button.it-line')
@@ -611,7 +611,7 @@ describe('Tabs on my booking', () => {
   })
 
   it('shows no IT words on a booking without IT help', async () => {
-    detail8 = bookingDetail({ ...WAITING, status: 'CONFIRMED', display_status: 'CONFIRMED' }, { reviews: [PITIKA_YES] })
+    detail8 = bookingDetail({ ...WAITING, status: 'CONFIRMED', display_status: 'CONFIRMED' }, { reviews: [PROTOCOL_YES] })
     const w = await open()
     await openCard(w, 'Team sync')
     expect(segs()).toEqual(['done', 'done', 'done'])
@@ -656,7 +656,7 @@ describe('Tabs on my booking', () => {
   })
 
   it('shows the History timeline: who did what, their role, when, and what it waits for', async () => {
-    detail8 = bookingDetail({ ...WAITING, status: 'SETUP_IN_PROGRESS', display_status: 'SETUP_IN_PROGRESS' }, { reviews: [PITIKA_YES] })
+    detail8 = bookingDetail({ ...WAITING, status: 'SETUP_IN_PROGRESS', display_status: 'SETUP_IN_PROGRESS' }, { reviews: [PROTOCOL_YES] })
     const w = await open()
     await openCard(w, 'Team sync')
     const h = tabPanel('history')
@@ -664,7 +664,7 @@ describe('Tabs on my booking', () => {
     expect(labels).toEqual(['Sent', 'Approved', 'Waiting for IT to be ready'])
     const approved = [...h.querySelectorAll('.timeline li')][1]!
     expect(approved.querySelector('.name')?.textContent?.trim()).toBe('Chan Sophea')
-    expect(approved.querySelector('.role')?.textContent?.trim()).toBe('Pitika')
+    expect(approved.querySelector('.role')?.textContent?.trim()).toBe('Protocol')
     expect(approved.querySelector('.time')?.textContent?.trim()).toBe('12 Nov 2026, 14:05')
     // The label has its line to itself, so a long one never wraps (owner,
     // 19 Nov 2026: "one line only"); the time sits on the who line, at its end.
@@ -674,12 +674,12 @@ describe('Tabs on my booking', () => {
     expect(h.querySelector('.steps')).toBeNull()
   })
 
-  it('shows Sent and Waiting for Pitika on a new booking', async () => {
+  it('shows Sent and Waiting for Protocol on a new booking', async () => {
     const w = await open()
     await openCard(w, 'Team sync')
     expect(tabNames()).toContain('History')
     const labels = [...tabPanel('history').querySelectorAll('.timeline .label')].map((l) => l.textContent?.trim())
-    expect(labels).toEqual(['Sent', 'Waiting for Pitika'])
+    expect(labels).toEqual(['Sent', 'Waiting for Protocol'])
   })
 
   it('has a Files tab while files can still be added, and none on a confirmed booking with no file', async () => {
@@ -700,7 +700,7 @@ describe('Finding a booking (owner pick, 20 Nov 2026: layout 2, folders on the l
   const at = (date: string, start = '09:00', end = '10:00') => ({ id: 1, date, start_time: start, end_time: end })
   const NOW_ON = bookingItem(21, 'Board talk', 'CONFIRMED', '2026-11-12', { next_session: at('2026-11-12', '09:30', '11:00') })
   const TOMORROW = bookingItem(22, 'Budget review', 'CONFIRMED', '2026-11-13')
-  const WEEK = bookingItem(23, 'Team sync', 'PENDING_PITIKA', '2026-11-16', { room: { ...SOON.room, name_en: 'Bassac Room' } })
+  const WEEK = bookingItem(23, 'Team sync', 'PENDING_PROTOCOL', '2026-11-16', { room: { ...SOON.room, name_en: 'Bassac Room' } })
   const LATER = bookingItem(24, 'Year plan', 'PENDING_OWNER', '2026-11-30')
   const STARTED = bookingItem(25, 'Long training', 'CONFIRMED', '2026-11-09', { session_count: 5, next_session: at('2026-11-13', '14:00', '16:00') })
   const groups = (w: VueWrapper) =>

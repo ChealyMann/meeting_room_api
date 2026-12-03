@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Food & IT (owner pick, 16 Nov 2026): one card each, with every item, the booker's note, and the
-// answer. Food is checked by Pitika when they approve; IT moves from received to the room being
-// ready. The same cards in My bookings, To review (Pitika and the room owner) and IT setup.
+// answer. Food is checked by Protocol when they approve; IT moves from received to the room being
+// ready. The same cards in My bookings, To review (Protocol and the room owner) and IT setup.
 // IT is an add-on since 19 Nov 2026 (owner pick F): the setup goes on after the booking is
 // confirmed, and a setup not ready when the meeting started says "Not marked ready" in crimson.
 import { MapPin } from 'lucide-vue-next'
@@ -23,7 +23,7 @@ const props = withDefaults(
     food?: boolean
     /** IT help on top (the IT setup panel, owner pick 16 Nov 2026); food first everywhere else. */
     itFirst?: boolean
-    /** The card the reader checks, on a light background: food for Pitika, IT for IT. */
+    /** The card the reader checks, on a light background: food for Protocol, IT for IT. */
     lead?: 'food' | 'it' | null
     /** Where to set up, on top of the IT card (IT's panel only, owner pick 17 Nov 2026). */
     setupAt?: { place: string; area: string } | null
@@ -36,7 +36,7 @@ const order = computed(() => {
   return kinds.filter((k) => k === 'it' || props.food)
 })
 
-const OPEN = ['PENDING_PITIKA', 'PENDING_OWNER', 'SETUP_IN_PROGRESS', 'CONFIRMED']
+const OPEN = ['PENDING_PROTOCOL', 'PENDING_OWNER', 'SETUP_IN_PROGRESS', 'CONFIRMED']
 const open = computed(() => OPEN.includes(props.booking.display_status))
 const noteLabel = computed(() => (props.viewer === 'booker' ? 'Your note' : 'Booker’s note'))
 const sessionCount = computed(() => props.booking.sessions.length)

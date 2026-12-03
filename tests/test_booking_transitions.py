@@ -22,7 +22,7 @@ NEXT_DAY = DAY + timedelta(days=1)
 
 @pytest.fixture
 def booking(make_user, make_bookable_room, make_booking):
-    def build(status=BookingStatus.PENDING_PITIKA, **kwargs):
+    def build(status=BookingStatus.PENDING_PROTOCOL, **kwargs):
         return make_booking(
             make_bookable_room(), make_user(roles=["STAFF"]), status=status, **kwargs
         )
@@ -47,12 +47,12 @@ def test_started_and_ended_at_the_exact_minute(freeze_now, frozen, booking):
 
 def test_display_status(freeze_now, frozen, booking):
     confirmed = booking(BookingStatus.CONFIRMED)
-    pending = booking(BookingStatus.PENDING_PITIKA)
+    pending = booking(BookingStatus.PENDING_PROTOCOL)
     assert transitions.display_status(confirmed) == DisplayStatus.CONFIRMED
     freeze_now(datetime(2026, 11, 10, 10, 0))
     assert transitions.display_status(confirmed) == DisplayStatus.COMPLETED
     # Only a confirmed booking becomes COMPLETED.
-    assert transitions.display_status(pending) == DisplayStatus.PENDING_PITIKA
+    assert transitions.display_status(pending) == DisplayStatus.PENDING_PROTOCOL
 
 
 def test_check_version(frozen, booking):
@@ -67,7 +67,7 @@ def test_check_version(frozen, booking):
 @pytest.mark.parametrize(
     ("status", "message"),
     [
-        (BookingStatus.PENDING_PITIKA, "This booking is waiting for Pitika."),
+        (BookingStatus.PENDING_PROTOCOL, "This booking is waiting for Protocol."),
         (BookingStatus.PENDING_OWNER, "This booking is waiting for the room owner."),
         (BookingStatus.SETUP_IN_PROGRESS, "This booking is in IT setup."),
         (BookingStatus.CONFIRMED, "This booking is already confirmed."),
@@ -99,7 +99,7 @@ def test_advance_writes_and_bumps_version(freeze_now, frozen, db_session, bookin
 def test_advance_with_no_values_only_bumps_version(frozen, db_session, booking):
     b = booking()
     transitions.advance(db_session, b, 1)
-    assert (b.status, b.version) == ("PENDING_PITIKA", 2)
+    assert (b.status, b.version) == ("PENDING_PROTOCOL", 2)
 
 
 def test_advance_stale_changes_nothing(frozen, db_session, booking):
@@ -112,14 +112,14 @@ def test_advance_stale_changes_nothing(frozen, db_session, booking):
     row = db_session.execute(
         text("SELECT status, version FROM bookings WHERE id = :id"), {"id": b.id}
     ).one()
-    assert tuple(row) == ("PENDING_PITIKA", 2)
+    assert tuple(row) == ("PENDING_PROTOCOL", 2)
 
 
-def test_reject_with_stage(frozen, db_session, booking, make_pitika):
+def test_reject_with_stage(frozen, db_session, booking, make_protocol):
     b = booking(sessions=((DAY, time(9), time(10)), (NEXT_DAY, time(9), time(10))))
-    pitika = make_pitika()
+    protocol = make_protocol()
     transitions.reject(
-        db_session, b, 1, RejectedBy.PITIKA, pitika.id, "Wrong room.", ReviewStage.PITIKA
+        db_session, b, 1, RejectedBy.PROTOCOL, protocol.id, "Wrong room.", ReviewStage.PROTOCOL
     )
     assert (b.status, b.version) == ("REJECTED", 2)
     blocking = db_session.scalars(
@@ -127,13 +127,13 @@ def test_reject_with_stage(frozen, db_session, booking, make_pitika):
     ).all()
     assert blocking == [False, False]
     assert (b.rejection.rejected_by, b.rejection.actor_user_id, b.rejection.reason) == (
-        "PITIKA",
-        pitika.id,
+        "PROTOCOL",
+        protocol.id,
         "Wrong room.",
     )
     assert b.rejection.decided_at == datetime(2026, 11, 9, 1, 0)
     assert [(r.stage, r.decision, r.reviewer_id, r.notes) for r in b.reviews] == [
-        ("PITIKA", "REJECTED", pitika.id, "Wrong room.")
+        ("PROTOCOL", "REJECTED", protocol.id, "Wrong room.")
     ]
 
 

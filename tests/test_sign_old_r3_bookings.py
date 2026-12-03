@@ -45,7 +45,7 @@ def test_leaves_other_bookings_alone(
 ):
     room = make_bookable_room()
     booker = make_user(roles=["STAFF"])
-    waiting = make_booking(room, booker, status=BookingStatus.PENDING_PITIKA)
+    waiting = make_booking(room, booker, status=BookingStatus.PENDING_PROTOCOL)
     cancelled = _old_r3(db_session, make_bookable_room, make_user, make_booking)
     cancelled.status = BookingStatus.CANCELLED
     db_session.flush()

@@ -112,7 +112,7 @@ def test_only_blocking_sorted(
     )
     make_booking(room, user, status=BookingStatus.CANCELLED, sessions=one_hour(1, 8))
     make_booking(room, user, status=BookingStatus.REJECTED, sessions=one_hour(1, 11))
-    pending = make_booking(room, user, status=BookingStatus.PENDING_PITIKA, sessions=one_hour(3))
+    pending = make_booking(room, user, status=BookingStatus.PENDING_PROTOCOL, sessions=one_hour(3))
     items = client.get(url(room), headers=auth_headers(user)).json()["items"]
     assert [(i["date"], i["start_time"], i["end_time"]) for i in items] == [
         (day(1).isoformat(), "16:00", "17:00"),
@@ -121,7 +121,7 @@ def test_only_blocking_sorted(
         (day(3).isoformat(), "09:00", "10:00"),
     ]
     assert [i["booking_id"] for i in items] == [early.id, early.id, late.id, pending.id]
-    assert items[3]["status"] == "PENDING_PITIKA"
+    assert items[3]["status"] == "PENDING_PROTOCOL"
 
 
 def test_other_rooms_not_shown(
@@ -257,11 +257,11 @@ def test_query_count_does_not_grow(
 
 
 def test_private_booking_stays_masked_after_room_turns_shared(
-    client, frozen, make_user, make_pitika, make_bookable_room, make_booking, auth_headers
+    client, frozen, make_user, make_protocol, make_bookable_room, make_booking, auth_headers
 ):
     """B-30: an R2 booking made while the room was private keeps its privacy when the
     room turns shared: in the schedule and in the clash message."""
-    make_pitika()
+    make_protocol()
     owner = make_user(roles=["ROOM_OWNER"])
     room = make_bookable_room(private=True, owner=owner)
     booker = make_user(roles=["STAFF"])

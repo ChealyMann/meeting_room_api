@@ -50,7 +50,7 @@ def list_users(
     division_id: IdQuery = None,
     department_id: IdQuery = None,
     position_id: IdQuery = None,
-    role: Annotated[str | None, Query(description="A role code, e.g. PITIKA")] = None,
+    role: Annotated[str | None, Query(description="A role code, e.g. PROTOCOL")] = None,
     province: ProvinceQuery = None,
     is_active: IsActiveQuery = None,
     search: SearchQuery = None,

@@ -216,12 +216,12 @@ def set_roles(session: Session, user: User, roles) -> None:
     session.flush()
 
 
-def make_pitika(session: Session, province: str = "PHNOM_PENH", **fields) -> User:
-    """An active Pitika working in an office of `province`."""
+def make_protocol(session: Session, province: str = "PHNOM_PENH", **fields) -> User:
+    """An active Protocol working in an office of `province`."""
     division = make_division(
         session, make_department(session, make_location(session, province=province))
     )
-    return make_user(session, roles=[RoleCode.PITIKA], division=division, **fields)
+    return make_user(session, roles=[RoleCode.PROTOCOL], division=division, **fields)
 
 
 # --- Bookings --------------------------------------------------------------------------

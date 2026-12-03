@@ -131,7 +131,7 @@ function pick(p: { date: string; a: number; b: number }) {
 
       <aside class="card" aria-label="Book a time">
         <h2>Book a time</h2>
-        <p v-if="room.is_private" class="private"><UserLock :size="13" aria-hidden="true" />Pitika and the room owner both check it</p>
+        <p v-if="room.is_private" class="private"><UserLock :size="13" aria-hidden="true" />Protocol and the room owner both check it</p>
         <TimePick :days="days" :today="today" :now="now()" :hours="hours" :busy="busy" :holidays="holidays" cta="Continue" @pick="pick" />
         <button type="button" class="more" @click="router.push({ name: 'book', params: { roomId } })">
           Several days? Pick on the calendar<ArrowRight :size="14" aria-hidden="true" />

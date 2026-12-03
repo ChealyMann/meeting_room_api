@@ -16,15 +16,15 @@ describe('navFor', () => {
     ])
   })
 
-  it('gives a Pitika only Daily: To review, Bookings, Food list, Room availability', () => {
-    expect(shape(['PITIKA', 'STAFF'])).toEqual([{ title: 'Daily', items: ['find-room', 'my-bookings', 'review', 'bookings', 'food-list', 'room-availability'] }])
-    const review = navFor(['PITIKA'])[0]!.items[0]!
+  it('gives a Protocol only Daily: To review, Bookings, Food list, Room availability', () => {
+    expect(shape(['PROTOCOL', 'STAFF'])).toEqual([{ title: 'Daily', items: ['find-room', 'my-bookings', 'review', 'bookings', 'food-list', 'room-availability'] }])
+    const review = navFor(['PROTOCOL'])[0]!.items[0]!
     expect(review).toMatchObject({ label: 'To review', icon: 'inbox' })
     expect(NAV_ICONS[review.icon]).toBeDefined()
   })
 
-  it('puts To review first for an Admin who is also Pitika', () => {
-    expect(shape(['ADMIN', 'PITIKA'])[0]).toEqual({ title: 'Daily', items: ['review', 'bookings', 'food-list', 'room-availability', 'home'] })
+  it('puts To review first for an Admin who is also Protocol', () => {
+    expect(shape(['ADMIN', 'PROTOCOL'])[0]).toEqual({ title: 'Daily', items: ['review', 'bookings', 'food-list', 'room-availability', 'home'] })
   })
 
   it('gives a Room owner To review and Bookings', () => {
@@ -32,9 +32,9 @@ describe('navFor', () => {
     expect(navFor(['ROOM_OWNER'])[0]!.items[0]).toMatchObject({ label: 'To review', icon: 'inbox' })
   })
 
-  it('calls the owner page My rooms for a Pitika who also owns a room', () => {
-    expect(shape(['PITIKA', 'ROOM_OWNER'])).toEqual([{ title: 'Daily', items: ['review', 'owner-review', 'bookings', 'food-list', 'room-availability'] }])
-    const mine = navFor(['PITIKA', 'ROOM_OWNER'])[0]!.items[1]!
+  it('calls the owner page My rooms for a Protocol who also owns a room', () => {
+    expect(shape(['PROTOCOL', 'ROOM_OWNER'])).toEqual([{ title: 'Daily', items: ['review', 'owner-review', 'bookings', 'food-list', 'room-availability'] }])
+    const mine = navFor(['PROTOCOL', 'ROOM_OWNER'])[0]!.items[1]!
     expect(mine).toMatchObject({ label: 'My rooms', icon: 'door-open' })
   })
 
@@ -59,7 +59,7 @@ describe('navFor', () => {
 describe('roleTitle', () => {
   it('names the first dashboard role the user has', () => {
     expect(roleTitle(['ADMIN', 'ROOM_OWNER'])).toBe('Admin')
-    expect(roleTitle(['PITIKA', 'ROOM_OWNER'])).toBe('Pitika')
+    expect(roleTitle(['PROTOCOL', 'ROOM_OWNER'])).toBe('Protocol')
     expect(roleTitle(['ROOM_OWNER', 'STAFF'])).toBe('Room owner')
     expect(roleTitle(['IT_LEAD', 'IT_STAFF'])).toBe('IT Lead')
     expect(roleTitle(['IT_STAFF'])).toBe('IT Staff')
@@ -68,10 +68,10 @@ describe('roleTitle', () => {
 })
 
 describe('pageLabel and navIcon', () => {
-  it('name the owner page My rooms for a Pitika who owns a room, everywhere', () => {
-    expect(pageLabel('owner-review', ['PITIKA', 'ROOM_OWNER'])).toBe('My rooms')
+  it('name the owner page My rooms for a Protocol who owns a room, everywhere', () => {
+    expect(pageLabel('owner-review', ['PROTOCOL', 'ROOM_OWNER'])).toBe('My rooms')
     expect(pageLabel('owner-review', ['ROOM_OWNER'])).toBe('To review')
-    expect(navIcon('owner-review', ['PITIKA', 'ROOM_OWNER'])).toBe(NAV_ICONS['door-open'])
+    expect(navIcon('owner-review', ['PROTOCOL', 'ROOM_OWNER'])).toBe(NAV_ICONS['door-open'])
     expect(navIcon('owner-review', ['ROOM_OWNER'])).toBe(NAV_ICONS.inbox)
   })
 

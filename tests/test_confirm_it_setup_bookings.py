@@ -12,13 +12,13 @@ def test_confirms_every_booking_still_in_it_setup(
     waiting = make_booking(
         room, booker, status=BookingStatus.SETUP_IN_PROGRESS, it=True, forwarded=True
     )
-    pending = make_booking(room, booker, status=BookingStatus.PENDING_PITIKA, it=True)
+    pending = make_booking(room, booker, status=BookingStatus.PENDING_PROTOCOL, it=True)
 
     assert confirm_all(db_session) == [waiting.id]
     assert (waiting.status, waiting.version) == (BookingStatus.CONFIRMED, 2)
     assert waiting.door_pass is not None
     assert waiting.confirmed_at is not None
-    assert pending.status == BookingStatus.PENDING_PITIKA
+    assert pending.status == BookingStatus.PENDING_PROTOCOL
 
 
 def test_running_it_again_changes_nothing(

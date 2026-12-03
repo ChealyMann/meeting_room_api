@@ -97,7 +97,7 @@ People sign in with email and password. There is no sign-up: only the Admin crea
 | AUTH-F06 | See my profile: my name, team, job, province and roles. | Everyone | `GET /me` |
 | AUTH-F07 | Change my profile: second email, phone, photo link, email notifications on or off. | Everyone | `PATCH /me` |
 | AUTH-F08 | Add, change or remove my signature (a picture of how I sign). It is printed on the request slip (ប័ណ្ណស្នើ) of a confirmed booking. | Everyone | `PUT /me/signature`, `DELETE /me/signature` |
-| SLIP-F01 | Download the request slip (ប័ណ្ណស្នើ) of my confirmed booking as a Word file, signed by me and the heads. | Staff (booker), Admin, Pitika of the province | `GET /bookings/{id}/request-slip` |
+| SLIP-F01 | Download the request slip (ប័ណ្ណស្នើ) of my confirmed booking as a Word file, signed by me and the heads. | Staff (booker), Admin, Protocol of the province | `GET /bookings/{id}/request-slip` |
 | SLIP-F02 | Set the head of each department and office, the Director of Cabinet and the slip's address line. | Admin | `PATCH /departments/{id}`, `PATCH /divisions/{id}`, `PUT /slip-settings` |
 
 **Validation**
@@ -130,7 +130,7 @@ Only the Admin manages user accounts and roles. One user can have more than one 
 | Admin | Everything |
 | Room owner | Change only their own rooms |
 | Staff | Look at places, rooms and teams |
-| Pitika | Same as Staff now. Approves bookings in part 2 |
+| Protocol | Same as Staff now. Approves bookings in part 2 |
 | IT Lead | Same as Staff now. Sends IT staff in part 2 |
 | IT Staff | Same as Staff now. Prepares rooms in part 2 |
 
@@ -178,7 +178,7 @@ Only the Admin manages user accounts and roles. One user can have more than one 
 | USR-V04 | Job position is required. It must exist and be active. | "Job position not found" / "is inactive." |
 | USR-V05 | Division is optional. If given, it must exist and be active. | "Division not found" / "is inactive." |
 | USR-V06 | Temporary password: 8 to 128 characters, not the same as the email. The user must change it at first sign-in. | "Password must be 8 to 128 characters." |
-| USR-V07 | Pitika, IT Lead and IT Staff **must have a division**, so the system knows their province. You cannot remove the division from them. | "This role needs a division." |
+| USR-V07 | Protocol, IT Lead and IT Staff **must have a division**, so the system knows their province. You cannot remove the division from them. | "This role needs a division." |
 | USR-V08 | There must always be **at least one active Admin**. | "You cannot remove the last Admin." |
 | USR-V09 | An Admin cannot turn off their own account or remove their own Admin role. | "You cannot do this to yourself." |
 | USR-V10 | Only the 6 roles exist. A role given twice is saved once. | "Unknown role." |
@@ -437,7 +437,7 @@ Two people can build at the same time. Each person has their own line of modules
 
 - A room owner must be an active user with the Room owner role. (ROOM-V06)
 - When an owner is turned off, their rooms become no-owner rooms. (USR-F10)
-- Pitika, IT Lead and IT Staff get their province from their office. (USR-V07, USR-V12)
+- Protocol, IT Lead and IT Staff get their province from their office. (USR-V07, USR-V12)
 - Stories 1 to 4 work from start to end.
 
 **Simple rules**
@@ -451,7 +451,7 @@ Two people can build at the same time. Each person has their own line of modules
 These come later, in part 2 or after.
 
 - Booking rooms, and checking if a room is free.
-- Approving bookings (Pitika, room owner).
+- Approving bookings (Protocol, room owner).
 - IT help for bookings (IT Lead, IT Staff).
 - Sending emails or notifications.
 - Signing up alone, or "forgot password" by email.

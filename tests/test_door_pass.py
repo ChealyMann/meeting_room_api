@@ -23,20 +23,22 @@ def test_no_door_pass_before_confirm(
 ):
     booker = make_user(roles=["STAFF"])
     booking = make_booking(
-        make_bookable_room(), booker, status=BookingStatus.PENDING_PITIKA, it=True
+        make_bookable_room(), booker, status=BookingStatus.PENDING_PROTOCOL, it=True
     )
     response = client.get(f"{URL}/{booking.id}/door-pass", headers=auth_headers(booker))
     assert error(response) == (404, "NOT_FOUND")
     assert response.json()["error"]["message"] == "No door pass yet."
 
 
-@pytest.mark.parametrize("viewer", ["booker", "owner", "pitika", "admin"])
-def test_door_pass_viewers(client, frozen, confirmed, make_user, make_pitika, auth_headers, viewer):
+@pytest.mark.parametrize("viewer", ["booker", "owner", "protocol", "admin"])
+def test_door_pass_viewers(
+    client, frozen, confirmed, make_user, make_protocol, auth_headers, viewer
+):
     booking, booker, owner = confirmed
     users = {
         "booker": lambda: booker,
         "owner": lambda: owner,
-        "pitika": lambda: make_pitika(province="PHNOM_PENH"),
+        "protocol": lambda: make_protocol(province="PHNOM_PENH"),
         "admin": lambda: make_user(roles=["ADMIN"]),
     }
     response = client.get(f"{URL}/{booking.id}/door-pass", headers=auth_headers(users[viewer]()))
@@ -71,9 +73,11 @@ def test_door_pass_it_lead_403(
     assert error(response) == (403, "FORBIDDEN")
 
 
-def test_door_pass_404_for_others(client, frozen, confirmed, make_user, make_pitika, auth_headers):
+def test_door_pass_404_for_others(
+    client, frozen, confirmed, make_user, make_protocol, auth_headers
+):
     booking, _booker, _owner = confirmed
-    for other in (make_user(roles=["STAFF"]), make_pitika(province="SIEM_REAP")):
+    for other in (make_user(roles=["STAFF"]), make_protocol(province="SIEM_REAP")):
         response = client.get(f"{URL}/{booking.id}/door-pass", headers=auth_headers(other))
         assert error(response) == (404, "NOT_FOUND")
 

@@ -56,7 +56,7 @@ describe('rowSteps', () => {
   const labels = (changes: Record<string, unknown>) =>
     rowSteps(on(1, TODAY, changes)).map((s) => `${s.label}:${s.state}${s.gap ? ':gap' : ''}`)
 
-  it('starts with Sent done, then a gap into the first step after Pitika', () => {
+  it('starts with Sent done, then a gap into the first step after Protocol', () => {
     expect(labels({ route: 'R1', has_it: false })).toEqual(['Sent:done', 'Confirmed:todo:gap'])
     // IT is an add-on (owner pick F, 19 Nov 2026): it comes after Confirmed.
     expect(labels({ route: 'R1', has_it: true })).toEqual(['Sent:done', 'Confirmed:todo:gap', 'IT setup:todo'])
@@ -67,7 +67,7 @@ describe('rowSteps', () => {
 })
 
 describe('checkLabels', () => {
-  it('names what the Pitika approves: private reason, food, IT, owner checks', () => {
+  it('names what the Protocol approves: private reason, food, IT, owner checks', () => {
     const b = detail({
       route: 'R2',
       private_justification: 'Board members attend',

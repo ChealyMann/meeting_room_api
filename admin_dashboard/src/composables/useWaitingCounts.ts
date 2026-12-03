@@ -1,11 +1,11 @@
 // How many bookings wait for this user now, per menu item (spec 2026-11-05-owner-and-it-pages
-// -design, "Shared"): the Pitika's To review and the owner's. Loaded when the rail mounts; the
+// -design, "Shared"): the Protocol's To review and the owner's. Loaded when the rail mounts; the
 // To review page then reports each summary it loads (reportWaiting), so the menu and the ring
 // always show the same number with no extra call.
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
 import { api } from '../api'
-import { getOwnerSummary, getPitikaSummary } from '../api/bookings'
+import { getOwnerSummary, getProtocolSummary } from '../api/bookings'
 import { getItSummary, listTicketPage } from '../api/it'
 import { useSessionStore } from '../stores/session'
 import { useLiveRefresh } from './useLiveRefresh'
@@ -19,7 +19,7 @@ export function reportWaiting(route: string, waiting: number): void {
 
 // What waits for me: bookings to decide; for the IT Lead, setups to assign; for IT Staff, my tasks.
 const SOURCES: Array<{ role: string; route: string; load: () => Promise<number> }> = [
-  { role: 'PITIKA', route: 'review', load: async () => (await getPitikaSummary(api)).waiting },
+  { role: 'PROTOCOL', route: 'review', load: async () => (await getProtocolSummary(api)).waiting },
   { role: 'ROOM_OWNER', route: 'owner-review', load: async () => (await getOwnerSummary(api)).waiting },
   { role: 'IT_LEAD', route: 'it-setup', load: async () => (await getItSummary(api)).to_assign },
   {

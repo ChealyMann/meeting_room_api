@@ -32,7 +32,7 @@ STALE_MESSAGE = "This booking changed. Reload it."
 
 # INVALID_TRANSITION messages, by what the reader sees (spec 8.5 step 5).
 _STATUS_MESSAGES = {
-    DisplayStatus.PENDING_PITIKA: "This booking is waiting for Pitika.",
+    DisplayStatus.PENDING_PROTOCOL: "This booking is waiting for Protocol.",
     DisplayStatus.PENDING_OWNER: "This booking is waiting for the room owner.",
     DisplayStatus.SETUP_IN_PROGRESS: "This booking is in IT setup.",
     DisplayStatus.CONFIRMED: "This booking is already confirmed.",

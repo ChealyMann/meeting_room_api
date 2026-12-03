@@ -4,7 +4,7 @@ from enum import StrEnum
 
 
 class BookingStatus(StrEnum):
-    PENDING_PITIKA = "PENDING_PITIKA"
+    PENDING_PROTOCOL = "PENDING_PROTOCOL"
     PENDING_OWNER = "PENDING_OWNER"
     SETUP_IN_PROGRESS = "SETUP_IN_PROGRESS"
     CONFIRMED = "CONFIRMED"
@@ -15,7 +15,7 @@ class BookingStatus(StrEnum):
 class DisplayStatus(StrEnum):
     """What a reader sees: the six statuses, plus COMPLETED for a confirmed booking that ended."""
 
-    PENDING_PITIKA = "PENDING_PITIKA"
+    PENDING_PROTOCOL = "PENDING_PROTOCOL"
     PENDING_OWNER = "PENDING_OWNER"
     SETUP_IN_PROGRESS = "SETUP_IN_PROGRESS"
     CONFIRMED = "CONFIRMED"
@@ -32,7 +32,7 @@ class MeetingType(StrEnum):
 
 
 class ReviewStage(StrEnum):
-    PITIKA = "PITIKA"
+    PROTOCOL = "PROTOCOL"
     OWNER = "OWNER"
 
 
@@ -43,7 +43,7 @@ class ReviewDecision(StrEnum):
 
 
 class RejectedBy(StrEnum):
-    PITIKA = "PITIKA"
+    PROTOCOL = "PROTOCOL"
     OWNER = "OWNER"
     SYSTEM = "SYSTEM"
 
@@ -64,7 +64,7 @@ class BookingRoute(StrEnum):
 class BookingStep(StrEnum):
     """The steps in the answer of the check endpoint."""
 
-    PITIKA = "PITIKA"
+    PROTOCOL = "PROTOCOL"
     OWNER = "OWNER"
     IT_SETUP = "IT_SETUP"
     CONFIRMED = "CONFIRMED"
@@ -72,7 +72,7 @@ class BookingStep(StrEnum):
 
 # A final booking never changes again. A pending one is still waiting for a reviewer.
 FINAL = {BookingStatus.REJECTED, BookingStatus.CANCELLED}
-PENDING = {BookingStatus.PENDING_PITIKA, BookingStatus.PENDING_OWNER}
+PENDING = {BookingStatus.PENDING_PROTOCOL, BookingStatus.PENDING_OWNER}
 # The booker can add or remove files until the booking is confirmed (owner, 16 Nov 2026).
 ATTACHMENTS_OPEN = {*PENDING, BookingStatus.SETUP_IN_PROGRESS}
 

@@ -25,7 +25,7 @@ describe('roomDay', () => {
   it('tells booked, waiting and masked bookings apart', () => {
     expect(blockKind({ status: 'CONFIRMED', is_masked: false })).toBe('booked')
     expect(blockKind({ status: 'SETUP_IN_PROGRESS', is_masked: false })).toBe('booked')
-    expect(blockKind({ status: 'PENDING_PITIKA', is_masked: false })).toBe('waiting')
+    expect(blockKind({ status: 'PENDING_PROTOCOL', is_masked: false })).toBe('waiting')
     expect(blockKind({ status: 'PENDING_OWNER', is_masked: false })).toBe('waiting')
     expect(blockKind({ status: 'CONFIRMED', is_masked: true })).toBe('masked')
   })
@@ -77,7 +77,7 @@ describe('roomDay: one status per room, true to the clock and the room hours (ow
   })
 
   it('waiting: a booking not approved yet', () => {
-    expect(roomStatus(room, [booked('14:00', '16:00', 'PENDING_PITIKA')], 15 * 60)).toEqual({ kind: 'waiting', text: 'Waiting approval until 16:00' })
+    expect(roomStatus(room, [booked('14:00', '16:00', 'PENDING_PROTOCOL')], 15 * 60)).toEqual({ kind: 'waiting', text: 'Waiting approval until 16:00' })
   })
 
   it('closed: before it opens, and after it closes', () => {

@@ -7,7 +7,7 @@ export interface UserFilters {
   division_id?: number
   department_id?: number
   position_id?: number
-  /** A role code, e.g. PITIKA. */
+  /** A role code, e.g. PROTOCOL. */
   role?: string
   province?: string
   search?: string

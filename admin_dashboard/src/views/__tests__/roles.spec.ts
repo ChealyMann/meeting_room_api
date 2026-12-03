@@ -13,11 +13,11 @@ const ROLES = [
   ['ADMIN', 'Admin', 'អ្នកគ្រប់គ្រង'],
   ['ROOM_OWNER', 'Room owner', 'ម្ចាស់បន្ទប់'],
   ['STAFF', 'Staff', 'បុគ្គលិក'],
-  ['PITIKA', 'Pitika', 'ពិធីការ'],
+  ['PROTOCOL', 'Protocol', 'ពិធីការ'],
   ['IT_LEAD', 'IT Lead', 'ប្រធានព័ត៌មានវិទ្យា'],
   ['IT_STAFF', 'IT Staff', 'បុគ្គលិកព័ត៌មានវិទ្យា'],
 ].map(([code, name_en, name_kh], i) => ({ id: i + 1, code, name_en, name_kh, is_active: true }))
-const COUNTS: Record<string, number> = { ADMIN: 2, ROOM_OWNER: 5, STAFF: 140, PITIKA: 3, IT_LEAD: 1, IT_STAFF: 4 }
+const COUNTS: Record<string, number> = { ADMIN: 2, ROOM_OWNER: 5, STAFF: 140, PROTOCOL: 3, IT_LEAD: 1, IT_STAFF: 4 }
 
 const calls: Array<{ method: string; path: string; body: unknown }> = []
 const countQueries: string[] = []
@@ -79,7 +79,7 @@ describe('RolesView', () => {
 
     expect(wrapper.get('.count').text()).toBe('006 roles')
     const rows = wrapper.findAll('tbody tr')
-    expect(rows.map((r) => r.get('.code').text())).toEqual(['ADMIN', 'ROOM_OWNER', 'STAFF', 'PITIKA', 'IT_LEAD', 'IT_STAFF'])
+    expect(rows.map((r) => r.get('.code').text())).toEqual(['ADMIN', 'ROOM_OWNER', 'STAFF', 'PROTOCOL', 'IT_LEAD', 'IT_STAFF'])
     expect(rows[2]!.get('.kh').text()).toBe('បុគ្គលិក')
     expect(rows[2]!.get('.en').text()).toBe('Staff')
     expect(rows.map((r) => r.get('.users').text())).toEqual(['2', '5', '140', '3', '1', '4'])

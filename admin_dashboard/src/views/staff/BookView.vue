@@ -202,7 +202,7 @@ watch(
   },
 )
 const PATH: Record<BookingStep, string> = {
-  PITIKA: 'Pitika checks it',
+  PROTOCOL: 'Protocol checks it',
   OWNER: 'The room owner checks it',
   IT_SETUP: 'IT gets the room ready',
   CONFIRMED: 'Confirmed',
@@ -231,7 +231,7 @@ async function send() {
     // Confirmed when sent (an owner's own room, R3): files are locked already, so none are tried.
     const failed = saved.status === 'CONFIRMED' ? 0 : await uploadFiles(saved.id)
     if (failed) toast.show(`Request sent. ${failed} file${failed === 1 ? '' : 's'} could not be added — add ${failed === 1 ? 'it' : 'them'} from My bookings.`)
-    else toast.show(room.value.is_private ? 'Request sent. Pitika and the room owner check it next.' : 'Request sent. Pitika checks it next.')
+    else toast.show(room.value.is_private ? 'Request sent. Protocol and the room owner check it next.' : 'Request sent. Protocol checks it next.')
     await router.push({ name: 'my-bookings' })
   } catch (error) {
     if (!(error instanceof ApiError)) {

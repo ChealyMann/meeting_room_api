@@ -16,23 +16,25 @@ def payload(room_id, start="09:00", end="10:00", **extra):
     return {"room_id": room_id, "sessions": [session], **extra}
 
 
-def test_check_r1_steps(client, frozen, make_user, make_pitika, make_bookable_room, auth_headers):
-    make_pitika()
+def test_check_r1_steps(client, frozen, make_user, make_protocol, make_bookable_room, auth_headers):
+    make_protocol()
     room = make_bookable_room()
     booker = make_user(roles=["STAFF"])
     response = client.post(URL, json=payload(room.id), headers=auth_headers(booker))
     assert response.status_code == 200
     assert response.json() == {
         "route": "R1",
-        "first_status": "PENDING_PITIKA",
-        "steps": ["PITIKA", "CONFIRMED"],
+        "first_status": "PENDING_PROTOCOL",
+        "steps": ["PROTOCOL", "CONFIRMED"],
         "problem": None,
         "warnings": [],
     }
 
 
-def test_check_r2_with_it(client, frozen, make_user, make_pitika, make_bookable_room, auth_headers):
-    make_pitika()
+def test_check_r2_with_it(
+    client, frozen, make_user, make_protocol, make_bookable_room, auth_headers
+):
+    make_protocol()
     room = make_bookable_room(private=True)
     booker = make_user(roles=["STAFF"])
     body = payload(room.id, has_it=True)
@@ -40,8 +42,8 @@ def test_check_r2_with_it(client, frozen, make_user, make_pitika, make_bookable_
     assert response.status_code == 200
     data = response.json()
     assert data["route"] == "R2"
-    assert data["first_status"] == "PENDING_PITIKA"
-    assert data["steps"] == ["PITIKA", "OWNER", "IT_SETUP", "CONFIRMED"]
+    assert data["first_status"] == "PENDING_PROTOCOL"
+    assert data["steps"] == ["PROTOCOL", "OWNER", "IT_SETUP", "CONFIRMED"]
     assert data["problem"] is None
 
 
@@ -57,9 +59,9 @@ def test_check_r3(client, frozen, make_user, make_bookable_room, auth_headers):
 
 
 def test_check_clash_is_problem_not_error(
-    client, frozen, make_user, make_pitika, make_bookable_room, make_booking, auth_headers
+    client, frozen, make_user, make_protocol, make_bookable_room, make_booking, auth_headers
 ):
-    make_pitika()
+    make_protocol()
     room = make_bookable_room()
     make_booking(room, make_user(roles=["STAFF"]), status=BookingStatus.CONFIRMED)
     booker = make_user(roles=["STAFF"])
@@ -71,7 +73,7 @@ def test_check_clash_is_problem_not_error(
     assert data["problem"]["code"] == "SCHEDULE_CONFLICT"
     assert list(data["problem"]["fields"]) == ["sessions.0"]
     assert data["problem"]["message"] == data["problem"]["fields"]["sessions.0"]
-    assert (data["route"], data["steps"]) == ("R1", ["PITIKA", "CONFIRMED"])
+    assert (data["route"], data["steps"]) == ("R1", ["PROTOCOL", "CONFIRMED"])
 
 
 def test_check_unknown_room(client, frozen, make_user, auth_headers):
@@ -95,9 +97,9 @@ def test_check_room_not_bookable(client, frozen, make_user, make_bookable_room, 
 
 
 def test_check_no_reviewer_keeps_route(
-    client, frozen, make_user, make_pitika, make_bookable_room, auth_headers
+    client, frozen, make_user, make_protocol, make_bookable_room, auth_headers
 ):
-    make_pitika(province="SIEM_REAP")
+    make_protocol(province="SIEM_REAP")
     room = make_bookable_room(province="PHNOM_PENH")
     booker = make_user(roles=["STAFF"])
     data = client.post(URL, json=payload(room.id), headers=auth_headers(booker)).json()
@@ -157,9 +159,9 @@ def test_check_needs_sign_in(client, frozen, make_bookable_room):
 
 
 def test_check_holiday_warning(
-    client, frozen, make_user, make_pitika, make_bookable_room, make_holiday, auth_headers
+    client, frozen, make_user, make_protocol, make_bookable_room, make_holiday, auth_headers
 ):
-    make_pitika()
+    make_protocol()
     room = make_bookable_room()
     make_holiday(DAY, name_en="Test Day")
     booker = make_user(roles=["STAFF"])
@@ -171,9 +173,9 @@ def test_check_holiday_warning(
 
 
 def test_check_saves_nothing(
-    client, frozen, db_session, make_user, make_pitika, make_bookable_room, auth_headers
+    client, frozen, db_session, make_user, make_protocol, make_bookable_room, auth_headers
 ):
-    make_pitika()
+    make_protocol()
     room = make_bookable_room()
     booker = make_user(roles=["STAFF"])
     for has_it in (False, True):

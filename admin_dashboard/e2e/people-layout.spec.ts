@@ -15,7 +15,7 @@ const ROLES = [
   ['ADMIN', 'Admin', 'អ្នកគ្រប់គ្រង'],
   ['ROOM_OWNER', 'Room owner', 'ម្ចាស់បន្ទប់'],
   ['STAFF', 'Staff', 'បុគ្គលិក'],
-  ['PITIKA', 'Pitika', 'ពិធីការ'],
+  ['PROTOCOL', 'Protocol', 'ពិធីការ'],
   ['IT_LEAD', 'IT Lead', 'ប្រធានផ្នែកព័ត៌មានវិទ្យា'],
   ['IT_STAFF', 'IT Staff', 'បុគ្គលិកផ្នែកព័ត៌មានវិទ្យា'],
 ].map(([code, name_en, name_kh], i) => ({ id: i + 1, code, name_en, name_kh, is_active: true }))

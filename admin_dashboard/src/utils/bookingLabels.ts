@@ -1,6 +1,6 @@
 // Plain words for the booking API's codes (display status, meeting type, route).
 export const STATUS_LABELS: Record<string, string> = {
-  PENDING_PITIKA: 'Waiting for Pitika',
+  PENDING_PROTOCOL: 'Waiting for Protocol',
   PENDING_OWNER: 'Waiting for owner',
   SETUP_IN_PROGRESS: 'IT setup',
   CONFIRMED: 'Confirmed',

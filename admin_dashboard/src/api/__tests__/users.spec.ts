@@ -23,9 +23,9 @@ describe('users API', () => {
   it('lists users with the given filters', async () => {
     const fetchMock = answer({ items: [], page: 1, size: 20, total: 0 })
 
-    await listUserPage(client(fetchMock), { department_id: 4, role: 'PITIKA', is_active: true, page: 1, size: 20 })
+    await listUserPage(client(fetchMock), { department_id: 4, role: 'PROTOCOL', is_active: true, page: 1, size: 20 })
 
-    expect(sent(fetchMock)).toMatchObject({ method: 'GET', url: `${BASE}/api/v1/users?department_id=4&role=PITIKA&is_active=true&page=1&size=20` })
+    expect(sent(fetchMock)).toMatchObject({ method: 'GET', url: `${BASE}/api/v1/users?department_id=4&role=PROTOCOL&is_active=true&page=1&size=20` })
   })
 
   it('replaces the roles', async () => {

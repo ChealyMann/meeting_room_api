@@ -52,7 +52,7 @@ const tab = ref<'soon' | 'past'>('soon')
 const now = ref(new Date())
 
 const PAST = ['REJECTED', 'CANCELLED', 'COMPLETED']
-const WAITING = ['PENDING_PITIKA', 'PENDING_OWNER']
+const WAITING = ['PENDING_PROTOCOL', 'PENDING_OWNER']
 /** The session the row shows: the next one not ended, else the first. */
 const sessionOf = (b: BookingListItem) => b.next_session ?? b.first_session
 const startOf = (b: BookingListItem) => `${sessionOf(b).date} ${sessionOf(b).start_time}`
@@ -122,8 +122,8 @@ function stateOf(b: BookingListItem): State {
       return { tone: 'ok', icon: CircleCheck, word: 'Confirmed', next: b.has_it ? 'Door pass ready · IT sets up the room' : 'Door pass ready' }
     case 'SETUP_IN_PROGRESS':
       return { tone: 'wait', icon: Wrench, word: 'IT setup', next: 'IT is getting the room ready' }
-    case 'PENDING_PITIKA':
-      return { tone: 'wait', icon: Clock, word: 'Waiting for Pitika', next: b.room.is_private ? 'Pitika checks it next, then the room owner' : 'Pitika checks it next' }
+    case 'PENDING_PROTOCOL':
+      return { tone: 'wait', icon: Clock, word: 'Waiting for Protocol', next: b.room.is_private ? 'Protocol checks it next, then the room owner' : 'Protocol checks it next' }
     case 'PENDING_OWNER':
       return { tone: 'wait', icon: Clock, word: 'Waiting for the room owner', next: 'Private room · the owner decides' }
     case 'REJECTED':

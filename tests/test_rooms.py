@@ -965,7 +965,7 @@ def booked(rooms, make_user, make_booking):
     make_booking(
         rooms["tonle"],
         booker,
-        status=BookingStatus.PENDING_PITIKA,
+        status=BookingStatus.PENDING_PROTOCOL,
         sessions=((tue, time(8), time(12)),),
     )
     make_booking(

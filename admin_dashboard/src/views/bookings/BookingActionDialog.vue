@@ -29,7 +29,7 @@ const props = defineProps<{
   allowed: boolean
   error?: string
   fieldError?: string
-  /** A required reason's shortest length (Pitika reject: 5); 0 when the box is optional. */
+  /** A required reason's shortest length (Protocol reject: 5); 0 when the box is optional. */
   minLength?: number
   /** No text box (IT: Mark ready). A default slot can add content above the box (IT: the staff). */
   noField?: boolean

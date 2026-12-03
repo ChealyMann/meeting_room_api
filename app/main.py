@@ -31,8 +31,8 @@ from app.routers import (
     locations,
     me,
     owner_bookings,
-    pitika_bookings,
     positions,
+    protocol_bookings,
     provinces,
     public_holidays,
     roles,
@@ -110,7 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api.include_router(it_services.router)
     api.include_router(it_tickets.router)
     api.include_router(it_staff.router)
-    api.include_router(pitika_bookings.router)
+    api.include_router(protocol_bookings.router)
     api.include_router(owner_bookings.router)
     api.include_router(catering_orders.router)
     api.include_router(public_holidays.router)

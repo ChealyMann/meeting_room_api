@@ -153,7 +153,8 @@ class CurrentUser:
 
 
 def load_role_codes(session: Session, user_id: int) -> tuple[str, ...]:
-    """The user's role codes in seed order: ADMIN, ROOM_OWNER, STAFF, PITIKA, IT_LEAD, IT_STAFF."""
+    """The user's role codes in seed order:
+    ADMIN, ROOM_OWNER, STAFF, PROTOCOL, IT_LEAD, IT_STAFF."""
     codes = session.scalars(
         select(Role.code)
         .join(user_roles, user_roles.c.role_id == Role.id)
@@ -214,8 +215,10 @@ AdminUser = Annotated[CurrentUser, Depends(require_roles(RoleCode.ADMIN))]
 AdminOrOwnerUser = Annotated[
     CurrentUser, Depends(require_roles(RoleCode.ADMIN, RoleCode.ROOM_OWNER))
 ]
-PitikaUser = Annotated[CurrentUser, Depends(require_roles(RoleCode.PITIKA))]
+ProtocolUser = Annotated[CurrentUser, Depends(require_roles(RoleCode.PROTOCOL))]
 RoomOwnerUser = Annotated[CurrentUser, Depends(require_roles(RoleCode.ROOM_OWNER))]
 ITLeadUser = Annotated[CurrentUser, Depends(require_roles(RoleCode.IT_LEAD))]
 ITUser = Annotated[CurrentUser, Depends(require_roles(RoleCode.IT_LEAD, RoleCode.IT_STAFF))]
-PitikaOrAdminUser = Annotated[CurrentUser, Depends(require_roles(RoleCode.PITIKA, RoleCode.ADMIN))]
+ProtocolOrAdminUser = Annotated[
+    CurrentUser, Depends(require_roles(RoleCode.PROTOCOL, RoleCode.ADMIN))
+]

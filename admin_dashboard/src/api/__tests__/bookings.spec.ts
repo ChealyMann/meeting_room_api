@@ -3,11 +3,11 @@ import { describe, expect, it, vi, type Mock } from 'vitest'
 import {
   adminReject,
   getOwnerSummary,
-  getPitikaSummary,
+  getProtocolSummary,
   listBookingPage,
   listOwnerBookingPage,
   listOwnerDecidedPage,
-  listPitikaDecidedPage,
+  listProtocolDecidedPage,
   ownerApprove,
   ownerReject,
 } from '../bookings'
@@ -58,24 +58,24 @@ describe('Admin booking actions API', () => {
   })
 })
 
-describe('Pitika decided API', () => {
+describe('Protocol decided API', () => {
   it('lists my decisions with only the filters that are set', async () => {
     const fetchMock = answer({ items: [], page: 1, size: 20, total: 0 })
 
-    await listPitikaDecidedPage(client(fetchMock), { decision: 'APPROVED', page: 1, size: 20 })
-    await listPitikaDecidedPage(client(fetchMock), { decision: 'REJECTED', room_id: 4, q: 'board', page: 2, size: 20 })
+    await listProtocolDecidedPage(client(fetchMock), { decision: 'APPROVED', page: 1, size: 20 })
+    await listProtocolDecidedPage(client(fetchMock), { decision: 'REJECTED', room_id: 4, q: 'board', page: 2, size: 20 })
 
-    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/pitika/bookings/decided?decision=APPROVED&page=1&size=20`)
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/protocol/bookings/decided?decision=APPROVED&page=1&size=20`)
     expect(String(fetchMock.mock.calls[1]![0])).toBe(
-      `${BASE}/api/v1/pitika/bookings/decided?decision=REJECTED&room_id=4&q=board&page=2&size=20`,
+      `${BASE}/api/v1/protocol/bookings/decided?decision=REJECTED&room_id=4&q=board&page=2&size=20`,
     )
   })
 
   it('reads the summary', async () => {
     const fetchMock = answer({ waiting: 3, approved_today: 5, rejected_today: 1 })
 
-    expect(await getPitikaSummary(client(fetchMock))).toEqual({ waiting: 3, approved_today: 5, rejected_today: 1 })
-    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/pitika/bookings/summary`)
+    expect(await getProtocolSummary(client(fetchMock))).toEqual({ waiting: 3, approved_today: 5, rejected_today: 1 })
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/api/v1/protocol/bookings/summary`)
   })
 })
 

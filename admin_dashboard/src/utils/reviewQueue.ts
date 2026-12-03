@@ -1,5 +1,5 @@
-// The Pitika's To review queue (spec 2026-11-05-pitika-review-design): urgency groups, how
-// soon a booking starts, the row's process bar ("gap is you") and what the Pitika checks.
+// The Protocol's To review queue (spec 2026-11-05-protocol-review-design): urgency groups, how
+// soon a booking starts, the row's process bar ("gap is you") and what the Protocol checks.
 // Days are Phnom Penh days; a session's date and times are already Phnom Penh time.
 import type { BookingDetail, BookingListItem } from '../api/types'
 import { addDays } from './time'
@@ -56,11 +56,11 @@ export function startsAt(date: string, startTime: string, now: Date): string {
 export interface RowStep {
   label: string
   state: 'done' | 'todo'
-  /** The dashed amber line into this step: the Pitika's decision, waiting. */
+  /** The dashed amber line into this step: the Protocol's decision, waiting. */
   gap?: boolean
 }
 
-/** Sent, then the steps after Pitika: the room owner (R2), Confirmed, then IT setup (IT asked,
+/** Sent, then the steps after Protocol: the room owner (R2), Confirmed, then IT setup (IT asked,
  *  not R3), which is an add-on after Confirmed since 19 Nov 2026 (owner pick F). */
 export function rowSteps(item: BookingListItem): RowStep[] {
   const after = [
@@ -78,7 +78,7 @@ export interface CheckLabel {
 
 const names = (list: Array<Record<string, unknown>>) => list.map((x) => String(x.name)).join(', ')
 
-/** What the Pitika approves with the booking: a private room's reason, the food, the IT help. */
+/** What the Protocol approves with the booking: a private room's reason, the food, the IT help. */
 export function checkLabels(b: BookingDetail): CheckLabel[] {
   const labels: CheckLabel[] = []
   if (b.route === 'R2') labels.push({ kind: 'private', text: b.private_justification ? 'Private · reason given' : 'Private · no reason' })

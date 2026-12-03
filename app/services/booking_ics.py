@@ -12,7 +12,7 @@ MAX_LINE_BYTES = 75
 TIME_FORMAT = "%Y%m%dT%H%M%SZ"
 
 _STATUS = {
-    BookingStatus.PENDING_PITIKA: "TENTATIVE",
+    BookingStatus.PENDING_PROTOCOL: "TENTATIVE",
     BookingStatus.PENDING_OWNER: "TENTATIVE",
     BookingStatus.SETUP_IN_PROGRESS: "TENTATIVE",
     BookingStatus.CONFIRMED: "CONFIRMED",

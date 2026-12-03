@@ -13,7 +13,7 @@ import TableSkeleton from '../components/list/TableSkeleton.vue'
 import { usePanelParam } from '../composables/usePanelParam'
 import RolePanel from './people/RolePanel.vue'
 
-const NEED_DIVISION = new Set(['PITIKA', 'IT_LEAD', 'IT_STAFF'])
+const NEED_DIVISION = new Set(['PROTOCOL', 'IT_LEAD', 'IT_STAFF'])
 
 const panel = usePanelParam()
 const roles = ref<RoleOut[] | null>(null)

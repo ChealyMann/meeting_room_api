@@ -63,7 +63,7 @@ beforeEach(() => {
     'fetch',
     vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input))
-      if (url.pathname === '/api/v1/pitika/catering') {
+      if (url.pathname === '/api/v1/protocol/catering') {
         calls.push(url.search)
         return json({ items: orders, total: orders.length })
       }
@@ -133,7 +133,7 @@ describe('FoodListView', () => {
     const texts = (selector: string) => row.findAll(selector).map((e) => e.text())
     expect(texts('.time .mono')).toEqual(['12:00'])
     expect(texts('.room, .room-kh, .floor, td:nth-child(2) .sub')).toEqual(['Mekong Room', 'បន្ទប់មេគង្គ', '2nd floor', 'Building A · Head Office'])
-    expect(texts('.packages-line, .note')).toEqual(['Coffee break, Lunch box', 'Booker: No pork', 'Pitika: Approved'])
+    expect(texts('.packages-line, .note')).toEqual(['Coffee break, Lunch box', 'Booker: No pork', 'Protocol: Approved'])
     expect(texts('.meeting .title, .meeting .sub')).toEqual(['Budget review', 'NBC-26-48213'])
     // A confirmed booking says nothing more; food has no numbers (owner decision, 17 Nov 2026).
     expect(row.get('.it').text()).toBe('')
@@ -189,12 +189,12 @@ describe('FoodListView', () => {
     expect(wrapper.find('tbody .session').exists()).toBe(false)
   })
 
-  it("puts the booker's note and the Pitika note under the food, and nothing when there is none", async () => {
+  it("puts the booker's note and the Protocol note under the food, and nothing when there is none", async () => {
     orders = [order(), order({ booking_id: 8, remarks: null, approver_notes: null })]
     const { wrapper } = await mountAt('/food-list?date=2026-11-04')
 
     const notes = (row: number) => wrapper.findAll('tbody tr[data-order]')[row]!.findAll('.note').map((n) => n.text())
-    expect(notes(0)).toEqual(['Booker: No pork', 'Pitika: Approved'])
+    expect(notes(0)).toEqual(['Booker: No pork', 'Protocol: Approved'])
     expect(notes(1)).toEqual([])
   })
 

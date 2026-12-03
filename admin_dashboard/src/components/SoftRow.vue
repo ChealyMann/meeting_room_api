@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One booking in a queue, shared by Pitika's and the room owner's To review (and their Approved /
+// One booking in a queue, shared by Protocol's and the room owner's To review (and their Approved /
 // Rejected tabs) and the IT pages. Look E (owner pick, 18 Nov 2026, from the "signed rows"
 // demos): a time tile (calendar icon, start, a short dash, end; crimson wash when `soon`), the
 // room's photo with the reference on it, the meeting (title, one room line, soft tags) and the

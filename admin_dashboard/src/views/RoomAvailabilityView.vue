@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Room availability (spec 2026-11-17-room-availability-design, owner pick 17 Nov 2026): every
-// room's day on one page for the Pitika (their province) and the Admin (every room). Calm look A
+// room's day on one page for the Protocol (their province) and the Admin (every room). Calm look A
 // (owner, 17 Nov 2026: "clean and minimal", photos kept, no note or guide on top): the Food list's
 // day buttons, one filter row (Free at, search, building), then one row per room: photo and name,
 // one status said once, and its day bar (white open hours, grey past, blank closed, a red Now line). No summary numbers above the table (owner,
 // twice). The day lives in the address (?date=2026-11-04; none = today).
 // Hover a booking for its title, times and booker; click it for its drawer (?booking=ID): a booking
-// waiting for Pitika opens the To review panel with Approve and Reject, anything else the Bookings
+// waiting for Protocol opens the To review panel with Approve and Reject, anything else the Bookings
 // drawer, like the Food list.
 import { ChevronLeft, ChevronRight, CircleAlert, UserLock } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -95,7 +95,7 @@ const loading = ref(false)
 const error = ref('')
 let latest = 0
 
-/** Active rooms the reader looks after: the Pitika's province, or every room for the Admin. */
+/** Active rooms the reader looks after: the Protocol's province, or every room for the Admin. */
 const myRooms = computed(() => {
   const province = session.user?.province?.code ?? null
   return (rooms.value ?? []).filter((r) => r.is_active && (session.isAdmin || r.province.code === province))
@@ -231,7 +231,7 @@ const SKELETON_COLUMNS = ['300px', '180px', '6fr']
 
 // --- Hover: the booking's title, times and booker ------------------------------------------
 type Item = RoomDaySchedule['items'][number]
-const WAITING_FOR: Record<string, string> = { PENDING_PITIKA: 'Waiting for Pitika', PENDING_OWNER: 'Waiting for room owner' }
+const WAITING_FOR: Record<string, string> = { PENDING_PROTOCOL: 'Waiting for Protocol', PENDING_OWNER: 'Waiting for room owner' }
 const tip = ref<{ item: Item; left: number; top: number; below: boolean } | null>(null)
 function showTip(item: Item, event: Event) {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -247,8 +247,8 @@ function open(item: Item) {
   hideTip()
   if (item.booking_id !== null && !item.is_masked) panel.open(item.booking_id)
 }
-/** A Pitika decides a booking waiting for Pitika right here; anything else is read in the drawer. */
-const canDecide = computed(() => openBooking.value?.display_status === 'PENDING_PITIKA' && session.roleCodes.includes('PITIKA'))
+/** A Protocol decides a booking waiting for Protocol right here; anything else is read in the drawer. */
+const canDecide = computed(() => openBooking.value?.display_status === 'PENDING_PROTOCOL' && session.roleCodes.includes('PROTOCOL'))
 const coverOf = (roomId: number) => rooms.value?.find((r) => r.id === roomId)?.cover_photo?.url ?? null
 async function onChanged(booking: BookingDetail) {
   openBooking.value = booking
@@ -271,7 +271,7 @@ function ask(action: Decision) {
 }
 const askEffect = computed(() => {
   if (asking.value === 'reject') return 'The booking stops and the room is free again. The booker sees your reason.'
-  return openBooking.value ? REVIEWERS.pitika.nextStepText(openBooking.value) : ''
+  return openBooking.value ? REVIEWERS.protocol.nextStepText(openBooking.value) : ''
 })
 const askTimes = computed(() => {
   const b = openBooking.value
@@ -288,8 +288,8 @@ async function decide() {
   askError.value = ''
   askFieldError.value = ''
   try {
-    if (action === 'approve') await REVIEWERS.pitika.approve(booking.id, { notes: text || null, version: booking.version })
-    else await REVIEWERS.pitika.reject(booking.id, { reason: text, version: booking.version })
+    if (action === 'approve') await REVIEWERS.protocol.approve(booking.id, { notes: text || null, version: booking.version })
+    else await REVIEWERS.protocol.reject(booking.id, { reason: text, version: booking.version })
     toast.show(`${booking.reference_code} ${action === 'approve' ? 'approved' : 'rejected'}`, booking.meeting_title)
     asking.value = null
     panel.close()
@@ -465,9 +465,9 @@ async function decide() {
       :key="`review-${openBooking.id}`"
       :booking="openBooking"
       :photo-path="coverOf(openBooking.room.id)"
-      :waiting-label="REVIEWERS.pitika.waitingLabel"
-      :lead-card="REVIEWERS.pitika.leadCard"
-      :note="REVIEWERS.pitika.panelNote(openBooking)"
+      :waiting-label="REVIEWERS.protocol.waitingLabel"
+      :lead-card="REVIEWERS.protocol.leadCard"
+      :note="REVIEWERS.protocol.panelNote(openBooking)"
       @close="panel.close"
       @approve="ask('approve')"
       @reject="ask('reject')"

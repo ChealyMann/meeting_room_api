@@ -29,7 +29,7 @@ def test_reference_code_skips_a_taken_code(
     make_booking(
         make_bookable_room(),
         make_user(),
-        status=BookingStatus.PENDING_PITIKA,
+        status=BookingStatus.PENDING_PROTOCOL,
         reference_code="NBC-26-55555",
     )
     draws = iter([45555, 4321, 7777])  # 45555 + 10000 = 55555 is taken
@@ -56,7 +56,7 @@ def _add_pass(db_session, booking, passcode, expires_at):
 def test_door_pass_skips_active_codes(
     db_session, monkeypatch, frozen, make_bookable_room, make_user, make_booking
 ):
-    booking = make_booking(make_bookable_room(), make_user(), status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(make_bookable_room(), make_user(), status=BookingStatus.PENDING_PROTOCOL)
     _add_pass(db_session, booking, "NBC-55555", clock.now_utc() + timedelta(hours=1))
     draws = iter([45555, 12345])  # 45555 + 10000 = 55555 is taken
     monkeypatch.setattr(secrets, "randbelow", lambda _n: next(draws))
@@ -66,7 +66,7 @@ def test_door_pass_skips_active_codes(
 def test_door_pass_may_reuse_an_expired_code(
     db_session, monkeypatch, frozen, make_bookable_room, make_user, make_booking
 ):
-    booking = make_booking(make_bookable_room(), make_user(), status=BookingStatus.PENDING_PITIKA)
+    booking = make_booking(make_bookable_room(), make_user(), status=BookingStatus.PENDING_PROTOCOL)
     _add_pass(db_session, booking, "NBC-55555", clock.now_utc() - timedelta(hours=1))
     monkeypatch.setattr(secrets, "randbelow", lambda _n: 45555)
     assert booking_codes.new_door_pass_code(db_session, "NBC-26-48213") == "NBC-55555"

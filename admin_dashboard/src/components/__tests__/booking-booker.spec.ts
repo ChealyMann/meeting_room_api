@@ -11,7 +11,7 @@ enableAutoUnmount(afterEach)
 beforeEach(() => setActivePinia(createPinia()))
 
 function details(requester: Record<string, unknown>, sessions: string[] = ['2026-11-23'], holidays?: ReturnType<typeof holidayMap>) {
-  const item = bookingItem(31, 'Demo2', 'PENDING_PITIKA', sessions[0]!)
+  const item = bookingItem(31, 'Demo2', 'PENDING_PROTOCOL', sessions[0]!)
   const booking = {
     ...bookingDetail(item),
     requester: { ...(item as { requester: object }).requester, ...requester },
@@ -24,7 +24,7 @@ const rows = (w: ReturnType<typeof details>, title: string) =>
   section(w, title).findAll('.details > div').map((d) => [d.find('dt').text(), d.find('dd').text().replace(/\s+/g, ' ').trim()])
 
 // The Booker card gets the booker's current phone and email, each copied with a click
-// (owner, 19 Nov 2026), so the Pitika can reach them.
+// (owner, 19 Nov 2026), so the Protocol can reach them.
 describe('Booker section', () => {
   it('ends with the phone and the email, each one a click to copy', () => {
     const w = details({ phone: '012 345 678', email: 'heng.rathana@nbc.gov.kh' })
