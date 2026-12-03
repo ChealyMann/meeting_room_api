@@ -13,7 +13,7 @@
 //   (60 s when it does not say); `waitUntil` tells the button and the note;
 // - the server down: the timer slows down after each failure (30 s, 60 s, then 2 min at most);
 //   Try again still works at once; one success brings back every 15 s.
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
+import { onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, type Ref } from 'vue'
 
 import { ApiError } from '../api/errors'
 
@@ -96,7 +96,7 @@ export function useLiveRefresh(refresh: () => unknown, every = LIVE_REFRESH_MS):
     timer = undefined
   }
   function onVisibility() {
-    if (document.hidden) return stop()
+    if (document.hidden || !open) return stop()
     void tick()
     start()
   }
@@ -111,6 +111,20 @@ export function useLiveRefresh(refresh: () => unknown, every = LIVE_REFRESH_MS):
     start()
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', onFocus)
+  })
+  // A kept page (KeepAlive): nothing while another page shows; once at once when it comes back.
+  let away = false
+  onDeactivated(() => {
+    away = true
+    open = false
+    stop()
+  })
+  onActivated(() => {
+    if (!away) return // the first show is the mount itself
+    away = false
+    open = true
+    void tick()
+    start()
   })
   onBeforeUnmount(() => {
     open = false

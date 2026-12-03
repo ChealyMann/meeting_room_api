@@ -7,6 +7,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import { useUiStore } from '../stores/ui'
 import AppRail from './AppRail.vue'
 import AppTopbar from './AppTopbar.vue'
+import PageView from './PageView.vue'
 
 // Below 760px the rail is a drawer opened from the top bar.
 const railOpen = ref(false)
@@ -31,8 +32,7 @@ watch(
     <div class="work">
       <AppTopbar :menu-open="railOpen" @toggle-menu="railOpen = !railOpen" />
       <main id="main" tabindex="-1" class="page">
-        <!-- Keyed by page: catering packages and IT services share one view and must not share its state. -->
-        <RouterView :key="String($route.name)" />
+        <PageView />
       </main>
     </div>
     <AppToast />
