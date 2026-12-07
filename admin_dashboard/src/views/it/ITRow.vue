@@ -7,8 +7,8 @@
 // (`session`), with that session's time and "Session 2 of 5". Staff are for all of them, and can be
 // assigned or changed while sessions remain, even on a confirmed booking; Mark ready is once, on
 // the first session (owner decisions, 6 Nov 2026), and confirms the booking.
-// On a phone (`compact`, owner pick 7 Dec 2026: look B's card) it is a small card instead, its
-// time on the left outside it: the title, the room, what to set up as small pills, the status
+// On a phone (`compact`, owner pick 7 Dec 2026: look B "Timeline") it is a small card instead,
+// its time on the left, then a thin line with a ring that joins the day's setups: the title, the room, what to set up as small pills, the status
 // when it says more than the button, the staff and text buttons. No photo, no booker.
 import { MapPin } from 'lucide-vue-next'
 import { computed, toRef } from 'vue'
@@ -39,6 +39,8 @@ const props = defineProps<{
   current?: boolean
   /** A phone: the compact row. */
   compact?: boolean
+  /** "Building A, Floor 2" after the room on the compact row, or null. */
+  place?: string | null
   /** The compact row says its day under the time (the group head does not: This week, Later). */
   showDay?: boolean
 }>()
@@ -131,10 +133,11 @@ const statusShown = computed(() => !(status.value.text.startsWith('Next:') && ac
       <span class="end">{{ hhmm(end) }}</span>
       <span v-if="showDay" class="when-day">{{ day }}</span>
     </div>
+    <div class="rail" aria-hidden="true"><span class="ring" /><span class="rail-line" /></div>
     <div class="card">
       <h3 class="title">{{ b.meeting_title }}</h3>
       <span class="where">
-        {{ b.room.name_en }}<template v-if="more"> · {{ more }}</template>
+        {{ b.room.name_en }}<template v-if="place"> · {{ place }}</template><template v-if="more"> · {{ more }}</template>
       </span>
       <span v-if="pills.length" class="pills" :title="pillNames.join(', ')">
         <span v-for="(p, k) in pills" :key="k" class="pill" :class="{ more: pillsMore && k === PILLS }">{{ p }}</span>
@@ -262,16 +265,34 @@ const statusShown = computed(() => !(status.value.text.startsWith('Next:') && ac
   border-color: transparent;
   background: var(--color-field-disabled);
 }
-/* --- The compact row (a phone): look B's card, its time outside on the left ---------------- */
+/* --- The compact row (a phone): look B "Timeline": time, a line with a ring, the card ------ */
 .it-line {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: 46px 14px minmax(0, 1fr);
+  column-gap: 8px;
   list-style: none;
   cursor: pointer;
 }
-.it-line + .it-line {
-  margin-top: 10px;
+/* The line runs down the gap under each card too, so a day's setups are joined. */
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ring {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 15px;
+  border: 2px solid color-mix(in srgb, var(--color-off-ring) 65%, var(--color-paper));
+  border-radius: 50%;
+  background: var(--color-paper);
+  box-sizing: border-box;
+}
+.rail-line {
+  flex: 1;
+  width: 2px;
+  background: var(--color-rule);
 }
 .it-line:focus-visible {
   outline: none;
@@ -312,6 +333,7 @@ const statusShown = computed(() => !(status.value.text.startsWith('Next:') && ac
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+  margin-bottom: 10px;
   padding: 10px 12px;
   border: 1px solid var(--color-rule);
   border-radius: 12px;

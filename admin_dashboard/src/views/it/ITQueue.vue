@@ -71,7 +71,7 @@ let tick: ReturnType<typeof setInterval> | undefined
 onMounted(() => (tick = setInterval(() => (now.value = new Date()), 60_000)))
 onBeforeUnmount(() => clearInterval(tick))
 
-// A phone: a small card per setup (owner pick, 7 Dec 2026: look B's card and day head).
+// A phone: look B's timeline, a small card per setup (owner pick, 7 Dec 2026), and its day head.
 const phone = useMediaQuery('(max-width: 760px)')
 /** The compact row says its day when the group head does not name one day. */
 const groupHasOneDay = (key: string) => !done && (key === 'today' || key === 'tomorrow')
@@ -87,6 +87,11 @@ const groups = computed(() =>
 
 // The room's photo, from the rooms list (no extra call per row).
 const roomOf = (id: number) => props.rooms.find((r) => r.id === id) ?? null
+/** "Building A, Floor 2", after the room's name on a phone's card; null until the rooms load. */
+const placeOf = (t: ITTicketItem) => {
+  const r = roomOf(t.booking.room.id)
+  return r ? `${r.building.name_en}, ${r.floor.floor_label}` : null
+}
 const thumbOf = (t: ITTicketItem) => roomOf(t.booking.room.id)?.cover_photo?.thumbnail_url ?? null
 const photoOf = (t: ITTicketItem) => roomOf(t.booking.room.id)?.cover_photo?.url ?? null
 
@@ -259,6 +264,7 @@ defineExpose({ live })
             :can-assign="!readyOnly"
             :current="panel.id.value === t.id"
             :compact="phone"
+            :place="placeOf(t)"
             :show-day="!groupHasOneDay(group.key)"
             @open="panel.open(t.id)"
             @assign="ask('assign', t)"
@@ -411,7 +417,7 @@ defineExpose({ live })
   font-family: var(--font-mono);
 }
 /* A phone (owner pick, 7 Dec 2026): look B's day head ("Today · 1", no capitals, no line) and
-   look B's cards, one per setup (ITRow). */
+   look B's timeline cards, one per setup (ITRow). */
 .queue.phone {
   border-top: 0;
   /* The end of the list does not pull the page behind it. */

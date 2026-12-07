@@ -460,7 +460,7 @@ describe('IT setup', () => {
   })
 })
 
-// A phone (owner pick, 7 Dec 2026): look B's card and day head, with one filter row.
+// A phone (owner pick, 7 Dec 2026): look B's timeline cards and day head, with one filter row.
 const onAPhone = () =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
 
@@ -476,6 +476,8 @@ describe('IT setup on a phone', () => {
     expect([r.get('.start').text(), r.get('.end').text()]).toEqual(['08:00', '11:00'])
     expect(r.find('.when-day').exists()).toBe(false) // the group head says Today
     expect(r.get('.title').text()).toBe('Training 5')
+    expect(r.get('.where').text()).toContain(' · Building A, Floor 2')
+    expect(r.find('.rail .ring').exists()).toBe(true)
     expect(r.findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', 'Note'])
     expect(r.get('.nobody').text()).toBe('No staff yet')
     expect(r.get('.state-word').text()).toContain('Starts in')
