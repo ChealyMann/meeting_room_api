@@ -493,7 +493,9 @@ describe('IT setup on a phone', () => {
     // How soon it starts is not on the phone card for now (owner, 7 Dec 2026).
     expect(r.text()).not.toContain('Starts in')
     expect(r.find('.state-word').exists()).toBe(false)
-    expect(buttons(r)).toEqual(['Assign staff'])
+    // A filled "Assign" on the phone's card; screen readers hear "Assign staff" (owner, 7 Dec 2026).
+    expect(buttons(r)).toEqual(['Assign'])
+    expect(r.get('button.fill').attributes('aria-label')).toBe('Assign staff')
     // "Next: Assign staff" says no more than the button: left out.
     expect(row(wrapper, 6).find('.state-word').exists()).toBe(false)
   })

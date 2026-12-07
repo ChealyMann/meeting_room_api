@@ -172,11 +172,11 @@ const statusShown = computed(
             :key="a.key"
             type="button"
             class="text-act"
-            :class="{ main: a.primary }"
-            :aria-label="a.aria"
+            :class="{ main: a.primary, fill: a.key === 'assign' }"
+            :aria-label="a.key === 'assign' ? 'Assign staff' : a.aria"
             @click="a.does === 'assign' ? emit('assign') : emit('ready')"
           >
-            {{ a.label }}
+            {{ a.key === 'assign' ? 'Assign' : a.label }}
           </button>
         </span>
         <span v-else-if="result" class="result" :class="result.tone">
@@ -512,6 +512,28 @@ const statusShown = computed(
 .text-act:active {
   background: var(--color-crimson-wash);
   transform: scale(0.97);
+}
+/* Assign on a phone's card: a filled crimson pill, "Assign" (owner, 7 Dec 2026); screen readers
+   still hear "Assign staff". It sits inside the card's edge, not over it like the text buttons. */
+.line-acts:has(.fill) {
+  margin-right: 0;
+}
+.text-act.fill {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 18px;
+  background: var(--color-crimson);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.text-act.fill:active {
+  background: var(--color-crimson-deep);
+}
+@media (hover: hover) and (pointer: fine) {
+  .text-act.fill:hover {
+    background: var(--color-crimson-deep);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .card,
