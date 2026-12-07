@@ -6,10 +6,10 @@
 // no click to open it); and a foot with the faces of the
 // people picked and a round Assign button with the count. No booking box, no needs, no search for
 // 5 or fewer (it comes back above 5). A centred card on a computer, a bottom sheet docked to the
-// sides and the bottom on a phone, with no animation at all (owner, 7 Dec 2026). Mark ready, Approve and Reject
-// keep the Ledger pop-up (BookingActionDialog).
+// sides and the bottom on a phone: it slides up and down there, and pops in and fades out on a
+// computer (owner, 7 Dec 2026). Mark ready, Approve and Reject keep the Ledger pop-up.
 import { CircleCheck, Search, TriangleAlert, X } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, useId } from 'vue'
 
 import BaseButton from '../../components/base/BaseButton.vue'
 import StaffAvatar from '../../components/StaffAvatar.vue'
@@ -96,17 +96,61 @@ onMounted(async () => {
   await nextTick()
   card.value?.querySelector<HTMLElement>('.close')?.focus()
 })
-// No animation at all, on a phone or a computer (owner, 7 Dec 2026): the pop-up shows, changes
-// and goes at once.
+// Coming in: CSS animations that start from the very first frame (see the styles), so there is no
+// moment where the sheet is drawn in place first; a class swap was skipped on the owner's phone.
+// Going out: the page removes the pop-up (v-if), so its last frame is put back and animated out
+// here, the way it came in (owner, 7 Dec 2026): a phone slides the sheet back down, a computer
+// shrinks a little and fades. The dark layer fades in both. Reduced motion: a fade only.
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)' // --ease-out-quint
+const EASE_DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)' // --ease-drawer
+function animateOut(el: HTMLElement | null) {
+  const sheet = el?.querySelector<HTMLElement>('.assign-dialog')
+  const dim = el?.querySelector<HTMLElement>('.dim')
+  if (!el || !sheet || !dim || el.isConnected || typeof el.animate !== 'function') return
+  el.setAttribute('inert', '')
+  el.setAttribute('aria-hidden', 'true')
+  el.style.pointerEvents = 'none'
+  // Put back in the page, the coming-in animations would start over: switch them off first.
+  sheet.style.animation = 'none'
+  dim.style.animation = 'none'
+  document.body.append(el)
+  const phone = window.matchMedia?.('(max-width: 760px)').matches
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const done = () => el.remove()
+  if (still) {
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease', fill: 'forwards' }).onfinish = done
+    return
+  }
+  const time = phone ? 240 : 150
+  dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: time, easing: 'ease', fill: 'forwards' })
+  const out = phone
+    ? sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], {
+        duration: time,
+        easing: EASE_DRAWER,
+        fill: 'forwards',
+      })
+    : sheet.animate(
+        [
+          { opacity: 1, transform: 'scale(1)' },
+          { opacity: 0, transform: 'scale(0.96)' },
+        ],
+        { duration: time, easing: EASE_OUT, fill: 'forwards' },
+      )
+  out.onfinish = done
+}
+let leaving: HTMLElement | null = null
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey, true)
   if (opener?.isConnected) opener.focus()
+  leaving = backdrop.value
 })
+onUnmounted(() => animateOut(leaving))
 </script>
 
 <template>
   <Teleport to="body">
-      <div ref="backdrop" class="assign-backdrop" @click.self="back">
+      <div ref="backdrop" class="assign-backdrop">
+        <div class="dim" aria-hidden="true" @click="back" />
         <div ref="card" class="assign-dialog" role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="whenId">
           <span class="grab" aria-hidden="true" />
           <div class="head">
@@ -188,12 +232,19 @@ onBeforeUnmount(() => {
      scrollbar for that half second shifted everything sideways (owner, 7 Dec 2026). The card
      scrolls inside itself instead (max-height, .body). */
   overflow: hidden;
+}
+/* The dark layer is its own element, so it can fade (opacity) while the sheet stays solid. */
+.dim {
+  position: absolute;
+  inset: 0;
   background: rgba(30, 10, 8, 0.32);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
+  animation: assign-dim-in 180ms ease both;
 }
 .assign-dialog {
   position: relative;
+  animation: assign-pop-in 220ms var(--ease-out-quint) both;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -507,11 +558,14 @@ h2 {
 /* A phone: a bottom sheet, docked to the sides and the bottom. */
 @media (max-width: 760px) {
   .assign-backdrop {
-    /* No blur on a phone: blurring the whole page is slow there, and the layer showed up late. */
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     place-items: end stretch;
     padding: 0;
+  }
+  /* No blur on a phone: blurring the whole page is slow there, and the layer showed up late. */
+  .dim {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation-duration: 240ms;
   }
   /* A docked bottom sheet (owner, 7 Dec 2026): it touches the sides and the bottom, only its top
      corners are round, and it keeps room for the iPhone home bar under the foot. */
@@ -520,6 +574,7 @@ h2 {
     max-height: calc(100dvh - 40px);
     border-radius: 24px 24px 0 0;
     box-shadow: 0 -10px 30px rgba(23, 4, 4, 0.16);
+    animation: assign-sheet-in 320ms var(--ease-drawer) both;
   }
   .grab {
     display: block;
@@ -542,4 +597,24 @@ h2 {
   }
 }
 
+/* Coming in (owner, 7 Dec 2026). A computer: the card grows from 96% and fades in, 220ms. A phone:
+   the sheet slides up from below the screen, 320ms on the drawer curve. The dark layer fades in
+   both. They are animations, not transitions, so the first frame is already the start. Reduced
+   motion: the global rule makes them instant. Going out: animateOut() in the script. */
+@keyframes assign-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes assign-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes assign-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
 </style>
