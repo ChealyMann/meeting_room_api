@@ -6,7 +6,8 @@
 // no click to open it); and a foot with the faces of the
 // people picked and a round Assign button with the count. No booking box, no needs, no search for
 // 5 or fewer (it comes back above 5). A centred card on a computer, a floating sheet from the
-// bottom on a phone. Mark ready, Approve and Reject keep the Ledger pop-up (BookingActionDialog).
+// bottom on a phone, with no opening or closing animation there (owner, 7 Dec 2026). Mark ready,
+// Approve and Reject keep the Ledger pop-up (BookingActionDialog).
 import { CircleCheck, Search, TriangleAlert, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, useId } from 'vue'
 
@@ -62,13 +63,6 @@ const pickedLabel = computed(() => {
   return n === 1 ? pickedPeople.value[0]!.name_en : `${n} picked`
 })
 
-/** On a phone the parts rise in one after the other as the sheet opens (owner pick C, 7 Dec 2026).
- *  `--i` is each part's place in that order; after the opening, parts that appear later (a search,
- *  a reload) just show. */
-const settled = ref(false)
-const rise = (i: number) => ({ '--i': Math.min(i, 7) })
-const firstCard = computed(() => (searchable.value ? 2 : 1))
-
 function toggle(id: number) {
   picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id]
 }
@@ -102,53 +96,33 @@ onMounted(async () => {
   document.addEventListener('keydown', onKey, true)
   await nextTick()
   card.value?.querySelector<HTMLElement>('.close')?.focus()
-  setTimeout(() => (settled.value = true), 900)
 })
-// Closing: the page removes the pop-up (v-if), so its last frame is put back for the way out. A
-// phone: the sheet slides back down and the layer behind fades (owner, 7 Dec 2026: "just a slide").
-// A computer, or reduced motion: a 150ms fade.
-function slideDownRemoved(el: HTMLElement | null) {
-  const sheet = el?.querySelector<HTMLElement>('.assign-dialog')
-  const phone = window.matchMedia?.('(max-width: 760px)').matches
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  if (!el || !sheet || el.isConnected || !phone || still || typeof el.animate !== 'function') return fadeOutRemoved(el)
-  el.setAttribute('inert', '')
-  el.setAttribute('aria-hidden', 'true')
-  el.style.pointerEvents = 'none'
-  document.body.append(el)
-  const timing = { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' as const }
-  el.animate(
-    [
-      { backgroundColor: 'rgba(30, 10, 8, 0.32)', backdropFilter: 'blur(3px)' },
-      { backgroundColor: 'rgba(30, 10, 8, 0)', backdropFilter: 'blur(0)' },
-    ],
-    timing,
-  )
-  sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], timing).onfinish = () => el.remove()
-}
+// A phone: no opening or closing animation (owner, 7 Dec 2026), it shows and goes at once. A
+// computer: a short pop in, and a 150ms fade out (the page removes it with v-if, so its last frame
+// is put back for the fade).
 let leaving: HTMLElement | null = null
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey, true)
   if (opener?.isConnected) opener.focus()
-  leaving = backdrop.value
+  leaving = window.matchMedia?.('(max-width: 760px)').matches ? null : backdrop.value
 })
-onUnmounted(() => slideDownRemoved(leaving))
+onUnmounted(() => fadeOutRemoved(leaving))
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="assign" appear>
       <div ref="backdrop" class="assign-backdrop" @click.self="back">
-        <div ref="card" class="assign-dialog" :class="{ settled }" role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="whenId">
+        <div ref="card" class="assign-dialog" role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="whenId">
           <span class="grab" aria-hidden="true" />
-          <div class="head rise" :style="rise(0)">
+          <div class="head">
             <h2 :id="titleId">Assign IT Staff</h2>
             <p :id="whenId" class="when-line"><span class="when">{{ when }}</span> · {{ meeting }}</p>
             <button type="button" class="close" aria-label="Close" :disabled="busy" @click="back"><X aria-hidden="true" /></button>
           </div>
 
           <div class="body">
-            <label v-if="searchable" class="search rise" :style="rise(1)">
+            <label v-if="searchable" class="search">
               <Search aria-hidden="true" />
               <input v-model="search" type="search" placeholder="Search IT Staff" aria-label="Search IT Staff" />
             </label>
@@ -156,7 +130,7 @@ onUnmounted(() => slideDownRemoved(leaving))
               <li v-for="n in 3" :key="n" class="card ghost" aria-hidden="true"><span class="ghost-face" /><span class="ghost-line" /></li>
             </ul>
             <ul v-else class="cards" aria-label="IT Staff">
-              <li v-for="(p, n) in shown" :key="p.id" class="rise" :style="rise(firstCard + n)">
+              <li v-for="p in shown" :key="p.id">
                 <label class="card" :class="{ on: picked.includes(p.id) }">
                   <input type="checkbox" class="sr-only" :checked="picked.includes(p.id)" :disabled="busy" @change="toggle(p.id)" />
                   <StaffAvatar :name="p.name_en" :photo="p.avatar_url" :size="40" tinted />
@@ -178,14 +152,14 @@ onUnmounted(() => slideDownRemoved(leaving))
               <li v-if="!shown.length" class="none">{{ people.length ? 'No IT Staff match.' : 'No IT Staff to pick.' }}</li>
             </ul>
 
-            <label class="note rise" :style="rise(firstCard + shown.length)">
+            <label class="note">
               <span>Note for staff <em>optional</em></span>
               <textarea v-model="notes" rows="2" maxlength="1000" :disabled="busy" />
             </label>
             <p v-if="error" class="error" role="alert">{{ error }}</p>
           </div>
 
-          <div class="foot rise" :style="rise(firstCard + shown.length + 1)">
+          <div class="foot">
             <span class="faces" aria-live="polite">
               <StaffAvatar v-for="p in pickedPeople" :key="p.id" class="face" :name="p.name_en" :photo="p.avatar_url" :size="30" tinted />
               <span v-if="pickedLabel" class="faces-label">{{ pickedLabel }}</span>
@@ -588,64 +562,25 @@ h2 {
   }
 }
 
-/* Opening: a short pop on a computer, a slide up on a phone. Closing: slideDownRemoved().
-   Reduced motion: no movement, fades only. */
-.assign-enter-active {
-  transition: opacity 180ms ease;
-}
-.assign-enter-active .assign-dialog {
-  transition: transform 260ms var(--ease-out-quint);
-}
-.assign-enter-from {
-  opacity: 0;
-}
-.assign-enter-from .assign-dialog {
-  transform: scale(0.96);
-}
-/* A phone: just a slide up (owner, 7 Dec 2026). The sheet itself never fades; only the dark
-   layer behind it does (its colour, not its opacity, so the sheet stays solid). */
-@media (max-width: 760px) {
+/* Opening on a computer: a short pop (the global reduced-motion rule keeps only the fade). A
+   phone: none at all (owner, 7 Dec 2026). */
+@media (min-width: 761px) {
   .assign-enter-active {
-    transition:
-      background-color 240ms ease,
-      backdrop-filter 240ms ease;
-  }
-  .assign-enter-from {
-    opacity: 1;
-    background-color: rgba(30, 10, 8, 0);
-    -webkit-backdrop-filter: blur(0);
-    backdrop-filter: blur(0);
-  }
-  .assign-enter-active .assign-dialog {
-    transition-duration: 320ms;
-    transition-timing-function: var(--ease-drawer);
-  }
-  .assign-enter-from .assign-dialog {
-    transform: translateY(100%);
-  }
-}
-/* Then the parts rise in one after the other: the title, each person, the note, the foot
-   (owner pick C, 7 Dec 2026), starting as the sheet lands. Phone only, not with reduced motion. */
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-  .assign-dialog:not(.settled) .rise {
-    animation: rise-in 300ms var(--ease-out-quint) both;
-    animation-delay: calc(110ms + var(--i, 0) * 40ms);
-  }
-}
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-/* Reduced motion: no movement, the sheet fades in instead. */
-@media (prefers-reduced-motion: reduce) {
-  .assign-enter-active .assign-dialog {
     transition: opacity 180ms ease;
   }
+  .assign-enter-active .assign-dialog {
+    transition: transform 260ms var(--ease-out-quint);
+  }
+  .assign-enter-from {
+    opacity: 0;
+  }
+  .assign-enter-from .assign-dialog {
+    transform: scale(0.96);
+  }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: reduce) {
   .assign-enter-from .assign-dialog {
     transform: none;
-    opacity: 0;
   }
 }
 </style>
