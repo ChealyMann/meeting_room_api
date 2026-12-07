@@ -12,7 +12,8 @@ const props = withDefaults(defineProps<{ name: string; photo: string | null; siz
   tinted: false,
 })
 
-const { imageUrl } = usePrivateImage(() => props.photo)
+// Faces are kept once loaded, so they show at once wherever they come back.
+const { imageUrl } = usePrivateImage(() => props.photo, () => null, true)
 const initials = computed(() =>
   props.name
     .trim()

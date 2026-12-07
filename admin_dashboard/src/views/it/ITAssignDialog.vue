@@ -90,7 +90,35 @@ function onKey(event: KeyboardEvent) {
     first.focus()
   }
 }
+/** A phone: the sheet slides up and the layer behind fades in, run from here (Web Animations)
+ *  rather than a CSS transition, which some phone browsers skipped: the sheet just appeared, and
+ *  the layer faded in after it (owner's video, 7 Dec 2026). Started on mount, before the first
+ *  paint, so the sheet is never seen in place first. */
+function slideUp() {
+  const el = backdrop.value
+  const sheet = card.value
+  const phone = window.matchMedia?.('(max-width: 760px)').matches
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!el || !sheet || !phone || typeof el.animate !== 'function') return
+  if (still) {
+    sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease' })
+    return
+  }
+  el.animate(
+    [
+      { backgroundColor: 'rgba(30, 10, 8, 0)', backdropFilter: 'blur(0)' },
+      { backgroundColor: 'rgba(30, 10, 8, 0.32)', backdropFilter: 'blur(3px)' },
+    ],
+    { duration: 240, easing: 'ease' },
+  )
+  sheet.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], {
+    duration: 320,
+    easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+  })
+}
+
 onMounted(async () => {
+  slideUp()
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
   document.addEventListener('keydown', onKey, true)
   await nextTick()
@@ -580,50 +608,25 @@ h2 {
   }
 }
 
-/* Opening: a short pop on a computer, a slide up on a phone. Closing: slideDownRemoved().
+/* Opening on a computer: a short pop. A phone: slideUp() in the script. Closing: slideDownRemoved().
    Reduced motion: no movement, fades only. */
-.assign-enter-active {
-  transition: opacity 180ms ease;
-}
-.assign-enter-active .assign-dialog {
-  transition: transform 260ms var(--ease-out-quint);
-}
-.assign-enter-from {
-  opacity: 0;
-}
-.assign-enter-from .assign-dialog {
-  transform: scale(0.96);
-}
-/* A phone: just a slide up (owner, 7 Dec 2026). The sheet itself never fades; only the dark
-   layer behind it does (its colour, not its opacity, so the sheet stays solid). */
-@media (max-width: 760px) {
+@media (min-width: 761px) {
   .assign-enter-active {
-    transition:
-      background-color 240ms ease,
-      backdrop-filter 240ms ease;
-  }
-  .assign-enter-from {
-    opacity: 1;
-    background-color: rgba(30, 10, 8, 0);
-    -webkit-backdrop-filter: blur(0);
-    backdrop-filter: blur(0);
-  }
-  .assign-enter-active .assign-dialog {
-    transition-duration: 320ms;
-    transition-timing-function: var(--ease-drawer);
-  }
-  .assign-enter-from .assign-dialog {
-    transform: translateY(100%);
-  }
-}
-/* Reduced motion: no movement, the sheet fades in instead. */
-@media (prefers-reduced-motion: reduce) {
-  .assign-enter-active .assign-dialog {
     transition: opacity 180ms ease;
   }
+  .assign-enter-active .assign-dialog {
+    transition: transform 260ms var(--ease-out-quint);
+  }
+  .assign-enter-from {
+    opacity: 0;
+  }
+  .assign-enter-from .assign-dialog {
+    transform: scale(0.96);
+  }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: reduce) {
   .assign-enter-from .assign-dialog {
     transform: none;
-    opacity: 0;
   }
 }
 </style>
