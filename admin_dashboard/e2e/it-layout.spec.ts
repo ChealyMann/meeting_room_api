@@ -74,6 +74,8 @@ const DONE = [
 ]
 const detail = (t: ReturnType<typeof ticket>) => ({
   ...t.booking,
+  // The detail's room is the full BookingRoomRef the API sends (the list item's is shorter).
+  room: { ...ROOMS[0], category: { id: 1, name_en: 'Meeting room', name_kh: 'បន្ទប់ប្រជុំ' }, owner: null, map_query: null },
   requester_info: { name_en: 'Sokunthea Chanthavong', division: 'Payment Systems Department' },
   meeting_purpose: 'Training',
   private_justification: null,
@@ -114,7 +116,9 @@ async function signedIn(page: Page, path: string, roles = ['IT_LEAD']) {
       return route.fulfill({ json: { items, page: 1, size: 100, total: items.length } })
     }
     const one = /^\/api\/v1\/bookings\/(\d+)$/.exec(url.pathname)
-    if (one) return route.fulfill({ json: detail([...TO_ASSIGN, ...IN_PROGRESS, ...DONE].find((t) => t.booking.id === Number(one[1]))!) })
+    const found = one && [...TO_ASSIGN, ...IN_PROGRESS, ...DONE].find((t) => t.booking.id === Number(one[1]))
+    if (found) return route.fulfill({ json: detail(found) })
+    if (one) return route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: 'No such booking.', fields: {} } } })
     return route.fulfill({ json: { items: [], page: 1, size: 100, total: 0 } })
   })
   await page.goto(path)

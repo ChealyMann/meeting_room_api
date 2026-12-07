@@ -94,9 +94,11 @@ const tabs = computed(() => {
 
 <template>
   <SidePanel :open="true" :title="b.meeting_title" :serial="b.reference_code" @close="emit('close')">
-    <template #lead><RoomPhoto class="room-thumb" :path="photo" :alt="b.room.name_en" /></template>
+    <template #lead><RoomPhoto class="room-thumb" :path="photo" :alt="b.room.name_en" eager /></template>
     <div class="it-panel">
       <StepProgress v-if="steps.length" :steps="steps" :label="subtitle" />
+      <!-- While the booking loads, its space is kept, so nothing below jumps down when it comes. -->
+      <div v-else-if="!detail" class="step-space" aria-hidden="true" />
 
       <BookingTabs v-model="tab" :tabs="tabs" class="tab-bar" />
 
@@ -149,6 +151,11 @@ const tabs = computed(() => {
 }
 .tab-bar {
   margin-block: 0 14px;
+}
+/* The step bar's height while the booking loads (StepProgress: a 4px bar, 6px, one 12.5px line),
+   so the tabs do not move when it comes. */
+.step-space {
+  height: calc(4px + 6px + 12.5px * 1.45);
 }
 .none {
   color: var(--color-ink-off);

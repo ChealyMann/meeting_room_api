@@ -123,22 +123,40 @@ const panel = usePanelParam()
 const openTicket = computed(() => items.value.find((t) => t.id === panel.id.value) ?? null)
 const detail = ref<BookingDetail | null>(null)
 let latest = 0
-/** How long the side panel slides in (panelMotion.ts OPEN_MS), and a little more. */
-const PANEL_SLIDE_MS = 360
+/** Bookings already asked for, by id: the panel opens complete instead of filling in while it
+ *  slides in (owner, 7 Dec 2026: the slide was not smooth on a phone). A request still on its way
+ *  is shared, never sent twice. */
+const known = new Map<number, BookingDetail>()
+const onTheWay = new Map<number, Promise<BookingDetail>>()
+function fetchBooking(id: number): Promise<BookingDetail> {
+  const running = onTheWay.get(id)
+  if (running) return running
+  const request = getBooking(api, id)
+    .then((answer) => {
+      known.set(id, answer)
+      return answer
+    })
+    .finally(() => onTheWay.delete(id))
+  onTheWay.set(id, request)
+  return request
+}
+/** A finger or the mouse is down on a row: ask for its booking now, before the click opens the
+ *  panel, so it is usually there when the panel appears. Not on the row's buttons (Assign staff,
+ *  Mark ready): those open a pop-up, not the panel. */
+function prefetch(t: ITTicketItem, event: PointerEvent) {
+  if (event.target instanceof Element && event.target.closest('button')) return
+  if (!known.has(t.booking.id)) fetchBooking(t.booking.id).catch(() => {})
+}
 watch(
   openTicket,
-  async (t, before) => {
+  async (t) => {
     const request = ++latest
-    detail.value = null
+    // What we already have shows at once; it is asked again so it is never stale.
+    detail.value = t ? (known.get(t.booking.id) ?? null) : null
     if (!t) return
-    // Just opened: the booking is asked at once, but shown only once the panel has slid in, so
-    // the panel does not redraw in the middle of its slide (owner, 7 Dec 2026: the slide was not
-    // smooth on a phone). Where nothing animates (tests, no Web Animations) it shows at once.
-    const sliding = !before && typeof document.body.animate === 'function'
-    const slid = sliding ? new Promise((done) => setTimeout(done, PANEL_SLIDE_MS)) : null
     try {
-      const answer = await getBooking(api, t.booking.id)
-      if (slid) await slid
+      const answer = await (onTheWay.get(t.booking.id) ?? getBooking(api, t.booking.id))
+      known.set(t.booking.id, answer)
       if (request === latest) detail.value = answer
     } catch {
       // the panel still shows the setup; only the process bar is left out
@@ -323,6 +341,7 @@ defineExpose({ live })
             :place="placeOf(t)"
             :show-day="showDayOf(group.key)"
             @open="panel.open(t.id)"
+            @pointerdown.passive="prefetch(t, $event)"
             @assign="ask('assign', t)"
             @ready="ask('ready', t)"
           />
