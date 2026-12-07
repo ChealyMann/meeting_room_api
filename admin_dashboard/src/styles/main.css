@@ -668,13 +668,20 @@
   }
 }
 
+/* Reduced motion is less motion, not none (animation review, 7 Dec 2026): nothing moves, but a
+   pop-up, sheet, scrim or toast that comes or goes (a Vue enter/leave transition) still fades.
+   Its start and end states lose their transform, so only the fade is left. */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not([class*='-enter-active']):not([class*='-leave-active']),
   *::before,
   *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+  [class*='-enter-from'],
+  [class*='-leave-to'] {
+    transform: none !important;
   }
 }
 

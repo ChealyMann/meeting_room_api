@@ -253,7 +253,9 @@ function onKey(event: KeyboardEvent) {
       <X aria-hidden="true" />
     </button>
 
-    <div v-if="open" class="scrim" aria-hidden="true" @pointerdown="close(false)" />
+    <Transition name="scrim" appear>
+      <div v-if="open" class="scrim" aria-hidden="true" @pointerdown="close(false)" />
+    </Transition>
     <Transition name="pop" appear>
       <div v-if="open" class="pop" :class="{ up: place.up }" :style="popStyle">
         <label v-if="hasSearch" class="search">
@@ -508,6 +510,13 @@ function onKey(event: KeyboardEvent) {
 .pop.up.pop-enter-from {
   transform: translateY(4px) scale(0.97);
 }
+/* Closing: a quick fade, faster than the opening. */
+.pop-leave-active {
+  transition: opacity 120ms var(--ease-out-quint);
+}
+.pop-leave-to {
+  opacity: 0;
+}
 
 /* Phone: the list opens from the bottom, over a scrim. */
 @media (max-width: 640px) {
@@ -539,9 +548,40 @@ function onKey(event: KeyboardEvent) {
   .pop-enter-active {
     transition: transform 240ms var(--ease-drawer);
   }
+  /* Closing: back down the way it came, a little faster than it opened. */
+  .pop-leave-active {
+    transition: transform 200ms var(--ease-drawer);
+  }
+  .pop-leave-to {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+  /* The scrim fades with the sheet, so the screen does not go dark before the sheet arrives. */
+  .scrim-enter-active {
+    transition: opacity 240ms var(--ease-drawer);
+  }
+  .scrim-leave-active {
+    transition: opacity 200ms var(--ease-drawer);
+  }
+  .scrim-enter-from,
+  .scrim-leave-to {
+    opacity: 0;
+  }
   .pop-enter-from {
     opacity: 1;
     transform: translateY(100%);
+  }
+}
+/* Reduced motion on a phone: the sheet fades in and out instead of sliding. */
+@media (prefers-reduced-motion: reduce) and (max-width: 640px) {
+  .pop-enter-active,
+  .pop-leave-active {
+    transition: opacity 150ms var(--ease-out-quint);
+  }
+  .pop-enter-from,
+  .pop.up.pop-enter-from,
+  .pop-leave-to {
+    opacity: 0;
   }
 }
 </style>

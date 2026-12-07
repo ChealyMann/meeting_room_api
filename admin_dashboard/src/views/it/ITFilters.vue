@@ -71,36 +71,38 @@ const showDays = computed(() => !phone.value || daysOpen.value)
       </button>
       <RefreshButton v-if="live" :live="live" />
     </template>
-    <div v-if="showDays" id="it-days" class="days">
-      <div class="day">
-        <span class="label" aria-hidden="true">From</span>
-        <DatePicker
-          id="filter-from"
-          label="From"
-          placeholder="Any day"
-          clearable
-          :max="dayOf('to')"
-          :model-value="dayOf('from')"
-          @update:model-value="list.set({ from: $event })"
-        />
+    <Transition name="days">
+      <div v-if="showDays" id="it-days" class="days">
+        <div class="day">
+          <span class="label" aria-hidden="true">From</span>
+          <DatePicker
+            id="filter-from"
+            label="From"
+            placeholder="Any day"
+            clearable
+            :max="dayOf('to')"
+            :model-value="dayOf('from')"
+            @update:model-value="list.set({ from: $event })"
+          />
+        </div>
+        <div class="day">
+          <span class="label" aria-hidden="true">To</span>
+          <DatePicker
+            id="filter-to"
+            label="To"
+            placeholder="Any day"
+            clearable
+            :min="dayOf('from')"
+            :model-value="dayOf('to')"
+            @update:model-value="list.set({ to: $event })"
+          />
+        </div>
+        <BaseButton v-if="anyFilter" variant="quiet" class="clear-filters" @click="list.reset()">
+          <X aria-hidden="true" />
+          Clear filters
+        </BaseButton>
       </div>
-      <div class="day">
-        <span class="label" aria-hidden="true">To</span>
-        <DatePicker
-          id="filter-to"
-          label="To"
-          placeholder="Any day"
-          clearable
-          :min="dayOf('from')"
-          :model-value="dayOf('to')"
-          @update:model-value="list.set({ to: $event })"
-        />
-      </div>
-      <BaseButton v-if="anyFilter" variant="quiet" class="clear-filters" @click="list.reset()">
-        <X aria-hidden="true" />
-        Clear filters
-      </BaseButton>
-    </div>
+    </Transition>
   </div>
 </template>
 
@@ -162,6 +164,17 @@ const showDays = computed(() => !phone.value || daysOpen.value)
 .phone .days-button svg {
   color: var(--color-intaglio);
 }
+/* The same press as the refresh button beside it (not the global 1px nudge). */
+.phone .days-button {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 160ms var(--ease-out-quint);
+}
+.phone .days-button:active {
+  transform: scale(0.97);
+}
 .phone :deep(.refresh) {
   width: 44px;
   padding: 0;
@@ -193,5 +206,16 @@ const showDays = computed(() => !phone.value || daysOpen.value)
 .phone .clear-filters {
   grid-column: 1 / -1;
   justify-self: start;
+}
+/* The days row comes in with a short fade from just above, so the jump of the cards below has a
+   cause you can see. No height animation (layout). Reduced motion keeps the fade only. */
+.phone .days-enter-active {
+  transition:
+    opacity 150ms var(--ease-out-quint),
+    transform 150ms var(--ease-out-quint);
+}
+.phone .days-enter-from {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 </style>

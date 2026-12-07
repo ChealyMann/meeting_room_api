@@ -5,9 +5,10 @@
 // the side panel, the icon tile beside the question, and the booking as a small table
 // so the Admin sees exactly which meeting they act on.
 import { CalendarX2, CircleCheck, CircleX } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, useId, useSlots, type Component } from 'vue'
 
 import BaseButton from '../../components/base/BaseButton.vue'
+import { fadeOutRemoved } from '../../components/base/fadeOutRemoved'
 
 export type BookingAction = 'cancel' | 'approve' | 'reject'
 
@@ -50,6 +51,7 @@ const titleId = useId()
 const effectId = useId()
 const fieldId = useId()
 const card = ref<HTMLElement | null>(null)
+const backdrop = ref<HTMLElement | null>(null)
 const field = ref<HTMLTextAreaElement | null>(null)
 let opener: HTMLElement | null = null
 
@@ -102,16 +104,20 @@ onMounted(async () => {
   if (field.value) field.value.focus()
   else card.value?.querySelector<HTMLElement>('input, button.confirm')?.focus()
 })
+// Closing: the page removes the pop-up (v-if), so it fades out here, 150ms (faster than it came).
+let leaving: HTMLElement | null = null
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey, true)
   if (opener?.isConnected) opener.focus()
+  leaving = backdrop.value
 })
+onUnmounted(() => fadeOutRemoved(leaving))
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="action" appear>
-      <div class="action-backdrop" @click.self="back">
+      <div ref="backdrop" class="action-backdrop" @click.self="back">
         <div
           ref="card"
           class="action-dialog"

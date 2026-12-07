@@ -356,7 +356,8 @@ const statusShown = computed(() => !result.value && !(status.value.text.startsWi
   background: var(--color-sheet);
   transition: background-color 120ms ease;
 }
-.it-line:active .card {
+/* A press on the card, not on its text button: only what will act lights up. */
+.it-line:active:not(:has(.text-act:active)) .card {
   background: var(--color-row-hover);
 }
 .it-line.current .card {
