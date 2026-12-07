@@ -2,9 +2,9 @@
 .offline {
   margin: 16px 0 0;
 }
-/* A phone (owner pick, 7 Dec 2026: look B "Timeline"): the title and its line with no ring (the
-   line already says how many are ready today), the tabs as words with a crimson line under the
-   open one, and the refresh button moves to the filter row. */
+/* A phone (owner pick, 7 Dec 2026: look B "Timeline"): the title alone (no ring, no line), the
+   tabs as words with a crimson line under the open one, and the refresh button moves to the
+   filter row. */
 @media (max-width: 760px) {
   .it-page :deep(.review-head) {
     gap: 12px;
@@ -15,6 +15,10 @@
   }
   .it-page :deep(.review-head h1) {
     font-size: 22px;
+  }
+  /* No line under the title on a phone (owner, 7 Dec 2026): the tabs' numbers say enough. */
+  .it-page :deep(.review-head .sub) {
+    display: none;
   }
   .it-page :deep(.today-ring) {
     display: none;
