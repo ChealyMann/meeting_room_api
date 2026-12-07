@@ -23,7 +23,7 @@ const ticket = (id: number, setup_date: string) => ({
   setup_time: '07:30',
   forwarded_at: '2026-11-04T02:00:00Z',
   assigned_at: '2026-11-04T03:00:00Z',
-  ready_at: null,
+  ready_at: null as string | null,
   missed: false,
   review_notes: [],
   booking: listItem(100 + id, {
