@@ -459,3 +459,82 @@ describe('IT setup', () => {
     expect(facts).toEqual(['Room', 'Where', 'Site', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
   })
 })
+
+// A phone (owner pick, 7 Dec 2026): look B's card and day head, with one filter row.
+const onAPhone = () =>
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+
+describe('IT setup on a phone', () => {
+  it('shows a card per setup: time, title, room, what to set up, staff and the button; no photo', async () => {
+    onAPhone()
+    const { wrapper } = await mountAt()
+    expect(wrapper.findAll('.group-head').map((h) => h.text())).toEqual(['Today·1', 'Tomorrow·1'])
+    const r = row(wrapper, 5)
+    expect(r.classes()).toContain('it-line')
+    expect(r.find('.ref').exists()).toBe(false)
+    expect(r.find('.photo').exists()).toBe(false)
+    expect([r.get('.start').text(), r.get('.end').text()]).toEqual(['08:00', '11:00'])
+    expect(r.find('.when-day').exists()).toBe(false) // the group head says Today
+    expect(r.get('.title').text()).toBe('Training 5')
+    expect(r.findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', 'Note'])
+    expect(r.get('.nobody').text()).toBe('No staff yet')
+    expect(r.get('.state-word').text()).toContain('Starts in')
+    expect(buttons(r)).toEqual(['Assign staff'])
+    // "Next: Assign staff" says no more than the button: left out.
+    expect(row(wrapper, 6).find('.state-word').exists()).toBe(false)
+  })
+
+  it('has Change and Mark ready In progress, and the button opens the pop-up, not the panel', async () => {
+    onAPhone()
+    const { wrapper, router } = await mountAt('/it-setup?tab=in_progress')
+    const r = row(wrapper, 7)
+    expect(r.get('.crew-names').text()).toBe('Sok Pisey')
+    expect(buttons(r)).toEqual(['Change', 'Mark ready'])
+    await r.findAll('button').find((b) => b.text() === 'Mark ready')!.trigger('click')
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    expect(router.currentRoute.value.query.id).toBeUndefined()
+  })
+
+  it('shows two need pills and +N for the rest', async () => {
+    onAPhone()
+    TO_ASSIGN = [ticket(5, '2026-11-05', { items: [{ id: 1, name: 'Projector setup' }, { id: 2, name: 'Microphones' }, { id: 3, name: 'Video call' }] })]
+    const { wrapper } = await mountAt()
+    expect(row(wrapper, 5).findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', '+2'])
+  })
+
+  it('says the day under the time in This week and Later', async () => {
+    onAPhone()
+    TO_ASSIGN = [ticket(5, '2026-11-07')]
+    const { wrapper } = await mountAt()
+    expect(row(wrapper, 5).get('.when-day').text()).toBe('Sat 7 Nov')
+  })
+
+  it('puts search, days and refresh in one row; the days open on press', async () => {
+    onAPhone()
+    const { wrapper } = await mountAt()
+    const bar = wrapper.get('[role="search"]')
+    expect(bar.find('#filter-from').exists()).toBe(false)
+    expect(bar.find('[aria-label="Refresh"]').exists()).toBe(true)
+    const days = bar.get('[aria-label="Pick days"]')
+    expect(days.attributes('aria-expanded')).toBe('false')
+    await days.trigger('click')
+    expect(days.attributes('aria-expanded')).toBe('true')
+    expect(bar.find('#filter-from').exists()).toBe(true)
+  })
+
+  it('opens the days at once, and marks the button, when a day is picked', async () => {
+    onAPhone()
+    const { wrapper } = await mountAt('/it-setup?from=2026-11-05')
+    const days = wrapper.get('[aria-label="Pick days (a day is picked)"]')
+    expect(days.classes()).toContain('on')
+    expect(wrapper.find('#filter-from').exists()).toBe(true)
+  })
+
+  it('keeps the computer look off a phone', async () => {
+    const { wrapper } = await mountAt()
+    expect(wrapper.find('.it-line').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Pick days"]').exists()).toBe(false)
+    expect(wrapper.find('#filter-from').exists()).toBe(true)
+  })
+})

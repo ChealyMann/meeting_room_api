@@ -238,12 +238,16 @@ h2 {
   background: rgba(255, 255, 255, 0.9);
   color: #2a1c13;
 }
-.on-cover .head-actions .icon-btn:hover {
-  background: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .on-cover .head-actions .icon-btn:hover {
+    background: #fff;
+  }
 }
 .panel-body {
   flex: 1;
   overflow-y: auto;
+  /* Scrolling to the end of the panel does not scroll the list behind it. */
+  overscroll-behavior: contain;
   padding: 16px 20px 24px;
 }
 .panel-foot {
@@ -258,6 +262,13 @@ h2 {
 @media (max-width: 760px) {
   .panel {
     width: 100%;
+  }
+  /* Clear of the phone's home bar. */
+  .panel-foot {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .panel-body:last-child {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }
 </style>

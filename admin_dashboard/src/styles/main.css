@@ -89,6 +89,36 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Phones: no grey flash on tap; each control draws its own pressed state. */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Phones: a tap answers at once (no wait for a double-tap zoom), and a long press on a button
+     does not select its words. */
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea,
+  [role='button'],
+  [role='tab'],
+  [tabindex='0'] {
+    touch-action: manipulation;
+  }
+  button,
+  [role='button'],
+  [role='tab'] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Phones: iOS zooms the page into any field under 16px. */
+  @media (max-width: 760px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
   body {
     margin: 0;
@@ -178,14 +208,18 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
     transition:
       background-color 140ms ease,
       border-color 140ms ease,
       color 140ms ease,
       transform 120ms ease;
   }
-  .btn:hover {
-    border-color: var(--color-intaglio);
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+      border-color: var(--color-intaglio);
+    }
   }
   .btn:active {
     transform: translateY(1px);
@@ -195,26 +229,32 @@
     border-color: var(--color-crimson-fill);
     color: #ffffff;
   }
-  .btn.primary:hover {
-    background: var(--color-crimson-deep);
-    border-color: var(--color-crimson-deep);
+  @media (hover: hover) and (pointer: fine) {
+    .btn.primary:hover {
+      background: var(--color-crimson-deep);
+      border-color: var(--color-crimson-deep);
+    }
   }
   .btn.quiet {
     background: transparent;
     border-color: transparent;
     color: var(--color-intaglio);
   }
-  .btn.quiet:hover {
-    background: var(--color-crimson-wash);
-    color: var(--color-crimson);
+  @media (hover: hover) and (pointer: fine) {
+    .btn.quiet:hover {
+      background: var(--color-crimson-wash);
+      color: var(--color-crimson);
+    }
   }
   .btn.danger {
     color: var(--color-crimson);
     border-color: var(--color-danger-line);
   }
-  .btn.danger:hover {
-    background: var(--color-crimson-wash);
-    border-color: var(--color-crimson);
+  @media (hover: hover) and (pointer: fine) {
+    .btn.danger:hover {
+      background: var(--color-crimson-wash);
+      border-color: var(--color-crimson);
+    }
   }
   .btn[disabled] {
     opacity: 0.45;
@@ -255,9 +295,11 @@
       background-color 140ms ease,
       color 140ms ease;
   }
-  .icon-btn:hover {
-    background: var(--color-crimson-wash);
-    color: var(--color-crimson);
+  @media (hover: hover) and (pointer: fine) {
+    .icon-btn:hover {
+      background: var(--color-crimson-wash);
+      color: var(--color-crimson);
+    }
   }
 
   /* Fields */
@@ -315,8 +357,16 @@
   .input::placeholder {
     color: var(--color-placeholder);
   }
-  .input:hover {
-    border-color: var(--color-intaglio);
+  /* Phones: iOS zooms the page into any field under 16px. */
+  @media (max-width: 760px) {
+    .input {
+      font-size: 16px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .input:hover {
+      border-color: var(--color-intaglio);
+    }
   }
   .input:focus,
   .input:focus-visible {
@@ -378,9 +428,11 @@
     text-decoration: underline;
     text-decoration-color: var(--color-danger-line);
   }
-  .summary a:hover {
-    color: var(--color-crimson);
-    text-decoration-color: currentColor;
+  @media (hover: hover) and (pointer: fine) {
+    .summary a:hover {
+      color: var(--color-crimson);
+      text-decoration-color: currentColor;
+    }
   }
 
   /* Toast */
@@ -534,8 +586,10 @@
     cursor: pointer;
     transition: background-color 120ms ease;
   }
-  table.list tbody tr:hover {
-    background: var(--color-row-hover);
+  @media (hover: hover) and (pointer: fine) {
+    table.list tbody tr:hover {
+      background: var(--color-row-hover);
+    }
   }
   table.list tbody tr.is-off td:not(.state-col):not(.row-actions) {
     color: var(--color-ink-off);

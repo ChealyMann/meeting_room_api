@@ -123,10 +123,12 @@ onBeforeUnmount(() => clearInterval(timer))
   text-decoration: none;
   transition: color 120ms ease;
 }
-.path a:hover {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .path a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .path b {
   overflow: hidden;
@@ -163,7 +165,7 @@ onBeforeUnmount(() => clearInterval(timer))
 @media (max-width: 760px) {
   .topbar {
     gap: 8px;
-    padding: 0 16px;
+    padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   }
   .menu {
     display: inline-grid;

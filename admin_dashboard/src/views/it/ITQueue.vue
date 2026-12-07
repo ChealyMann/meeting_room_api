@@ -19,6 +19,7 @@ import StaffAvatar from '../../components/StaffAvatar.vue'
 import EmptyState from '../../components/list/EmptyState.vue'
 import PagingFoot from '../../components/list/PagingFoot.vue'
 import TableSkeleton from '../../components/list/TableSkeleton.vue'
+import { useMediaQuery } from '../../composables/useMediaQuery'
 import { usePanelParam } from '../../composables/usePanelParam'
 import { usePhnomPenhToday } from '../../composables/usePhnomPenhToday'
 import { useResourceList } from '../../composables/useResourceList'
@@ -69,6 +70,11 @@ const now = ref(new Date())
 let tick: ReturnType<typeof setInterval> | undefined
 onMounted(() => (tick = setInterval(() => (now.value = new Date()), 60_000)))
 onBeforeUnmount(() => clearInterval(tick))
+
+// A phone: a small card per setup (owner pick, 7 Dec 2026: look B's card and day head).
+const phone = useMediaQuery('(max-width: 760px)')
+/** The compact row says its day when the group head does not name one day. */
+const groupHasOneDay = (key: string) => !done && (key === 'today' || key === 'tomorrow')
 
 // IT sets up before every session: a booking with several is a row per session still to come.
 const rows = computed(() => setupRows(items.value, now.value, done))
@@ -216,7 +222,7 @@ defineExpose({ live })
 </script>
 
 <template>
-  <div class="queue">
+  <div class="queue" :class="{ phone }">
     <div v-if="error" class="load-error" role="alert">
       <CircleAlert aria-hidden="true" />
       <div>
@@ -237,6 +243,7 @@ defineExpose({ live })
       <section v-for="group in groups" :key="group.key" :aria-labelledby="`group-${group.key}`">
         <div class="group-head" :class="{ today: group.today }">
           <h2 :id="`group-${group.key}`">{{ group.label }}</h2>
+          <span v-if="phone" class="dot" aria-hidden="true">·</span>
           <span class="n mono">{{ group.items.length }}</span>
         </div>
         <ul class="timeline">
@@ -251,6 +258,8 @@ defineExpose({ live })
             :actions="actions"
             :can-assign="!readyOnly"
             :current="panel.id.value === t.id"
+            :compact="phone"
+            :show-day="!groupHasOneDay(group.key)"
             @open="panel.open(t.id)"
             @assign="ask('assign', t)"
             @ready="ask('ready', t)"
@@ -401,6 +410,38 @@ defineExpose({ live })
 .mono {
   font-family: var(--font-mono);
 }
+/* A phone (owner pick, 7 Dec 2026): look B's day head ("Today · 1", no capitals, no line) and
+   look B's cards, one per setup (ITRow). */
+.queue.phone {
+  border-top: 0;
+  /* The end of the list does not pull the page behind it. */
+  overscroll-behavior: contain;
+}
+.phone .group-head {
+  gap: 4px;
+  padding: 14px 4px 8px;
+  border-bottom: 0;
+  box-shadow: none;
+}
+.phone .group-head h2 {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-ink);
+}
+.phone .group-head .dot,
+.phone .group-head .n {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-ink-off);
+}
+.phone .group-head.today h2 {
+  color: var(--color-crimson);
+}
+.phone .timeline {
+  padding: 0 0 8px;
+}
 .load-error {
   display: flex;
   gap: 10px;
@@ -495,6 +536,7 @@ defineExpose({ live })
   margin: 0;
   padding: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
   border: 1px solid var(--color-rule);
   border-radius: 10px;
@@ -510,8 +552,10 @@ defineExpose({ live })
   cursor: pointer;
   transition: background-color 120ms ease;
 }
-.staff-row:hover {
-  background: var(--color-row-hover);
+@media (hover: hover) and (pointer: fine) {
+  .staff-row:hover {
+    background: var(--color-row-hover);
+  }
 }
 .staff-row.on {
   background: var(--color-crimson-wash);
@@ -567,6 +611,13 @@ defineExpose({ live })
   height: 18px;
   margin: 0;
   accent-color: var(--color-crimson);
+}
+/* A phone: fields at 16px, so iOS does not zoom into them. */
+@media (max-width: 760px) {
+  .staff-search input,
+  .note-field textarea {
+    font-size: 16px;
+  }
 }
 /* A phone: the "other setups" line goes under the names, so the names keep their width. */
 @media (max-width: 520px) {

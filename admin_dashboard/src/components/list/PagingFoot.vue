@@ -133,8 +133,10 @@ const SIZE_WORDS = { all: '20', search: 'Rows', unknown: 'Rows', none: 'No match
   font-size: 12px;
   cursor: pointer;
 }
-.pager button:hover {
-  border-color: var(--color-rule-strong);
+@media (hover: hover) and (pointer: fine) {
+  .pager button:hover {
+    border-color: var(--color-rule-strong);
+  }
 }
 .pager button[aria-current='page'] {
   border-color: var(--color-crimson);

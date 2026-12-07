@@ -7,6 +7,9 @@
 // (`session`), with that session's time and "Session 2 of 5". Staff are for all of them, and can be
 // assigned or changed while sessions remain, even on a confirmed booking; Mark ready is once, on
 // the first session (owner decisions, 6 Nov 2026), and confirms the booking.
+// On a phone (`compact`, owner pick 7 Dec 2026: look B's card) it is a small card instead, its
+// time on the left outside it: the title, the room, what to set up as small pills, the status
+// when it says more than the button, the staff and text buttons. No photo, no booker.
 import { MapPin } from 'lucide-vue-next'
 import { computed, toRef } from 'vue'
 
@@ -34,6 +37,10 @@ const props = defineProps<{
   /** false: Mark ready only (IT Staff, owner 3 Dec 2026). */
   canAssign: boolean
   current?: boolean
+  /** A phone: the compact row. */
+  compact?: boolean
+  /** The compact row says its day under the time (the group head does not: This week, Later). */
+  showDay?: boolean
 }>()
 const emit = defineEmits<{ open: []; assign: []; ready: [] }>()
 
@@ -74,10 +81,90 @@ const status = computed(() => {
   if (state.value === 'staffed') return laterSession.value ? again : { text: 'Next: Mark ready', tone: 'next' }
   return { text: 'Next: Assign staff', tone: 'next' }
 })
+/** The buttons this ticket's state allows, the same in both looks. */
+interface Act {
+  key: string
+  label: string
+  aria?: string
+  primary: boolean
+  does: 'assign' | 'ready'
+}
+const acts = computed<Act[]>(() => {
+  if (!props.actions) return []
+  const ready: Act = { key: 'ready', label: 'Mark ready', primary: true, does: 'ready' }
+  if (props.canAssign && (isOpen.value || props.session)) {
+    if (props.ticket.status === 'RECEIVED') return [{ key: 'assign', label: 'Assign staff', primary: true, does: 'assign' }]
+    const change: Act = { key: 'change', label: 'Change', aria: 'Change staff', primary: false, does: 'assign' }
+    return isOpen.value && !laterSession.value ? [change, ready] : [change]
+  }
+  // IT Staff: Mark ready only (owner, 3 Dec 2026).
+  return isOpen.value && !laterSession.value && props.ticket.status === 'ASSIGNED' ? [ready] : []
+})
+
+// --- The compact row (a phone) ---------------------------------------------------------------
+/** What to set up as pills: the first two, then "+2" for the rest (a booker's note counts). */
+const PILLS = 2
+const pillNames = computed(() => [...needs.value.map((n) => n.name), ...(props.ticket.special_requirements ? ['Note'] : [])])
+const pillsMore = computed(() => pillNames.value.length > PILLS + 1)
+const pills = computed(() => {
+  const all = pillNames.value
+  return pillsMore.value ? [...all.slice(0, PILLS), `+${all.length - PILLS}`] : all
+})
+/** "You" for me, so IT Staff see at once who they share the setup with. */
+const crew = computed(() => props.ticket.staff.map((s) => (s.id === meId ? 'You' : s.name_en)).join(', '))
+/** "Next: Mark ready" says no more than its button: left out when the button is there. */
+const statusShown = computed(() => !(status.value.text.startsWith('Next:') && acts.value.length))
 </script>
 
 <template>
+  <li
+    v-if="compact"
+    class="it-line"
+    :class="[`state-${state}`, { current }]"
+    :data-ticket="ticket.id"
+    tabindex="0"
+    @click="emit('open')"
+    @keydown.enter.self="emit('open')"
+  >
+    <div class="when">
+      <span class="start">{{ hhmm(start) }}</span>
+      <span class="end">{{ hhmm(end) }}</span>
+      <span v-if="showDay" class="when-day">{{ day }}</span>
+    </div>
+    <div class="card">
+      <h3 class="title">{{ b.meeting_title }}</h3>
+      <span class="where">
+        {{ b.room.name_en }}<template v-if="more"> · {{ more }}</template>
+      </span>
+      <span v-if="pills.length" class="pills" :title="pillNames.join(', ')">
+        <span v-for="(p, k) in pills" :key="k" class="pill" :class="{ more: pillsMore && k === PILLS }">{{ p }}</span>
+        <span class="sr-only">: {{ pillNames.join(', ') }}</span>
+      </span>
+      <span v-if="statusShown" class="state-word" :class="status.tone">{{ status.text }}</span>
+      <div class="foot">
+        <span v-if="!staffNames.length" class="nobody">No staff yet</span>
+        <span v-else class="crew" :title="`IT Support: ${staffNames.join(', ')}`">
+          <span class="faces"><StaffAvatar v-for="s in ticket.staff" :key="s.id" :name="s.name_en" :photo="s.avatar_url ?? null" :size="20" /></span>
+          <span class="crew-names">{{ crew }}</span>
+        </span>
+        <span v-if="acts.length" class="line-acts" @click.stop @keydown.enter.stop>
+          <button
+            v-for="a in acts"
+            :key="a.key"
+            type="button"
+            class="text-act"
+            :class="{ main: a.primary }"
+            :aria-label="a.aria"
+            @click="a.does === 'assign' ? emit('assign') : emit('ready')"
+          >
+            {{ a.label }}
+          </button>
+        </span>
+      </div>
+    </div>
+  </li>
   <SoftRow
+    v-else
     :class="`state-${state}`"
     :data-ticket="ticket.id"
     :start="hhmm(start)"
@@ -113,15 +200,17 @@ const status = computed(() => {
     <template #status>
       <span class="state-word" :class="status.tone">{{ status.text }}</span>
     </template>
-    <template v-if="actions && canAssign && (isOpen || session)" #actions>
-      <BaseButton v-if="ticket.status === 'RECEIVED'" variant="primary" @click="emit('assign')">Assign staff</BaseButton>
-      <template v-else>
-        <BaseButton aria-label="Change staff" class="change" @click="emit('assign')">Change</BaseButton>
-        <BaseButton v-if="isOpen && !laterSession" variant="primary" @click="emit('ready')">Mark ready</BaseButton>
-      </template>
-    </template>
-    <template v-else-if="actions && !canAssign && isOpen && !laterSession && ticket.status === 'ASSIGNED'" #actions>
-      <BaseButton variant="primary" @click="emit('ready')">Mark ready</BaseButton>
+    <template v-if="acts.length" #actions>
+      <BaseButton
+        v-for="a in acts"
+        :key="a.key"
+        :variant="a.primary ? 'primary' : 'secondary'"
+        :class="{ change: !a.primary }"
+        :aria-label="a.aria"
+        @click="a.does === 'assign' ? emit('assign') : emit('ready')"
+      >
+        {{ a.label }}
+      </BaseButton>
     </template>
   </SoftRow>
 </template>
@@ -172,5 +261,188 @@ const status = computed(() => {
 .change {
   border-color: transparent;
   background: var(--color-field-disabled);
+}
+/* --- The compact row (a phone): look B's card, its time outside on the left ---------------- */
+.it-line {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+.it-line + .it-line {
+  margin-top: 10px;
+}
+.it-line:focus-visible {
+  outline: none;
+}
+.it-line:focus-visible .card {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: 2px;
+}
+.when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.when .start {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.when .end {
+  font-size: 12px;
+  color: var(--color-ink-off);
+}
+/* "Wed 16 Dec" breaks into "Wed" and "16 Dec", so it fits the time's width. */
+.when-day {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-intaglio);
+  text-align: right;
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  background: var(--color-sheet);
+  transition: background-color 120ms ease;
+}
+.it-line:active .card {
+  background: var(--color-row-hover);
+}
+.it-line.current .card {
+  border-color: var(--color-danger-line);
+  background: var(--color-crimson-wash);
+}
+.title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.where {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--color-intaglio);
+}
+/* One line: long names end in "…", and "+2" always shows. */
+.pills {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  margin-top: 2px;
+}
+.pill {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--color-field-disabled);
+  color: var(--color-ink);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pill.more {
+  flex: none;
+}
+.it-line .state-word {
+  font-size: 12px;
+  white-space: normal;
+}
+/* The staff and the buttons share a line; with two buttons the staff get a line of their own. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 4px;
+}
+.nobody,
+.crew {
+  display: flex;
+  flex: 1 1 110px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+.nobody {
+  color: var(--color-warn);
+}
+.crew {
+  color: var(--color-intaglio);
+}
+.crew-names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew .faces > :deep(.staff-avatar) {
+  box-shadow: 0 0 0 2px var(--color-sheet);
+}
+.it-line.current .crew .faces > :deep(.staff-avatar) {
+  box-shadow: 0 0 0 2px var(--color-crimson-wash);
+}
+.crew .faces > :deep(.staff-avatar + .staff-avatar) {
+  margin-left: -5px;
+}
+.line-acts {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-left: auto;
+  margin-right: -8px;
+  cursor: default;
+}
+/* Look B's text buttons: crimson words, 36px high for the thumb. */
+.text-act {
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-intaglio);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.text-act.main {
+  color: var(--color-crimson);
+  font-weight: 600;
+}
+.text-act:active {
+  background: var(--color-crimson-wash);
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .text-act {
+    transition-duration: 1ms;
+  }
 }
 </style>

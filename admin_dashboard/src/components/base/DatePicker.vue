@@ -401,8 +401,10 @@ function onPopKey(event: KeyboardEvent) {
     background-color 120ms ease,
     color 120ms ease;
 }
-.day:hover {
-  background: var(--color-row-hover);
+@media (hover: hover) and (pointer: fine) {
+  .day:hover {
+    background: var(--color-row-hover);
+  }
 }
 .day.other {
   color: var(--color-ink-off);
@@ -449,8 +451,10 @@ function onPopKey(event: KeyboardEvent) {
 .today-link {
   margin-left: auto;
 }
-.link:hover:not(:disabled) {
-  background: var(--color-crimson-wash);
+@media (hover: hover) and (pointer: fine) {
+  .link:hover:not(:disabled) {
+    background: var(--color-crimson-wash);
+  }
 }
 .link:disabled {
   color: var(--color-ink-disabled);

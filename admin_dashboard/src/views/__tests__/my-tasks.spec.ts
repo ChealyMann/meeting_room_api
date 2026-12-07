@@ -178,3 +178,14 @@ describe('My tasks', () => {
     expect(reported).toContainEqual({ route: 'my-tasks', waiting: 2 })
   })
 })
+
+describe('My tasks on a phone', () => {
+  it('says You for me among the staff, with Mark ready on the row', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+    const { wrapper } = await mountAt()
+    const r = wrapper.get('[data-ticket="7"]')
+    expect(r.classes()).toContain('it-line')
+    expect(r.get('.crew-names').text()).toBe('You')
+    expect(r.findAll('button').map((b) => b.text())).toEqual(['Mark ready'])
+  })
+})

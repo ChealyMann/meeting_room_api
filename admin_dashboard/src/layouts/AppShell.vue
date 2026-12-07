@@ -92,8 +92,10 @@ watch(
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
+  /* Clear of the notch (sideways) and the home bar (viewport-fit=cover in index.html). */
   .page {
-    padding: 20px 16px;
+    padding: 20px max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
   }
   .drawer-scrim {
     display: block;

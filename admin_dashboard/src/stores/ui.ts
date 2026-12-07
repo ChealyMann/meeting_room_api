@@ -31,6 +31,8 @@ export const useUiStore = defineStore('ui', () => {
 
   watchEffect(() => {
     document.documentElement.dataset.theme = theme.value
+    // A phone's status bar in the page colour (--color-paper, day and night).
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.value === 'dark' ? '#0e1217' : '#f9f7f5')
   })
 
   function toggleTheme(): void {
