@@ -125,16 +125,19 @@ const result = computed(() => {
   const by = props.ticket.ready_by ? `by ${props.ticket.ready_by.id === meId ? 'you' : props.ticket.ready_by.name_en}` : null
   return { tone: 'ok', text: `Ready${at}`, under: by }
 })
-/** "in 13 min" under the time (owner, 7 Dec 2026), not a line in the card: when it starts is
- *  time, so it sits with the times. */
+/** How soon it starts, as a small pill at the card's top right, only in the last hour (owner pick,
+ *  7 Dec 2026): "in 13m", then "Started". Earlier, the time on the left says enough. */
+const SOON_MIN = 60
 const soonFull = computed(() => (startsSoon.value && status.value.text === startsSoon.value ? startsSoon.value : null))
-/** "in 4h 30m", "in 13m" or "Started": short, so it fits the time's width ("in 4h" over "30m"). */
-const soonShort = computed(() =>
-  soonFull.value?.replace(/^Starts in /, 'in ').replace(/ h\b/, 'h').replace(/ min\b/, 'm') ?? null,
-)
-/** "Next: Mark ready" says no more than its button; the result and "in 13 min" have their own place. */
+const soonPill = computed(() => {
+  if (!soonFull.value) return null
+  const left = (Date.parse(`${date.value}T${hhmm(start.value)}:00+07:00`) - props.now.getTime()) / 60_000
+  if (left > SOON_MIN) return null
+  return soonFull.value.replace(/^Starts in /, 'in ').replace(/ h\b/, 'h').replace(/ min\b/, 'm')
+})
+/** "Next: Mark ready" says no more than its button; the result and how soon it starts have their own place. */
 const statusShown = computed(
-  () => !result.value && !soonShort.value && !(status.value.text.startsWith('Next:') && acts.value.length),
+  () => !result.value && !soonFull.value && !(status.value.text.startsWith('Next:') && acts.value.length),
 )
 </script>
 
@@ -151,12 +154,14 @@ const statusShown = computed(
     <div class="when">
       <span class="start">{{ hhmm(start) }}</span>
       <span class="end">{{ hhmm(end) }}</span>
-      <span v-if="soonShort" class="when-soon"><span aria-hidden="true">{{ soonShort }}</span><span class="sr-only">{{ soonFull }}</span></span>
       <span v-if="showDay" class="when-day">{{ day }}</span>
     </div>
     <div class="rail" aria-hidden="true"><span class="rail-dot" /><span class="rail-line" /></div>
     <div class="card">
-      <h3 class="title">{{ b.meeting_title }}</h3>
+      <div class="card-top">
+        <h3 class="title">{{ b.meeting_title }}</h3>
+        <span v-if="soonPill" class="soon-pill"><span aria-hidden="true">{{ soonPill }}</span><span class="sr-only">{{ soonFull }}</span></span>
+      </div>
       <span class="where">
         {{ b.room.name_en }}<template v-if="place"> · {{ place }}</template><template v-if="more"> · {{ more }}</template>
       </span>
@@ -344,15 +349,6 @@ const statusShown = computed(
   font-size: 12px;
   color: var(--color-ink-off);
 }
-/* "in 13m": crimson, under the times; "in 4h 30m" breaks into "in 4h" and "30m". */
-.when-soon {
-  margin-top: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--color-crimson);
-  text-align: right;
-}
 /* "Wed 16 Dec" breaks into "Wed" and "16 Dec", so it fits the time's width. */
 .when-day {
   margin-top: 4px;
@@ -382,6 +378,28 @@ const statusShown = computed(
 .it-line.current .card {
   border-color: var(--color-danger-line);
   background: var(--color-crimson-wash);
+}
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.card-top .title {
+  flex: 1;
+  min-width: 0;
+}
+/* The last hour before it starts: a small crimson pill beside the title. */
+.soon-pill {
+  flex: none;
+  margin-top: 1px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--color-crimson-wash);
+  color: var(--color-crimson);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .title {
   display: -webkit-box;
