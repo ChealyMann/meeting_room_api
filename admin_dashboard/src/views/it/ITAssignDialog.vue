@@ -62,6 +62,13 @@ const pickedLabel = computed(() => {
   return n === 1 ? pickedPeople.value[0]!.name_en : `${n} picked`
 })
 
+/** On a phone the parts rise in one after the other as the sheet opens (owner pick C, 7 Dec 2026).
+ *  `--i` is each part's place in that order; after the opening, parts that appear later (a search,
+ *  a reload) just show. */
+const settled = ref(false)
+const rise = (i: number) => ({ '--i': Math.min(i, 7) })
+const firstCard = computed(() => (searchable.value ? 2 : 1))
+
 function toggle(id: number) {
   picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id]
 }
@@ -95,6 +102,7 @@ onMounted(async () => {
   document.addEventListener('keydown', onKey, true)
   await nextTick()
   card.value?.querySelector<HTMLElement>('.close')?.focus()
+  setTimeout(() => (settled.value = true), 900)
 })
 // Closing: the page removes the pop-up (v-if), so its last frame is put back for the way out. A
 // phone: the sheet slides back down and the layer behind fades (owner, 7 Dec 2026: "just a slide").
@@ -131,16 +139,16 @@ onUnmounted(() => slideDownRemoved(leaving))
   <Teleport to="body">
     <Transition name="assign" appear>
       <div ref="backdrop" class="assign-backdrop" @click.self="back">
-        <div ref="card" class="assign-dialog" role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="whenId">
+        <div ref="card" class="assign-dialog" :class="{ settled }" role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="whenId">
           <span class="grab" aria-hidden="true" />
-          <div class="head">
+          <div class="head rise" :style="rise(0)">
             <h2 :id="titleId">Assign IT Staff</h2>
             <p :id="whenId" class="when-line"><span class="when">{{ when }}</span> · {{ meeting }}</p>
             <button type="button" class="close" aria-label="Close" :disabled="busy" @click="back"><X aria-hidden="true" /></button>
           </div>
 
           <div class="body">
-            <label v-if="searchable" class="search">
+            <label v-if="searchable" class="search rise" :style="rise(1)">
               <Search aria-hidden="true" />
               <input v-model="search" type="search" placeholder="Search IT Staff" aria-label="Search IT Staff" />
             </label>
@@ -148,7 +156,7 @@ onUnmounted(() => slideDownRemoved(leaving))
               <li v-for="n in 3" :key="n" class="card ghost" aria-hidden="true"><span class="ghost-face" /><span class="ghost-line" /></li>
             </ul>
             <ul v-else class="cards" aria-label="IT Staff">
-              <li v-for="p in shown" :key="p.id">
+              <li v-for="(p, n) in shown" :key="p.id" class="rise" :style="rise(firstCard + n)">
                 <label class="card" :class="{ on: picked.includes(p.id) }">
                   <input type="checkbox" class="sr-only" :checked="picked.includes(p.id)" :disabled="busy" @change="toggle(p.id)" />
                   <StaffAvatar :name="p.name_en" :photo="p.avatar_url" :size="40" tinted />
@@ -170,14 +178,14 @@ onUnmounted(() => slideDownRemoved(leaving))
               <li v-if="!shown.length" class="none">{{ people.length ? 'No IT Staff match.' : 'No IT Staff to pick.' }}</li>
             </ul>
 
-            <label class="note">
+            <label class="note rise" :style="rise(firstCard + shown.length)">
               <span>Note for staff <em>optional</em></span>
               <textarea v-model="notes" rows="2" maxlength="1000" :disabled="busy" />
             </label>
             <p v-if="error" class="error" role="alert">{{ error }}</p>
           </div>
 
-          <div class="foot">
+          <div class="foot rise" :style="rise(firstCard + shown.length + 1)">
             <span class="faces" aria-live="polite">
               <StaffAvatar v-for="p in pickedPeople" :key="p.id" class="face" :name="p.name_en" :photo="p.avatar_url" :size="30" tinted />
               <span v-if="pickedLabel" class="faces-label">{{ pickedLabel }}</span>
@@ -614,6 +622,20 @@ h2 {
   }
   .assign-enter-from .assign-dialog {
     transform: translateY(100%);
+  }
+}
+/* Then the parts rise in one after the other: the title, each person, the note, the foot
+   (owner pick C, 7 Dec 2026), starting as the sheet lands. Phone only, not with reduced motion. */
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .assign-dialog:not(.settled) .rise {
+    animation: rise-in 300ms var(--ease-out-quint) both;
+    animation-delay: calc(110ms + var(--i, 0) * 40ms);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
 }
 /* Reduced motion: no movement, the sheet fades in instead. */
