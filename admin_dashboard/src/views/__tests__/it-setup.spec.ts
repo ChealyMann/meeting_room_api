@@ -480,9 +480,8 @@ describe('IT setup on a phone', () => {
     expect(r.find('.rail .rail-dot').exists()).toBe(true)
     expect(r.findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', 'Note'])
     expect(r.get('.nobody').text()).toBe('No staff yet')
-    // How soon it starts, in full, as a pill just above the card, outside it (owner, 7 Dec 2026).
-    expect(r.get(':scope > .soon-pill').text()).toBe('Starts in 2 h')
-    expect(r.find('.card .soon-pill').exists()).toBe(false)
+    // How soon it starts is not on the phone card for now (owner, 7 Dec 2026).
+    expect(r.text()).not.toContain('Starts in')
     expect(r.find('.state-word').exists()).toBe(false)
     expect(buttons(r)).toEqual(['Assign staff'])
     // "Next: Assign staff" says no more than the button: left out.
