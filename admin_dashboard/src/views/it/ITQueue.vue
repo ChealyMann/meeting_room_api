@@ -481,14 +481,20 @@ defineExpose({ live })
   height: 15px;
   color: var(--color-intaglio);
 }
+/* No browser padding or margin of its own: the words start right after the icon, centred with it,
+   on every phone (owner, 7 Dec 2026). */
 .staff-search input {
   flex: 1;
   min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
   font: inherit;
   font-size: 13.5px;
+  line-height: normal;
 }
 /* The assign pop-up (owner pick, 6 Nov 2026: demo 1, "Avatar list"). */
 .room-box {
