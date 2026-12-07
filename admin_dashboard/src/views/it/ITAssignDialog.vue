@@ -188,7 +188,10 @@ onUnmounted(() => fadeOutRemoved(leaving))
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
-  overflow-y: auto;
+  /* Never a scrollbar here: on a phone the sheet starts below the screen and slides up, and a
+     scrollbar for that half second shifted everything sideways (owner, 7 Dec 2026). The card
+     scrolls inside itself instead (max-height, .body). */
+  overflow: hidden;
   background: rgba(30, 10, 8, 0.32);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
@@ -482,7 +485,8 @@ h2 {
   padding-left: 4px;
 }
 .face {
-  margin-left: -8px;
+  /* A small overlap only, so the initials of the face under it stay whole. */
+  margin-left: -4px;
   box-shadow: 0 0 0 2px var(--color-sheet);
   animation: face-in 220ms var(--ease-out-quint);
 }
