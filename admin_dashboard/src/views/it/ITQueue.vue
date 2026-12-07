@@ -73,8 +73,9 @@ onBeforeUnmount(() => clearInterval(tick))
 
 // A phone: look B's timeline, a small card per setup (owner pick, 7 Dec 2026), and its day head.
 const phone = useMediaQuery('(max-width: 760px)')
-/** The compact row says its day when the group head does not name one day. */
-const groupHasOneDay = (key: string) => !done && (key === 'today' || key === 'tomorrow')
+/** The compact row says its day only in This week and Later, where the group head names no one
+ *  day; on Ready the head's day is enough (owner, 7 Dec 2026). */
+const showDayOf = (key: string) => !done && key !== 'today' && key !== 'tomorrow'
 
 // IT sets up before every session: a booking with several is a row per session still to come.
 const rows = computed(() => setupRows(items.value, now.value, done))
@@ -265,7 +266,7 @@ defineExpose({ live })
             :current="panel.id.value === t.id"
             :compact="phone"
             :place="placeOf(t)"
-            :show-day="!groupHasOneDay(group.key)"
+            :show-day="showDayOf(group.key)"
             @open="panel.open(t.id)"
             @assign="ask('assign', t)"
             @ready="ask('ready', t)"
@@ -446,7 +447,7 @@ defineExpose({ live })
   color: var(--color-crimson);
 }
 .phone .timeline {
-  padding: 0 0 8px;
+  padding: 0;
 }
 .load-error {
   display: flex;

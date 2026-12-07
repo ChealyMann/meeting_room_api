@@ -8,9 +8,10 @@
 // assigned or changed while sessions remain, even on a confirmed booking; Mark ready is once, on
 // the first session (owner decisions, 6 Nov 2026), and confirms the booking.
 // On a phone (`compact`, owner pick 7 Dec 2026: look B "Timeline") it is a small card instead,
-// its time on the left, then a thin line with a ring that joins the day's setups: the title, the room, what to set up as small pills, the status
-// when it says more than the button, the staff and text buttons. No photo, no booker.
-import { MapPin } from 'lucide-vue-next'
+// its time on the left, then a thin line with a ring that joins the day's setups: the title, the
+// room, what to set up as small pills, the status when it says more than the button, and a footer
+// with the staff and the text buttons, or the result (Ready, by whom; Missed). No photo, no booker.
+import { CircleAlert, CircleCheck, MapPin } from 'lucide-vue-next'
 import { computed, toRef } from 'vue'
 
 import type { ITSetup, ITTicketItem } from '../../api/types'
@@ -114,8 +115,18 @@ const pills = computed(() => {
 })
 /** "You" for me, so IT Staff see at once who they share the setup with. */
 const crew = computed(() => props.ticket.staff.map((s) => (s.id === meId ? 'You' : s.name_en)).join(', '))
-/** "Next: Mark ready" says no more than its button: left out when the button is there. */
-const statusShown = computed(() => !(status.value.text.startsWith('Next:') && acts.value.length))
+/** Ready or missed (not a later session's reminder): said in the footer, where the button was
+ *  (owner, 7 Dec 2026), with who pressed Ready under it. */
+const result = computed(() => {
+  if (needsStaff.value || laterSession.value) return null
+  if (state.value === 'missed') return { tone: 'alert', text: 'Missed', under: 'Not marked ready' }
+  if (state.value !== 'ready') return null
+  const at = props.ticket.ready_at ? ` ${phnomPenhClock(new Date(props.ticket.ready_at))}` : ''
+  const by = props.ticket.ready_by ? `by ${props.ticket.ready_by.id === meId ? 'you' : props.ticket.ready_by.name_en}` : null
+  return { tone: 'ok', text: `Ready${at}`, under: by }
+})
+/** "Next: Mark ready" says no more than its button, and the result has its own place. */
+const statusShown = computed(() => !result.value && !(status.value.text.startsWith('Next:') && acts.value.length))
 </script>
 
 <template>
@@ -133,7 +144,7 @@ const statusShown = computed(() => !(status.value.text.startsWith('Next:') && ac
       <span class="end">{{ hhmm(end) }}</span>
       <span v-if="showDay" class="when-day">{{ day }}</span>
     </div>
-    <div class="rail" aria-hidden="true"><span class="ring" /><span class="rail-line" /></div>
+    <div class="rail" aria-hidden="true"><span class="rail-dot" /><span class="rail-line" /></div>
     <div class="card">
       <h3 class="title">{{ b.meeting_title }}</h3>
       <span class="where">
@@ -162,6 +173,10 @@ const statusShown = computed(() => !(status.value.text.startsWith('Next:') && ac
           >
             {{ a.label }}
           </button>
+        </span>
+        <span v-else-if="result" class="result" :class="result.tone">
+          <span class="result-main"><component :is="result.tone === 'ok' ? CircleCheck : CircleAlert" aria-hidden="true" />{{ result.text }}</span>
+          <span v-if="result.under" class="result-under">{{ result.under }}</span>
         </span>
       </div>
     </div>
@@ -268,7 +283,7 @@ const statusShown = computed(() => !(status.value.text.startsWith('Next:') && ac
 /* --- The compact row (a phone): look B "Timeline": time, a line with a ring, the card ------ */
 .it-line {
   display: grid;
-  grid-template-columns: 46px 14px minmax(0, 1fr);
+  grid-template-columns: 50px 14px minmax(0, 1fr);
   column-gap: 8px;
   list-style: none;
   cursor: pointer;
@@ -279,12 +294,13 @@ const statusShown = computed(() => !(status.value.text.startsWith('Next:') && ac
   flex-direction: column;
   align-items: center;
 }
-.ring {
+/* Not ".ring": that is a Tailwind class (a dark box-shadow). */
+.rail-dot {
   flex: none;
   width: 10px;
   height: 10px;
   margin-top: 15px;
-  border: 2px solid color-mix(in srgb, var(--color-off-ring) 65%, var(--color-paper));
+  border: 2px solid color-mix(in srgb, var(--color-off-ring) 70%, var(--color-paper));
   border-radius: 50%;
   background: var(--color-paper);
   box-sizing: border-box;
@@ -428,6 +444,36 @@ const statusShown = computed(() => !(status.value.text.startsWith('Next:') && ac
 }
 .crew .faces > :deep(.staff-avatar + .staff-avatar) {
   margin-left: -5px;
+}
+/* Ready or Missed, on the right of the footer: the word with its icon, then a small line under. */
+.result {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+  text-align: right;
+}
+.result-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.result-main svg {
+  width: 15px;
+  height: 15px;
+}
+.result.ok .result-main {
+  color: var(--color-ok);
+}
+.result.alert .result-main {
+  color: var(--color-crimson);
+}
+.result-under {
+  font-size: 12px;
+  color: var(--color-ink-off);
 }
 .line-acts {
   display: flex;

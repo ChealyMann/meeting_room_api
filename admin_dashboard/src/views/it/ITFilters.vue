@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The filter bar of IT setup and My tasks: search, the setup day range (From, To) and Clear
 // filters, kept in the address (`q`, `from`, `to`) and read by each tab's list (ITQueue).
-// On a phone (owner pick, 7 Dec 2026: look A "Compact rows") it is one row: the search, a
-// calendar button that opens the two days under it, and the refresh button.
+// On a phone (owner pick, 7 Dec 2026: look B "Timeline") it is one row of round controls: the
+// search, a day button ("Any day", or the days picked) that opens the two days under it, and
+// the refresh button.
 import { CalendarDays, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 
@@ -12,6 +13,7 @@ import ListSearch from '../../components/list/ListSearch.vue'
 import RefreshButton from '../../components/list/RefreshButton.vue'
 import { useListQuery } from '../../composables/useListQuery'
 import { useMediaQuery } from '../../composables/useMediaQuery'
+import { formatDay } from '../../utils/time'
 import type { LiveRefresh } from '../../composables/useLiveRefresh'
 
 defineProps<{
@@ -29,8 +31,18 @@ const dayOf = (key: 'from' | 'to') => {
   const value = f.value[key]
   return typeof value === 'string' && DAY.test(value) ? value : null
 }
-/** A day is picked: the phone's calendar button is marked. */
+/** A day is picked: the phone's day button is marked. */
 const anyDay = computed(() => !!(dayOf('from') || dayOf('to')))
+/** The phone's day button: "Any day", "From 5 Dec", "To 9 Dec" or "5 Dec – 9 Dec". */
+const short = (day: string) => formatDay(day).slice(4, -5)
+const daysLabel = computed(() => {
+  const from = dayOf('from')
+  const to = dayOf('to')
+  if (from && to) return from === to ? short(from) : `${short(from)} – ${short(to)}`
+  if (from) return `From ${short(from)}`
+  if (to) return `To ${short(to)}`
+  return 'Any day'
+})
 
 const phone = useMediaQuery('(max-width: 760px)')
 /** The phone's days row: open on press, and open at once when a day is already picked. */
@@ -40,18 +52,22 @@ const showDays = computed(() => !phone.value || daysOpen.value)
 
 <template>
   <div class="filters" :class="{ phone }" role="search">
-    <ListSearch :value="f.q ?? ''" :label="searchLabel" placeholder="Search title or reference" @search="list.set({ q: $event })" />
+    <ListSearch
+      :value="f.q ?? ''"
+      :label="searchLabel"
+      :placeholder="phone ? 'Search' : 'Search title or reference'"
+      @search="list.set({ q: $event })"
+    />
     <template v-if="phone">
       <button
         type="button"
         class="btn days-button"
         :class="{ on: anyDay }"
-        :aria-label="anyDay ? 'Pick days (a day is picked)' : 'Pick days'"
         :aria-expanded="daysOpen"
         aria-controls="it-days"
         @click="daysOpen = !daysOpen"
       >
-        <CalendarDays aria-hidden="true" />
+        <CalendarDays aria-hidden="true" /><span class="sr-only">Pick days: </span>{{ daysLabel }}
       </button>
       <RefreshButton v-if="live" :live="live" />
     </template>
@@ -114,7 +130,7 @@ const showDays = computed(() => !phone.value || daysOpen.value)
   color: var(--color-crimson);
 }
 
-/* A phone: one row (search, days, refresh) with 44px targets; the days open under it. */
+/* A phone: one row of round controls (search, days, refresh), 44px high; the days open under it. */
 .filters.phone {
   flex-wrap: wrap;
   margin: 14px 0 10px;
@@ -126,23 +142,37 @@ const showDays = computed(() => !phone.value || daysOpen.value)
 }
 .phone :deep(.search .input) {
   height: 44px;
-  border-radius: 10px;
+  border-radius: 22px;
 }
 .phone .days-button,
 .phone :deep(.refresh) {
   flex: none;
-  width: 44px;
   height: 44px;
-  padding: 0;
-  border-radius: 10px;
+  border-radius: 22px;
+}
+.phone .days-button {
+  gap: 6px;
+  max-width: 50%;
+  padding: 0 14px;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+.phone .days-button svg {
   color: var(--color-intaglio);
 }
-.phone .days-button svg,
+.phone :deep(.refresh) {
+  width: 44px;
+  padding: 0;
+  color: var(--color-intaglio);
+}
 .phone :deep(.refresh svg) {
   width: 18px;
   height: 18px;
 }
-.days-button.on {
+.phone .days-button.on,
+.phone .days-button.on svg {
   border-color: var(--color-crimson);
   background: var(--color-crimson-wash);
   color: var(--color-crimson);

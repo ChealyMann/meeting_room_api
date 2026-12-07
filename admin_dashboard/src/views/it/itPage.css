@@ -2,41 +2,55 @@
 .offline {
   margin: 16px 0 0;
 }
-/* A phone (owner pick, 7 Dec 2026: look A "Compact rows"): the title with a small ring on its
-   right, the tabs across the whole width, and the refresh button moves to the filter row. */
+/* A phone (owner pick, 7 Dec 2026: look B "Timeline"): the title and its line with no ring (the
+   line already says how many are ready today), the tabs as words with a crimson line under the
+   open one, and the refresh button moves to the filter row. */
 @media (max-width: 760px) {
   .it-page :deep(.review-head) {
     gap: 12px;
   }
   .it-page :deep(.review-head .title) {
-    order: 0;
-    flex: 1;
+    flex-basis: 100%;
     min-width: 0;
   }
   .it-page :deep(.review-head h1) {
     font-size: 22px;
   }
-  .it-page :deep(.today-ring),
-  .it-page :deep(.today-ring svg) {
-    order: 1;
-    width: 40px;
-    height: 40px;
-  }
-  .it-page :deep(.ring-text) {
-    font-size: 11px;
+  .it-page :deep(.today-ring) {
+    display: none;
   }
   .it-page :deep(.tab-switch) {
-    order: 2;
-    display: grid;
+    display: flex;
     flex-basis: 100%;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
+    gap: 22px;
+    padding: 0;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-rule);
+    border-radius: 0;
+    background: none;
+    scrollbar-width: none;
   }
   .it-page :deep(.tab-switch button) {
-    height: 38px;
-    padding: 0 6px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: none;
+    height: 40px;
+    margin-bottom: -1px;
+    padding: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .it-page :deep(.tab-switch button.on) {
+    border-bottom-color: var(--color-crimson);
+    background: none;
+    box-shadow: none;
+    font-weight: 500;
+  }
+  .it-page :deep(.tab-switch em) {
+    margin-left: 5px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: inherit;
   }
   .head-refresh {
     display: none;

@@ -188,4 +188,15 @@ describe('My tasks on a phone', () => {
     expect(r.get('.crew-names').text()).toBe('You')
     expect(r.findAll('button').map((b) => b.text())).toEqual(['Mark ready'])
   })
+
+  it('says Ready and who pressed it in the footer, not in the middle of the card', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+    const { wrapper } = await mountAt('/my-tasks?tab=done')
+    const r = wrapper.get('[data-ticket="3"]')
+    expect(r.get('.foot .result-main').text()).toBe('Ready 15:21')
+    expect(r.get('.foot .result-under').text()).toBe('by you')
+    expect(r.find('.state-word').exists()).toBe(false)
+    expect(r.find('.when-day').exists()).toBe(false) // the day head says the day
+    expect(wrapper.get('[data-ticket="4"] .result-under').text()).toBe('by Chan Bopha')
+  })
 })
