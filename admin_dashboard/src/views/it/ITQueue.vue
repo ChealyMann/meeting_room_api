@@ -149,6 +149,19 @@ type StaffPick = Awaited<ReturnType<typeof listItStaff>>['items'][number]
 const staff = ref<StaffPick[]>([])
 const picked = ref<number[]>([])
 const staffLoading = ref(false)
+/** The IT Staff, without how busy they are, asked once when the page opens (IT Lead only): the
+ *  Assign pop-up shows its people at once and keeps its height while it asks how busy each one is
+ *  on this setup's day. Before, three grey rows turned into two people and the sheet jumped
+ *  (owner's video, 7 Dec 2026). */
+const knownStaff = ref<StaffPick[]>([])
+onMounted(async () => {
+  if (!props.actions || props.readyOnly || done) return
+  try {
+    knownStaff.value = (await listItStaff(api)).items
+  } catch {
+    // the pop-up falls back to grey rows while it loads
+  }
+})
 const toast = useToast()
 
 async function ask(step: Step, ticket: ITTicketItem) {
@@ -162,6 +175,7 @@ async function ask(step: Step, ticket: ITTicketItem) {
     staffLoading.value = true
     try {
       staff.value = (await listItStaff(api, ticket.id)).items
+      knownStaff.value = staff.value
     } catch (err) {
       askError.value = err instanceof ApiError ? err.message : 'Could not load the IT Staff.'
     } finally {
@@ -188,11 +202,12 @@ function busyText(s: StaffPick): string | null {
 /** The Assign pop-up's people, each with one small pill (owner pick V1, 7 Dec 2026): busy at
  *  the same time first (amber), else free that day (green), else how many other setups. */
 const assignPeople = computed<AssignPerson[]>(() =>
-  staff.value.map((s) => {
+  (staffLoading.value ? knownStaff.value : staff.value).map((s) => {
     const clash = busyText(s)
     const load = loadText(s)
     let pill: AssignPerson['pill'] = null
-    if (clash) {
+    if (staffLoading.value) pill = null
+    else if (clash) {
       const first = s.busy![0]!
       const day = (asking.value?.ticket.setups?.length ?? 0) > 1 ? `${formatDay(first.date).slice(0, 3)} ` : ''
       pill = { tone: 'warn', text: `Busy ${day}${first.meeting_start.slice(0, 5)}`, full: clash }
@@ -335,7 +350,7 @@ defineExpose({ live })
       :when="assignWhen"
       :meeting="assignMeeting"
       :people="assignPeople"
-      :loading="staffLoading"
+      :loading="staffLoading && !knownStaff.length"
       :busy="busy"
       :error="askError"
       @back="asking = null"

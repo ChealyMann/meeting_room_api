@@ -127,7 +127,7 @@ onUnmounted(() => fadeOutRemoved(leaving))
               <input v-model="search" type="search" placeholder="Search IT Staff" aria-label="Search IT Staff" />
             </label>
             <ul v-if="loading" class="cards" aria-label="Loading IT Staff">
-              <li v-for="n in 3" :key="n" class="card ghost" aria-hidden="true"><span class="ghost-face" /><span class="ghost-line" /></li>
+              <li v-for="n in 2" :key="n" class="card ghost" aria-hidden="true"><span class="ghost-face" /><span class="ghost-line" /></li>
             </ul>
             <ul v-else class="cards" aria-label="IT Staff">
               <li v-for="p in shown" :key="p.id">

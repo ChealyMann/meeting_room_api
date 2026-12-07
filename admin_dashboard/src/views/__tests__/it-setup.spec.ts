@@ -347,6 +347,9 @@ describe('IT setup', () => {
     await flushPromises()
 
     expect(calls).toContain('GET /api/v1/it/staff?ticket_id=7')
+    // The staff are also asked once when the page opens, so the pop-up shows them at once and
+    // keeps its height while it asks how busy they are (owner's video, 7 Dec 2026).
+    expect(calls).toContain('GET /api/v1/it/staff')
     // One small pill each: free that day, or busy at the same time (before how many others).
     const cards = [...assign()!.querySelectorAll('.card')]
     expect(cards.map((c) => c.querySelector('.pill > span[aria-hidden]')?.textContent)).toEqual(['Free', 'Busy 08:00'])

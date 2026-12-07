@@ -96,6 +96,11 @@ async function mountAt(path = '/my-tasks') {
 const panel = () => document.body.querySelector('.it-panel')?.closest('[role="dialog"]') as HTMLElement | null
 
 describe('My tasks', () => {
+  it('does not ask for the IT Staff list: IT Staff never assign', async () => {
+    await mountAt()
+    expect(calls.some((c) => c.startsWith('GET /api/v1/it/staff'))).toBe(false)
+  })
+
   it('asks for my setups not ready yet, on one page', async () => {
     await mountAt()
     expect(calls).toContain('GET /api/v1/it/tickets?state=in_progress&mine=true&page=1&size=100')
