@@ -96,14 +96,35 @@ onMounted(async () => {
   await nextTick()
   card.value?.querySelector<HTMLElement>('.close')?.focus()
 })
-// Closing: the page removes the pop-up (v-if), so it fades out here, 150ms (faster than it came).
+// Closing: the page removes the pop-up (v-if), so its last frame is put back for the way out. A
+// phone: the sheet slides back down and the layer behind fades (owner, 7 Dec 2026: "just a slide").
+// A computer, or reduced motion: a 150ms fade.
+function slideDownRemoved(el: HTMLElement | null) {
+  const sheet = el?.querySelector<HTMLElement>('.assign-dialog')
+  const phone = window.matchMedia?.('(max-width: 760px)').matches
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!el || !sheet || el.isConnected || !phone || still || typeof el.animate !== 'function') return fadeOutRemoved(el)
+  el.setAttribute('inert', '')
+  el.setAttribute('aria-hidden', 'true')
+  el.style.pointerEvents = 'none'
+  document.body.append(el)
+  const timing = { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' as const }
+  el.animate(
+    [
+      { backgroundColor: 'rgba(30, 10, 8, 0.32)', backdropFilter: 'blur(3px)' },
+      { backgroundColor: 'rgba(30, 10, 8, 0)', backdropFilter: 'blur(0)' },
+    ],
+    timing,
+  )
+  sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], timing).onfinish = () => el.remove()
+}
 let leaving: HTMLElement | null = null
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey, true)
   if (opener?.isConnected) opener.focus()
   leaving = backdrop.value
 })
-onUnmounted(() => fadeOutRemoved(leaving))
+onUnmounted(() => slideDownRemoved(leaving))
 </script>
 
 <template>
@@ -559,8 +580,8 @@ h2 {
   }
 }
 
-/* Opening: a short pop on a computer, a slide up on a phone. Closing fades (fadeOutRemoved).
-   Reduced motion: the global rule keeps the fade and drops the movement. */
+/* Opening: a short pop on a computer, a slide up on a phone. Closing: slideDownRemoved().
+   Reduced motion: no movement, fades only. */
 .assign-enter-active {
   transition: opacity 180ms ease;
 }
@@ -573,7 +594,20 @@ h2 {
 .assign-enter-from .assign-dialog {
   transform: scale(0.96);
 }
+/* A phone: just a slide up (owner, 7 Dec 2026). The sheet itself never fades; only the dark
+   layer behind it does (its colour, not its opacity, so the sheet stays solid). */
 @media (max-width: 760px) {
+  .assign-enter-active {
+    transition:
+      background-color 240ms ease,
+      backdrop-filter 240ms ease;
+  }
+  .assign-enter-from {
+    opacity: 1;
+    background-color: rgba(30, 10, 8, 0);
+    -webkit-backdrop-filter: blur(0);
+    backdrop-filter: blur(0);
+  }
   .assign-enter-active .assign-dialog {
     transition-duration: 320ms;
     transition-timing-function: var(--ease-drawer);
@@ -582,9 +616,14 @@ h2 {
     transform: translateY(100%);
   }
 }
+/* Reduced motion: no movement, the sheet fades in instead. */
 @media (prefers-reduced-motion: reduce) {
+  .assign-enter-active .assign-dialog {
+    transition: opacity 180ms ease;
+  }
   .assign-enter-from .assign-dialog {
     transform: none;
+    opacity: 0;
   }
 }
 </style>
