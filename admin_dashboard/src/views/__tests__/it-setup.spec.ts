@@ -480,8 +480,8 @@ describe('IT setup on a phone', () => {
     expect(r.find('.rail .rail-dot').exists()).toBe(true)
     expect(r.findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', 'Note'])
     expect(r.get('.nobody').text()).toBe('No staff yet')
-    // Two hours ahead: no "Starts in" anywhere on the card; the time on the left says enough.
-    expect(r.find('.soon-pill').exists()).toBe(false)
+    // How soon it starts, in full, as a pill above the title (owner, 7 Dec 2026).
+    expect(r.get('.card .soon-pill').text()).toBe('Starts in 2 h')
     expect(r.find('.state-word').exists()).toBe(false)
     expect(buttons(r)).toEqual(['Assign staff'])
     // "Next: Assign staff" says no more than the button: left out.
@@ -498,21 +498,6 @@ describe('IT setup on a phone', () => {
     await flushPromises()
     expect(dialog()).not.toBeNull()
     expect(router.currentRoute.value.query.id).toBeUndefined()
-  })
-
-  it('shows how soon it starts as a pill only in the last hour (owner pick, 7 Dec 2026)', async () => {
-    onAPhone()
-    const soon = { first_session: { id: 1, date: '2026-11-05', start_time: '06:30', end_time: '08:00' } }
-    TO_ASSIGN = [
-      ticket(5, '2026-11-05', {
-        setups: [{ session_number: 1, date: '2026-11-05', setup_time: '06:00', start_time: '06:30', end_time: '08:00' }],
-        booking: { ...ticket(5, '2026-11-05').booking, ...soon },
-      }),
-    ]
-    const { wrapper } = await mountAt()
-    const pill = row(wrapper, 5).get('.card-top .soon-pill')
-    expect(pill.get('[aria-hidden]').text()).toBe('in 30m')
-    expect(pill.get('.sr-only').text()).toBe('Starts in 30 min')
   })
 
   it('shows two need pills and +N for the rest', async () => {

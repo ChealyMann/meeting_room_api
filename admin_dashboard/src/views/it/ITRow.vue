@@ -125,16 +125,9 @@ const result = computed(() => {
   const by = props.ticket.ready_by ? `by ${props.ticket.ready_by.id === meId ? 'you' : props.ticket.ready_by.name_en}` : null
   return { tone: 'ok', text: `Ready${at}`, under: by }
 })
-/** How soon it starts, as a small pill at the card's top right, only in the last hour (owner pick,
- *  7 Dec 2026): "in 13m", then "Started". Earlier, the time on the left says enough. */
-const SOON_MIN = 60
+/** How soon it starts, in full ("Starts in 4 h 30 min", then "Started"), as a small pill above the
+ *  title, all day long (owner, 7 Dec 2026: show the full info, hide nothing). */
 const soonFull = computed(() => (startsSoon.value && status.value.text === startsSoon.value ? startsSoon.value : null))
-const soonPill = computed(() => {
-  if (!soonFull.value) return null
-  const left = (Date.parse(`${date.value}T${hhmm(start.value)}:00+07:00`) - props.now.getTime()) / 60_000
-  if (left > SOON_MIN) return null
-  return soonFull.value.replace(/^Starts in /, 'in ').replace(/ h\b/, 'h').replace(/ min\b/, 'm')
-})
 /** "Next: Mark ready" says no more than its button; the result and how soon it starts have their own place. */
 const statusShown = computed(
   () => !result.value && !soonFull.value && !(status.value.text.startsWith('Next:') && acts.value.length),
@@ -158,10 +151,8 @@ const statusShown = computed(
     </div>
     <div class="rail" aria-hidden="true"><span class="rail-dot" /><span class="rail-line" /></div>
     <div class="card">
-      <div class="card-top">
-        <h3 class="title">{{ b.meeting_title }}</h3>
-        <span v-if="soonPill" class="soon-pill"><span aria-hidden="true">{{ soonPill }}</span><span class="sr-only">{{ soonFull }}</span></span>
-      </div>
+      <span v-if="soonFull" class="soon-pill">{{ soonFull }}</span>
+      <h3 class="title">{{ b.meeting_title }}</h3>
       <span class="where">
         {{ b.room.name_en }}<template v-if="place"> · {{ place }}</template><template v-if="more"> · {{ more }}</template>
       </span>
@@ -379,20 +370,10 @@ const statusShown = computed(
   border-color: var(--color-danger-line);
   background: var(--color-crimson-wash);
 }
-.card-top {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-.card-top .title {
-  flex: 1;
-  min-width: 0;
-}
-/* The last hour before it starts: a small crimson pill beside the title. */
+/* How soon it starts: a small crimson pill on its own line above the title, so both stay whole. */
 .soon-pill {
-  flex: none;
-  margin-top: 1px;
+  align-self: flex-start;
+  margin-bottom: 2px;
   padding: 2px 8px;
   border-radius: 99px;
   background: var(--color-crimson-wash);
