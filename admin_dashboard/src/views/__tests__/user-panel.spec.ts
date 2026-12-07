@@ -158,11 +158,21 @@ describe('UserPanel', () => {
 
     await click(box('IT Lead'))
 
-    expect(panel().textContent).toContain('Protocol, IT Lead and IT Staff need a division. Choose one on the Details tab first.')
+    expect(panel().textContent).toContain('Staff, Protocol, IT Lead and IT Staff need a division. Choose one on the Details tab first.')
+    expect(button('Save roles')!.disabled).toBe(true)
+  })
+
+  it('counts Staff as a role that needs a division (rooms by province, owner 7 Dec 2026)', async () => {
+    await mountAt('/users?id=7&tab=roles')
+
+    await click(box('Room owner')) // Staff alone is left, and there is no division
+
+    expect(panel().textContent).toContain('need a division')
     expect(button('Save roles')!.disabled).toBe(true)
   })
 
   it('lists the rooms that lost their owner after removing Room owner', async () => {
+    detail.division = { id: 12, name_en: 'Software', name_kh: 'កម្មវិធី' }
     await mountAt('/users?id=7&tab=roles')
 
     await click(box('Room owner'))
@@ -206,6 +216,7 @@ describe('UserPanel', () => {
   it('says to give private rooms a new owner before removing Room owner', async () => {
     const message = 'Assign a new owner for 2 private rooms first.'
     rolesAnswer = () => json({ error: { code: 'OWNER_HAS_PRIVATE_ROOMS', message, fields: { role_codes: message } } }, 409)
+    detail.division = { id: 12, name_en: 'Software', name_kh: 'កម្មវិធី' }
     await mountAt('/users?id=7&tab=roles')
 
     await click(box('Room owner'))

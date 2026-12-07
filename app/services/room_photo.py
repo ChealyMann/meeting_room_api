@@ -21,7 +21,7 @@ from app.models import Room, RoomPhoto
 from app.security import CurrentUser
 from app.services.images import open_image, read_upload, remove_files
 from app.services.records import get_or_404, not_found, save
-from app.services.room import check_can_manage, room_photos
+from app.services.room import check_can_manage, get_visible_room, room_photos
 
 MAIN_SIDE = 2560
 THUMB_SIDE = 400
@@ -74,8 +74,8 @@ def _file_path(upload_dir: Path, url: str) -> Path | None:
 # --- Endpoints -------------------------------------------------------------------------
 
 
-def list_photos(session: Session, room_id: int) -> list[RoomPhoto]:
-    get_or_404(session, Room, room_id)
+def list_photos(session: Session, current: CurrentUser, room_id: int) -> list[RoomPhoto]:
+    get_visible_room(session, current, room_id)
     return room_photos(session, room_id)
 
 

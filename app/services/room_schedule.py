@@ -13,7 +13,7 @@ from app.schemas.room_schedule import RoomDaySchedule, ScheduleItem
 from app.security import CurrentUser
 from app.services import booking_access
 from app.services.clock import now_local
-from app.services.records import get_or_404
+from app.services.room import get_visible_room, visible_rooms
 
 DEFAULT_DAYS = 7
 
@@ -57,7 +57,7 @@ def get_schedule(
     date_to: date | None,
     settings: Settings,
 ) -> list[ScheduleItem]:
-    get_or_404(session, Room, room_id)
+    get_visible_room(session, current, room_id)
     first, last = _range(date_from, date_to, settings)
     rows = session.execute(
         select(BookingSession, Booking)
@@ -86,7 +86,8 @@ def get_day_schedule(
     session: Session, current: CurrentUser, day: date | None, room_ids: list[int] | None
 ) -> list[RoomDaySchedule]:
     """Every room's blocking sessions on one day, in one query (Staff room cards). Without
-    `room_ids`, every active room. Masking is the same as `get_schedule`."""
+    `room_ids`, every active room. Only rooms the user may see (`visible_rooms`): another
+    province's room is left out, also when asked for. Masking is the same as `get_schedule`."""
     if room_ids is not None and len(room_ids) > MAX_DAY_ROOMS:
         raise AppError(
             ErrorCode.VALIDATION_ERROR,
@@ -101,6 +102,9 @@ def get_day_schedule(
         if room_ids is not None
         else room_query.where(Room.is_active.is_(True))
     )
+    visible = visible_rooms(current)
+    if visible is not None:
+        room_query = room_query.where(visible)
     ids = list(session.scalars(room_query))
     rows = session.execute(
         select(BookingSession, Booking)

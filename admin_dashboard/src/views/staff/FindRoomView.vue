@@ -4,6 +4,8 @@
 // Filters are chips (owner pick, 13 Nov 2026): When (one day or day to day, and a time), People,
 // Office, Equipment, and Shared / Private. All of them are asked of the server; with a time, it
 // sends only rooms free then on every day. Each page's day comes in one request.
+// Rooms by province (owner, 7 Dec 2026): the server sends only the rooms of the user's province, so
+// the office chip lists only that province's offices; a user with no office is asked to get one.
 import { Building2, CalendarDays, LoaderCircle, Monitor, Search, Users, X } from 'lucide-vue-next'
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
@@ -32,6 +34,11 @@ const DAY_CHUNK = 200 // the day endpoint's room limit (MAX_DAY_ROOMS)
 const SEARCH_WAIT_MS = 250
 
 const router = useRouter()
+const session = useSessionStore()
+/** The user's province: only its offices are listed (every office for the Admin). */
+const myProvince = computed(() => session.user?.province ?? null)
+/** No office, so no province and no rooms: ask the Admin for one (not the Admin, who sees all). */
+const noOffice = computed(() => !session.isAdmin && !myProvince.value)
 const today = usePhnomPenhToday()
 const rooms = ref<RoomListItem[]>([])
 const total = ref(0)
@@ -119,7 +126,9 @@ async function loadMore() {
   void fillIfEndNear()
 }
 
-onMounted(() => load())
+onMounted(() => {
+  if (!noOffice.value) void load()
+})
 let typing: ReturnType<typeof setTimeout> | undefined
 watch(q, (text) => {
   clearTimeout(typing)
@@ -182,17 +191,17 @@ onMounted(async () => {
   const [o, b, e] = await Promise.allSettled([listOffices(api), listBuildings(api), listEquipment(api)])
   if (o.status === 'fulfilled')
     offices.value = o.value
-      .filter((x) => x.is_active)
+      .filter((x) => x.is_active && (session.isAdmin || x.province?.code === myProvince.value?.code))
       .map((x) => ({ id: x.id, en: x.name_en, kh: x.name_kh ?? '', province: x.province ?? null }))
+  // Only the buildings of the listed offices (when the offices could not load, every building).
+  const shown = new Set(offices.value.map((x) => x.id))
   if (b.status === 'fulfilled')
     buildings.value = b.value
-      .filter((x) => x.is_active)
+      .filter((x) => x.is_active && (o.status !== 'fulfilled' || shown.has(x.location_id)))
       .map((x) => ({ id: x.id, office: x.location_id, en: x.name_en, kh: x.name_kh ?? '' }))
   if (e.status === 'fulfilled') equipmentList.value = e.value.filter((x) => x.is_active).map((x) => ({ id: x.id, name: x.name }))
 })
 const showPlace = computed(() => offices.value.length > 1 || buildings.value.length > 1)
-/** The offices in the user's province come first in the list. */
-const myProvince = computed(() => useSessionStore().user?.province ?? null)
 function pickOffice(id: 'all' | number) {
   office.value = id
   building.value = 'all'
@@ -281,108 +290,114 @@ const KINDS = [
     </header>
     <OfflineNote :live="live" class="offline" />
 
-    <div class="bar" role="search">
-      <label class="st-search">
-        <Search :size="16" aria-hidden="true" />
-        <input v-model="q" type="search" placeholder="Search a room" aria-label="Search rooms" />
-      </label>
-
-      <FilterChip
-        class="chip-when"
-        :label="whenLabel(when, pickDays, today)"
-        :set="whenSet(when, firstDay)"
-        wide
-        @clear="when = anyTime(firstDay)"
-      >
-        <template #icon><CalendarDays :size="16" aria-hidden="true" /></template>
-        <WhenPicker v-model="when" :days="pickDays" :today="today" :now="now()" />
-      </FilterChip>
-
-      <FilterChip class="chip-people" :label="people ? `${people}+ people` : 'People'" :set="!!people" @clear="people = 0">
-        <template #icon><Users :size="16" aria-hidden="true" /></template>
-        <span class="box-lbl">How many people?</span>
-        <div class="stepper">
-          <button type="button" aria-label="Fewer people" :disabled="!people" @click="people = Math.max(0, people - 1)">−</button>
-          <output aria-live="polite">{{ people || 'Any' }}</output>
-          <button type="button" aria-label="More people" @click="people += 1">+</button>
-        </div>
-        <div class="quick">
-          <button v-for="n in PEOPLE" :key="n" type="button" :data-people="n" :class="{ on: people === n }" @click="people = n">{{ n }}+</button>
-        </div>
-      </FilterChip>
-
-      <FilterChip
-        v-if="showPlace"
-        class="chip-place"
-        :label="placeLabel"
-        :set="office !== 'all' || building !== 'all'"
-        @clear="pickOffice('all')"
-      >
-        <template #icon><Building2 :size="16" aria-hidden="true" /></template>
-        <PlaceList :offices="offices" :buildings="buildings" :office="office" :building="building" :mine="myProvince" @pick="pickPlace" />
-      </FilterChip>
-
-      <FilterChip v-if="equipmentList.length" class="chip-equipment" :label="equipmentLabel" :set="equipment.length > 0" @clear="equipment = []">
-        <template #icon><Monitor :size="16" aria-hidden="true" /></template>
-        <span class="box-lbl">The room must have</span>
-        <label v-if="equipmentList.length >= SEARCH_FROM" class="pl-search">
+    <div v-if="noOffice" class="st-empty no-office" role="status">
+      <b>You have no office yet</b>
+      <span>Ask Admin to set your office. Then you can see and book the rooms of your province.</span>
+    </div>
+    <template v-else>
+      <div class="bar" role="search">
+        <label class="st-search">
           <Search :size="16" aria-hidden="true" />
-          <input v-model="equipmentQuery" type="search" placeholder="Search equipment" aria-label="Search equipment" />
+          <input v-model="q" type="search" placeholder="Search a room" aria-label="Search rooms" />
         </label>
-        <p v-if="pickedEquipment.length" class="eq-tags">
-          <span v-for="e in pickedEquipment" :key="e.id" class="eq-tag">
-            {{ e.name }}<button type="button" :aria-label="`Remove ${e.name}`" @click="toggleEquipment(e.id, false)"><X :size="13" aria-hidden="true" /></button>
-          </span>
-          <button type="button" class="eq-clear" @click="equipment = []">Clear</button>
-        </p>
-        <p v-if="!shownEquipment.length" class="eq-none">No equipment matches "{{ equipmentQuery.trim() }}"</p>
-        <div class="checks">
-          <label v-for="e in shownEquipment" :key="e.id">
-            <input type="checkbox" :data-equipment="e.id" :checked="equipment.includes(e.id)" @change="toggleEquipment(e.id, ($event.target as HTMLInputElement).checked)" />
-            {{ e.name }}
-          </label>
-        </div>
-      </FilterChip>
 
-      <div class="st-seg" role="radiogroup" aria-label="Room type">
-        <button
-          v-for="k in KINDS"
-          :key="k[0]"
-          type="button"
-          role="radio"
-          :data-kind="k[0]"
-          :aria-checked="kind === k[0]"
-          :class="{ on: kind === k[0] }"
-          @click="kind = k[0]"
+        <FilterChip
+          class="chip-when"
+          :label="whenLabel(when, pickDays, today)"
+          :set="whenSet(when, firstDay)"
+          wide
+          @clear="when = anyTime(firstDay)"
         >
-          {{ k[1] }}
-        </button>
+          <template #icon><CalendarDays :size="16" aria-hidden="true" /></template>
+          <WhenPicker v-model="when" :days="pickDays" :today="today" :now="now()" />
+        </FilterChip>
+
+        <FilterChip class="chip-people" :label="people ? `${people}+ people` : 'People'" :set="!!people" @clear="people = 0">
+          <template #icon><Users :size="16" aria-hidden="true" /></template>
+          <span class="box-lbl">How many people?</span>
+          <div class="stepper">
+            <button type="button" aria-label="Fewer people" :disabled="!people" @click="people = Math.max(0, people - 1)">−</button>
+            <output aria-live="polite">{{ people || 'Any' }}</output>
+            <button type="button" aria-label="More people" @click="people += 1">+</button>
+          </div>
+          <div class="quick">
+            <button v-for="n in PEOPLE" :key="n" type="button" :data-people="n" :class="{ on: people === n }" @click="people = n">{{ n }}+</button>
+          </div>
+        </FilterChip>
+
+        <FilterChip
+          v-if="showPlace"
+          class="chip-place"
+          :label="placeLabel"
+          :set="office !== 'all' || building !== 'all'"
+          @clear="pickOffice('all')"
+        >
+          <template #icon><Building2 :size="16" aria-hidden="true" /></template>
+          <PlaceList :offices="offices" :buildings="buildings" :office="office" :building="building" :mine="myProvince" @pick="pickPlace" />
+        </FilterChip>
+
+        <FilterChip v-if="equipmentList.length" class="chip-equipment" :label="equipmentLabel" :set="equipment.length > 0" @clear="equipment = []">
+          <template #icon><Monitor :size="16" aria-hidden="true" /></template>
+          <span class="box-lbl">The room must have</span>
+          <label v-if="equipmentList.length >= SEARCH_FROM" class="pl-search">
+            <Search :size="16" aria-hidden="true" />
+            <input v-model="equipmentQuery" type="search" placeholder="Search equipment" aria-label="Search equipment" />
+          </label>
+          <p v-if="pickedEquipment.length" class="eq-tags">
+            <span v-for="e in pickedEquipment" :key="e.id" class="eq-tag">
+              {{ e.name }}<button type="button" :aria-label="`Remove ${e.name}`" @click="toggleEquipment(e.id, false)"><X :size="13" aria-hidden="true" /></button>
+            </span>
+            <button type="button" class="eq-clear" @click="equipment = []">Clear</button>
+          </p>
+          <p v-if="!shownEquipment.length" class="eq-none">No equipment matches "{{ equipmentQuery.trim() }}"</p>
+          <div class="checks">
+            <label v-for="e in shownEquipment" :key="e.id">
+              <input type="checkbox" :data-equipment="e.id" :checked="equipment.includes(e.id)" @change="toggleEquipment(e.id, ($event.target as HTMLInputElement).checked)" />
+              {{ e.name }}
+            </label>
+          </div>
+        </FilterChip>
+
+        <div class="st-seg" role="radiogroup" aria-label="Room type">
+          <button
+            v-for="k in KINDS"
+            :key="k[0]"
+            type="button"
+            role="radio"
+            :data-kind="k[0]"
+            :aria-checked="kind === k[0]"
+            :class="{ on: kind === k[0] }"
+            @click="kind = k[0]"
+          >
+            {{ k[1] }}
+          </button>
+        </div>
+        <button v-if="anySet" type="button" class="clear-all" @click="clear">Clear filters</button>
       </div>
-      <button v-if="anySet" type="button" class="clear-all" @click="clear">Clear filters</button>
-    </div>
 
-    <p v-if="failed" class="st-empty" role="alert"><b>The rooms could not load</b><button type="button" class="st-chip" @click="load()">Try again</button></p>
-    <div v-else-if="rooms.length" class="cards">
-      <RoomCard
-        v-for="room in rooms"
-        :key="room.id"
-        :room="room"
-        :now="lineOf(room)"
-        @details="router.push({ name: 'staff-room', params: { roomId: room.id } })"
-        @book="router.push({ name: 'book', params: { roomId: room.id }, query: bookQuery(when, pickDays) })"
-      />
-    </div>
-    <div v-else-if="!loading && !hasMore" class="st-empty">
-      <b>{{ hasTime(when) ? (isRange(when) ? 'No room is free on all these days' : 'No room is free then') : 'No room matches' }}</b>
-      <span>{{ hasTime(when) ? 'Try another time, fewer days, or fewer filters.' : 'Try other filters, or clear them.' }}</span>
-      <button type="button" class="st-chip clear" @click="clear"><X :size="14" aria-hidden="true" />Clear filters</button>
-    </div>
+      <p v-if="failed" class="st-empty" role="alert"><b>The rooms could not load</b><button type="button" class="st-chip" @click="load()">Try again</button></p>
+      <div v-else-if="rooms.length" class="cards">
+        <RoomCard
+          v-for="room in rooms"
+          :key="room.id"
+          :room="room"
+          :now="lineOf(room)"
+          @details="router.push({ name: 'staff-room', params: { roomId: room.id } })"
+          @book="router.push({ name: 'book', params: { roomId: room.id }, query: bookQuery(when, pickDays) })"
+        />
+      </div>
+      <div v-else-if="!loading && !hasMore" class="st-empty">
+        <b>{{ hasTime(when) ? (isRange(when) ? 'No room is free on all these days' : 'No room is free then') : 'No room matches' }}</b>
+        <span>{{ hasTime(when) ? 'Try another time, fewer days, or fewer filters.' : 'Try other filters, or clear them.' }}</span>
+        <button type="button" class="st-chip clear" @click="clear"><X :size="14" aria-hidden="true" />Clear filters</button>
+      </div>
 
-    <!-- The end of the list: it loads the next rooms as it nears the view; the button is for the keyboard. -->
-    <div v-if="!failed && !loading && hasMore" ref="end" class="more-row">
-      <span v-if="loadingMore" class="loading-more"><LoaderCircle :size="16" class="spin" aria-hidden="true" />Loading more rooms</span>
-      <button v-else type="button" class="st-chip more" @click="loadMore">Show more rooms</button>
-    </div>
+      <!-- The end of the list: it loads the next rooms as it nears the view; the button is for the keyboard. -->
+      <div v-if="!failed && !loading && hasMore" ref="end" class="more-row">
+        <span v-if="loadingMore" class="loading-more"><LoaderCircle :size="16" class="spin" aria-hidden="true" />Loading more rooms</span>
+        <button v-else type="button" class="st-chip more" @click="loadMore">Show more rooms</button>
+      </div>
+    </template>
   </section>
 </template>
 

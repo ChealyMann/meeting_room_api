@@ -47,12 +47,14 @@ def list_rooms(
     free_to: Annotated[str | None, Query(description="HH:MM, after free_from")] = None,
 ) -> Page[RoomListItem]:
     """All filters combine with AND. Search matches English name, Khmer name and short
-    description. Sorted by English name.
+    description. Sorted by English name. Only the Admin sees every room; others see the rooms
+    of their own province, and a room owner also the rooms they own (owner, 7 Dec 2026).
 
     `free_dates` + `free_from` + `free_to` (all three or none): only rooms open at that time
     and with no blocking booking meeting it on any of those dates."""
     result = room_service.list_rooms(
         session,
+        current,
         paging.page,
         paging.size,
         province,
@@ -82,7 +84,10 @@ def list_rooms(
     summary="See one room, with its photos and equipment",
 )
 def get_room(room_id: IdPath, current: AnyUser, session: DbSession) -> RoomDetail:
-    return room_service.build_room_detail(session, room_service.get_room(session, room_id))
+    """404 for a room of another province, as for one that does not exist."""
+    return room_service.build_room_detail(
+        session, room_service.get_visible_room(session, current, room_id)
+    )
 
 
 @router.post("", response_model=RoomDetail, status_code=201, summary="Create a room")

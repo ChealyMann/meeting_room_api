@@ -19,7 +19,7 @@ class User(IdMixin, ActiveMixin, TimestampMixin, Base):
     name_kh: Mapped[str] = mapped_column(String(100))
     name_en: Mapped[str] = mapped_column(String(100))
     title: Mapped[str | None] = mapped_column(String(20))
-    # Required for PROTOCOL, IT_LEAD and IT_STAFF (rule R6); gives the user's province.
+    # Required for STAFF, PROTOCOL, IT_LEAD and IT_STAFF (rule R6); gives the user's province.
     division_id: Mapped[int | None] = mapped_column(
         UnsignedInt,
         ForeignKey("divisions.id", ondelete="RESTRICT", onupdate="RESTRICT"),

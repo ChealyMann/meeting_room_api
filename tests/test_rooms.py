@@ -398,8 +398,12 @@ def _names(response) -> list[str]:
     return [item["name_en"] for item in response.json()["items"]]
 
 
-def test_list_shape(client, as_staff, rooms):
-    response = client.get(URL, headers=as_staff)
+# The rooms here are in Siem Reap and Kampot: the Admin, who sees every province, reads them.
+# Who sees which rooms is in tests/test_rooms_by_province.py (owner, 7 Dec 2026).
+
+
+def test_list_shape(client, as_admin, rooms):
+    response = client.get(URL, headers=as_admin)
     body = response.json()
     assert set(body) == {"items", "page", "size", "total"}
     assert body["total"] == 6
@@ -407,8 +411,8 @@ def test_list_shape(client, as_staff, rooms):
     assert "door_code" not in response.text
 
 
-def test_list_sorted_by_name(client, as_staff, rooms):
-    assert _names(client.get(URL, headers=as_staff)) == [
+def test_list_sorted_by_name(client, as_admin, rooms):
+    assert _names(client.get(URL, headers=as_admin)) == [
         "Angkor Room",
         "Closed Room",
         "Kampot 50% Room",
@@ -418,15 +422,15 @@ def test_list_sorted_by_name(client, as_staff, rooms):
     ]
 
 
-def test_list_item(client, as_staff, rooms, owner):
-    item = client.get(URL, params={"search": "Mekong"}, headers=as_staff).json()["items"][0]
+def test_list_item(client, as_admin, rooms, owner):
+    item = client.get(URL, params={"search": "Mekong"}, headers=as_admin).json()["items"][0]
     assert item["owner"]["id"] == owner.id
     assert (item["start_time"], item["end_time"]) == ("08:00", "18:00")
     assert (item["cover_photo"], item["photo_count"]) == (None, 0)
     assert item["is_bookable"] is True
 
 
-def test_list_cover_photo(client, as_staff, rooms, db_session):
+def test_list_cover_photo(client, as_admin, rooms, db_session):
     room = rooms["mekong"]
     for order, name in ((2, "second"), (1, "first"), (3, "third")):
         db_session.add(
@@ -438,7 +442,7 @@ def test_list_cover_photo(client, as_staff, rooms, db_session):
             )
         )
     db_session.flush()
-    item = client.get(URL, params={"search": "Mekong"}, headers=as_staff).json()["items"][0]
+    item = client.get(URL, params={"search": "Mekong"}, headers=as_admin).json()["items"][0]
     assert item["cover_photo"] == {"url": "/u/first.jpg", "thumbnail_url": "/u/first_t.jpg"}
     assert item["photo_count"] == 3
 
@@ -456,90 +460,90 @@ def test_list_cover_photo(client, as_staff, rooms, db_session):
         ("search=%20%20", None),
     ],
 )
-def test_list_filters(client, as_staff, rooms, query, expected):
-    names = _names(client.get(f"{URL}?{query}", headers=as_staff))
+def test_list_filters(client, as_admin, rooms, query, expected):
+    names = _names(client.get(f"{URL}?{query}", headers=as_admin))
     assert names == (
-        expected if expected is not None else _names(client.get(URL, headers=as_staff))
+        expected if expected is not None else _names(client.get(URL, headers=as_admin))
     )
 
 
-def test_list_filter_ids(client, as_staff, rooms, floor, building, category, owner):
-    assert _names(client.get(f"{URL}?floor_id={floor.id}", headers=as_staff)) == [
+def test_list_filter_ids(client, as_admin, rooms, floor, building, category, owner):
+    assert _names(client.get(f"{URL}?floor_id={floor.id}", headers=as_admin)) == [
         "Angkor Room",
         "Closed Room",
         "Mekong Room",
     ]
-    assert "Tonle Room" in _names(client.get(f"{URL}?building_id={building.id}", headers=as_staff))
+    assert "Tonle Room" in _names(client.get(f"{URL}?building_id={building.id}", headers=as_admin))
     location_id = building.location_id
     assert "Kampot 50% Room" not in _names(
-        client.get(f"{URL}?location_id={location_id}", headers=as_staff)
+        client.get(f"{URL}?location_id={location_id}", headers=as_admin)
     )
-    assert _names(client.get(f"{URL}?category_id={category.id}", headers=as_staff)) == [
+    assert _names(client.get(f"{URL}?category_id={category.id}", headers=as_admin)) == [
         "Angkor Room",
         "Mekong Room",
     ]
-    assert _names(client.get(f"{URL}?owner_id={owner.id}", headers=as_staff)) == ["Mekong Room"]
+    assert _names(client.get(f"{URL}?owner_id={owner.id}", headers=as_admin)) == ["Mekong Room"]
 
 
-def test_list_filter_private(client, as_staff, rooms):
-    assert _names(client.get(f"{URL}?is_private=true", headers=as_staff)) == ["Angkor Room"]
-    public = _names(client.get(f"{URL}?is_private=false", headers=as_staff))
+def test_list_filter_private(client, as_admin, rooms):
+    assert _names(client.get(f"{URL}?is_private=true", headers=as_admin)) == ["Angkor Room"]
+    public = _names(client.get(f"{URL}?is_private=false", headers=as_admin))
     assert len(public) == 5 and "Angkor Room" not in public
 
 
-def test_list_private_rooms_without_owner(client, as_staff, rooms):
+def test_list_private_rooms_without_owner(client, as_admin, rooms):
     # How the Admin finds private rooms nobody is in charge of.
     query = f"{URL}?is_private=true&has_owner=false"
-    assert _names(client.get(query, headers=as_staff)) == ["Angkor Room"]
+    assert _names(client.get(query, headers=as_admin)) == ["Angkor Room"]
 
 
-def test_list_shows_private_label(client, as_staff, rooms):
-    items = client.get(URL, headers=as_staff).json()["items"]
+def test_list_shows_private_label(client, as_admin, rooms):
+    items = client.get(URL, headers=as_admin).json()["items"]
     labels = {item["name_en"]: item["is_private"] for item in items}
     assert labels["Angkor Room"] is True and labels["Mekong Room"] is False
 
 
-def test_list_has_no_owner(client, as_staff, rooms):
-    assert "Mekong Room" not in _names(client.get(f"{URL}?has_owner=false", headers=as_staff))
+def test_list_has_no_owner(client, as_admin, rooms):
+    assert "Mekong Room" not in _names(client.get(f"{URL}?has_owner=false", headers=as_admin))
 
 
-def test_list_equipment_ids_needs_all(client, as_staff, rooms):
+def test_list_equipment_ids_needs_all(client, as_admin, rooms):
     both = f"{rooms['projector'].id},{rooms['screen'].id}"
-    assert _names(client.get(f"{URL}?equipment_ids={both}", headers=as_staff)) == ["Mekong Room"]
+    assert _names(client.get(f"{URL}?equipment_ids={both}", headers=as_admin)) == ["Mekong Room"]
     one = rooms["projector"].id
-    assert _names(client.get(f"{URL}?equipment_ids={one}", headers=as_staff)) == [
+    assert _names(client.get(f"{URL}?equipment_ids={one}", headers=as_admin)) == [
         "Angkor Room",
         "Mekong Room",
     ]
     repeated = f"{one},{one}"
-    assert len(_names(client.get(f"{URL}?equipment_ids={repeated}", headers=as_staff))) == 2
+    assert len(_names(client.get(f"{URL}?equipment_ids={repeated}", headers=as_admin))) == 2
 
 
-def test_list_bookable(client, as_staff, rooms):
+def test_list_bookable(client, as_admin, rooms):
     # Inactive room or building is excluded; an inactive category does not matter (R12).
-    bookable = _names(client.get(f"{URL}?is_bookable=true", headers=as_staff))
+    bookable = _names(client.get(f"{URL}?is_bookable=true", headers=as_admin))
     assert bookable == ["Angkor Room", "Kampot 50% Room", "Mekong Room", "Tonle Room"]
-    unbookable = _names(client.get(f"{URL}?is_bookable=false", headers=as_staff))
+    unbookable = _names(client.get(f"{URL}?is_bookable=false", headers=as_admin))
     assert unbookable == ["Closed Room", "Off Building Room"]
 
 
-def test_list_bookable_flag(client, as_staff, rooms):
-    items = client.get(URL, headers=as_staff).json()["items"]
+def test_list_bookable_flag(client, as_admin, rooms):
+    items = client.get(URL, headers=as_admin).json()["items"]
     flags = {item["name_en"]: item["is_bookable"] for item in items}
     assert flags["Off Building Room"] is False and flags["Tonle Room"] is True
 
 
-def test_deactivated_location_makes_rooms_unbookable(client, as_staff, rooms, building, db_session):
+def test_deactivated_location_makes_rooms_unbookable(client, as_admin, rooms, building, db_session):
     building.location.is_active = False
     db_session.flush()
-    assert "Mekong Room" not in _names(client.get(f"{URL}?is_bookable=true", headers=as_staff))
+    assert "Mekong Room" not in _names(client.get(f"{URL}?is_bookable=true", headers=as_admin))
 
 
-def test_list_paging(client, as_staff, rooms):
-    body = client.get(f"{URL}?size=4&page=2", headers=as_staff).json()
+def test_list_paging(client, as_admin, rooms):
+    body = client.get(f"{URL}?size=4&page=2", headers=as_admin).json()
     assert (body["page"], body["size"], body["total"]) == (2, 4, 6)
     assert [item["name_en"] for item in body["items"]] == ["Off Building Room", "Tonle Room"]
-    past = client.get(f"{URL}?page=9", headers=as_staff).json()
+    past = client.get(f"{URL}?page=9", headers=as_admin).json()
     assert (past["items"], past["total"]) == ([], 6)
 
 
@@ -559,8 +563,8 @@ def test_list_paging(client, as_staff, rooms):
         ("size=0", "size"),
     ],
 )
-def test_list_bad_query(client, as_staff, query, field):
-    response = client.get(f"{URL}?{query}", headers=as_staff)
+def test_list_bad_query(client, as_admin, query, field):
+    response = client.get(f"{URL}?{query}", headers=as_admin)
     assert _error(response) == (422, "VALIDATION_ERROR")
     assert set(_fields(response)) == {field}
 
@@ -572,7 +576,7 @@ def test_list_needs_a_token(client):
 # --- Task 55: GET /rooms/{id} ----------------------------------------------------------
 
 
-def test_get_room(client, as_staff, rooms, db_session):
+def test_get_room(client, as_admin, rooms, db_session):
     room = rooms["mekong"]
     for order in (2, 1):
         db_session.add(
@@ -584,7 +588,7 @@ def test_get_room(client, as_staff, rooms, db_session):
             )
         )
     db_session.flush()
-    response = client.get(f"{URL}/{room.id}", headers=as_staff)
+    response = client.get(f"{URL}/{room.id}", headers=as_admin)
     assert response.status_code == 200
     body = response.json()
     assert set(body) == DETAIL_FIELDS
@@ -603,18 +607,18 @@ def test_get_room(client, as_staff, rooms, db_session):
     assert "door_code" not in response.text
 
 
-def test_get_room_without_photos(client, as_staff, rooms):
-    body = client.get(f"{URL}/{rooms['angkor'].id}", headers=as_staff).json()
+def test_get_room_without_photos(client, as_admin, rooms):
+    body = client.get(f"{URL}/{rooms['angkor'].id}", headers=as_admin).json()
     assert (body["cover_photo"], body["photos"]) == (None, [])
 
 
-def test_get_unknown_room(client, as_staff):
-    assert _error(client.get(f"{URL}/999999", headers=as_staff)) == (404, "NOT_FOUND")
+def test_get_unknown_room(client, as_admin):
+    assert _error(client.get(f"{URL}/999999", headers=as_admin)) == (404, "NOT_FOUND")
 
 
 @pytest.mark.parametrize("bad_id", ["abc", "0", "-1"])
-def test_get_bad_id(client, as_staff, bad_id):
-    assert _error(client.get(f"{URL}/{bad_id}", headers=as_staff)) == (422, "VALIDATION_ERROR")
+def test_get_bad_id(client, as_admin, bad_id):
+    assert _error(client.get(f"{URL}/{bad_id}", headers=as_admin)) == (422, "VALIDATION_ERROR")
 
 
 def test_get_needs_a_token(client, rooms):
@@ -829,12 +833,12 @@ def test_owner_cannot_mark_others_room_private(client, as_owner, make_room, make
     assert _error(patch(client, as_owner, others, {"is_private": True})) == (403, "FORBIDDEN")
 
 
-def test_private_label_changes_nothing_else(client, as_admin, as_staff, room):
+def test_private_label_changes_nothing_else(client, as_admin, room):
     # Still listed, still bookable, still readable by everyone.
     patch(client, as_admin, room, {"is_private": True})
-    detail = client.get(f"{URL}/{room.id}", headers=as_staff).json()
+    detail = client.get(f"{URL}/{room.id}", headers=as_admin).json()
     assert (detail["is_private"], detail["is_bookable"]) == (True, True)
-    assert room.id in [r["id"] for r in client.get(URL, headers=as_staff).json()["items"]]
+    assert room.id in [r["id"] for r in client.get(URL, headers=as_admin).json()["items"]]
 
 
 @pytest.mark.parametrize(
@@ -988,32 +992,32 @@ def _free(client, headers, dates, start, end, **more):
     return client.get(URL, params=params, headers=headers)
 
 
-def test_free_hides_rooms_booked_at_that_time(client, as_staff, booked):
-    names = _names(_free(client, as_staff, MON, "09:00", "10:00"))
+def test_free_hides_rooms_booked_at_that_time(client, as_admin, booked):
+    names = _names(_free(client, as_admin, MON, "09:00", "10:00"))
     assert "Mekong Room" not in names
     assert {"Tonle Room", "Angkor Room"} <= set(names)  # Angkor's booking was cancelled
 
 
-def test_free_on_every_day_of_a_range(client, as_staff, booked):
-    names = _names(_free(client, as_staff, f"{MON},{TUE}", "08:00", "12:00"))
+def test_free_on_every_day_of_a_range(client, as_admin, booked):
+    names = _names(_free(client, as_admin, f"{MON},{TUE}", "08:00", "12:00"))
     assert "Mekong Room" not in names and "Tonle Room" not in names
     assert "Angkor Room" in names
 
 
-def test_back_to_back_is_free(client, as_staff, booked):
-    assert "Mekong Room" in _names(_free(client, as_staff, MON, "10:00", "11:00"))
-    assert "Tonle Room" in _names(_free(client, as_staff, TUE, "12:00", "13:00"))
+def test_back_to_back_is_free(client, as_admin, booked):
+    assert "Mekong Room" in _names(_free(client, as_admin, MON, "10:00", "11:00"))
+    assert "Tonle Room" in _names(_free(client, as_admin, TUE, "12:00", "13:00"))
 
 
-def test_free_only_inside_the_room_hours(client, as_staff, booked, db_session):
+def test_free_only_inside_the_room_hours(client, as_admin, booked, db_session):
     booked["angkor"].start_time = time(7, 0)
     db_session.flush()
-    assert _names(_free(client, as_staff, MON, "07:00", "08:00")) == ["Angkor Room"]
-    assert _names(_free(client, as_staff, MON, "17:30", "18:30")) == []
+    assert _names(_free(client, as_admin, MON, "07:00", "08:00")) == ["Angkor Room"]
+    assert _names(_free(client, as_admin, MON, "17:30", "18:30")) == []
 
 
-def test_free_combines_with_other_filters(client, as_staff, booked):
-    response = _free(client, as_staff, MON, "09:00", "10:00", min_capacity=10)
+def test_free_combines_with_other_filters(client, as_admin, booked):
+    response = _free(client, as_admin, MON, "09:00", "10:00", min_capacity=10)
     assert "Tonle Room" in _names(response)
     assert "Angkor Room" not in _names(response)  # 6 seats
 
@@ -1044,11 +1048,11 @@ def test_free_combines_with_other_filters(client, as_staff, booked):
         ),
     ],
 )
-def test_free_needs_all_three_and_a_real_time(client, as_staff, rooms, params, fields):
-    assert _fields(client.get(URL, params=params, headers=as_staff)) == fields
+def test_free_needs_all_three_and_a_real_time(client, as_admin, rooms, params, fields):
+    assert _fields(client.get(URL, params=params, headers=as_admin)) == fields
 
 
 @pytest.mark.parametrize("value", ["9:00", "25:00", "09:60", "nine"])
-def test_free_times_are_hh_mm(client, as_staff, rooms, value):
+def test_free_times_are_hh_mm(client, as_admin, rooms, value):
     params = {"free_dates": MON, "free_from": value, "free_to": "23:00"}
-    assert "free_from" in _fields(client.get(URL, params=params, headers=as_staff))
+    assert "free_from" in _fields(client.get(URL, params=params, headers=as_admin))

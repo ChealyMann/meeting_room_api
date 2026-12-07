@@ -19,7 +19,7 @@ def _equipment_list(items) -> ItemList[EquipmentOut]:
 def list_room_equipment(
     room_id: IdPath, current: AnyUser, session: DbSession
 ) -> ItemList[EquipmentOut]:
-    return _equipment_list(room_equipment_service.list_room_equipment(session, room_id))
+    return _equipment_list(room_equipment_service.list_room_equipment(session, current, room_id))
 
 
 @router.put("", response_model=ItemList[EquipmentOut], summary="Replace a room's equipment")

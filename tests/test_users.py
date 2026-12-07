@@ -318,7 +318,9 @@ def people(admin, division, make_user, make_division, make_location, make_depart
         "vuthy": make_user(
             name_en="Keo Vuthy", email="vuthy@company.com", roles=["ROOM_OWNER"], is_active=False
         ),
-        "nodiv": make_user(name_en="Ly Nodiv", email="nodiv@company.com", roles=["STAFF"]),
+        "nodiv": make_user(
+            name_en="Ly Nodiv", email="nodiv@company.com", roles=["STAFF"], division_id=None
+        ),
     }
 
 
@@ -514,10 +516,10 @@ def test_set_roles_bad_body(client, headers, member, body):
     assert set(_fields(response)) == {"role_codes"}
 
 
-@pytest.mark.parametrize("role", ["PROTOCOL", "IT_LEAD", "IT_STAFF"])
+@pytest.mark.parametrize("role", ["STAFF", "PROTOCOL", "IT_LEAD", "IT_STAFF"])
 def test_role_needs_division(client, headers, make_user, role):
-    user = make_user(roles=["STAFF"])
-    response = put_roles(client, headers, user, ["STAFF", role])
+    user = make_user(roles=["ROOM_OWNER"], division_id=None)
+    response = put_roles(client, headers, user, ["ROOM_OWNER", role])
     assert _error(response) == (409, "DIVISION_REQUIRED")
     assert _fields(response) == {"role_codes": "This role needs a division."}
 
@@ -549,13 +551,13 @@ def test_remove_own_admin(client, headers, admin):
 
 
 def test_change_own_roles_keeping_admin(client, headers, admin):
-    body = put_roles(client, headers, admin, ["ADMIN", "STAFF"]).json()
-    assert [role["code"] for role in body["roles"]] == ["ADMIN", "STAFF"]
+    body = put_roles(client, headers, admin, ["ADMIN", "ROOM_OWNER"]).json()
+    assert [role["code"] for role in body["roles"]] == ["ADMIN", "ROOM_OWNER"]
 
 
 def test_remove_admin_from_another_admin(client, headers, make_user):
     other = make_user(roles=["ADMIN"])
-    assert put_roles(client, headers, other, ["STAFF"]).status_code == 200
+    assert put_roles(client, headers, other, ["ROOM_OWNER"]).status_code == 200
 
 
 def test_new_roles_apply_on_next_request(client, headers, member, auth_headers):
@@ -652,14 +654,20 @@ def test_patch_null_for_required(client, headers, user, field):
 
 
 @pytest.mark.parametrize("field", ["title", "secondary_email", "phone", "division_id"])
-def test_patch_null_clears_optional(client, headers, user, field):
+def test_patch_null_clears_optional(client, headers, user, field, db_session):
+    from tests.factories import set_roles
+
+    set_roles(db_session, user, ["ROOM_OWNER"])  # Staff need an office (R6)
     response = patch(client, headers, user, {field: None})
     assert response.status_code == 200, response.text
     key = "division" if field == "division_id" else field
     assert response.json()[key] is None
 
 
-def test_clearing_division_clears_department_and_province(client, headers, user):
+def test_clearing_division_clears_department_and_province(client, headers, user, db_session):
+    from tests.factories import set_roles
+
+    set_roles(db_session, user, ["ROOM_OWNER"])  # Staff need an office (R6)
     body = patch(client, headers, user, {"division_id": None}).json()
     assert (body["division"], body["department"], body["province"]) == (None, None, None)
 
@@ -722,7 +730,7 @@ def test_patch_keeps_inactive_references(client, headers, user, division, positi
     assert patch(client, headers, user, body).status_code == 200
 
 
-@pytest.mark.parametrize("role", ["PROTOCOL", "IT_LEAD", "IT_STAFF"])
+@pytest.mark.parametrize("role", ["STAFF", "PROTOCOL", "IT_LEAD", "IT_STAFF"])
 def test_remove_division_from_user_who_needs_it(client, headers, user, role, db_session):
     from tests.factories import set_roles
 

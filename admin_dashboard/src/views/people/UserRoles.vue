@@ -15,7 +15,7 @@ const props = defineProps<{ user: UserDetail; roles: RoleOut[]; self: boolean }>
 const emit = defineEmits<{ saved: [user: UserChanged] }>()
 
 const ORDER = ['ADMIN', 'ROOM_OWNER', 'STAFF', 'PROTOCOL', 'IT_LEAD', 'IT_STAFF']
-const NEED_DIVISION = new Set(['PROTOCOL', 'IT_LEAD', 'IT_STAFF'])
+const NEED_DIVISION = new Set(['STAFF', 'PROTOCOL', 'IT_LEAD', 'IT_STAFF'])
 
 const toast = useToast()
 const ownId = useId()
@@ -90,7 +90,7 @@ async function save() {
     </fieldset>
     <p v-if="needsDivision" :id="warningId" class="warning" role="status">
       <CircleAlert aria-hidden="true" />
-      Protocol, IT Lead and IT Staff need a division. Choose one on the Details tab first.
+      Staff, Protocol, IT Lead and IT Staff need a division. Choose one on the Details tab first.
     </p>
     <div class="foot">
       <BaseButton variant="primary" :busy="saving" :disabled="!dirty || needsDivision" @click="save">

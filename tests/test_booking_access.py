@@ -36,7 +36,7 @@ def world(make_bookable_room, make_user, make_protocol, make_booking, db_session
         protocol=make_protocol(province="PHNOM_PENH"),
         far_protocol=make_protocol(province="SIEM_REAP"),
         admin=make_user(roles=["ADMIN"]),
-        stranger=make_user(roles=["STAFF"]),
+        stranger=make_user(roles=["STAFF"], division_id=None),
         lead=make_user(roles=["IT_LEAD"]),
         current=lambda user: current_for(db_session, user),
     )
