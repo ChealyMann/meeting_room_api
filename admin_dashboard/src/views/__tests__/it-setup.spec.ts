@@ -159,6 +159,8 @@ const row = (wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper'], id: number
 // The row's action buttons; the booker's phone (a click copies it) is not one of them.
 const buttons = (root: { findAll: (s: string) => Array<{ text: () => string }> }) => root.findAll('button:not(.copy-value)').map((b) => b.text())
 const dialog = () => document.body.querySelector('.action-dialog') as HTMLElement | null
+/** The Assign IT Staff pop-up (owner pick V1, 7 Dec 2026). */
+const assign = () => document.body.querySelector('.assign-dialog') as HTMLElement | null
 const panel = () => document.body.querySelector('.it-panel')?.closest('[role="dialog"]') as HTMLElement | null
 
 describe('IT setup', () => {
@@ -222,12 +224,12 @@ describe('IT setup', () => {
     await row(wrapper, 7).findAll('button').find((b) => b.text() === 'Change')!.trigger('click')
     await flushPromises()
 
-    expect(dialog()?.textContent).toContain('Assign IT Staff')
-    const boxes = [...dialog()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+    expect(assign()?.textContent).toContain('Assign IT Staff')
+    const boxes = [...assign()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
     expect(boxes.map((b) => b.checked)).toEqual([false, true])
     boxes[0]!.click()
     await flushPromises()
-    dialog()!.querySelector<HTMLElement>('button.confirm')!.click()
+    assign()!.querySelector<HTMLElement>('button.confirm')!.click()
     await flushPromises()
 
     expect(calls).toContain('PUT /api/v1/it/tickets/7/staff')
@@ -239,7 +241,7 @@ describe('IT setup', () => {
     const { wrapper } = await mountAt()
     await row(wrapper, 5).findAll('button').find((b) => b.text() === 'Assign staff')!.trigger('click')
     await flushPromises()
-    expect(dialog()!.querySelector<HTMLButtonElement>('button.confirm')!.disabled).toBe(true)
+    expect(assign()!.querySelector<HTMLButtonElement>('button.confirm')!.disabled).toBe(true)
   })
 
   it('shows a refusal in the pop-up and reloads', async () => {
@@ -248,12 +250,12 @@ describe('IT setup', () => {
     const before = calls.filter((c) => c.startsWith('GET /api/v1/it/tickets?')).length
     await row(wrapper, 5).findAll('button').find((b) => b.text() === 'Assign staff')!.trigger('click')
     await flushPromises()
-    dialog()!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+    assign()!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
     await flushPromises()
-    dialog()!.querySelector<HTMLElement>('button.confirm')!.click()
+    assign()!.querySelector<HTMLElement>('button.confirm')!.click()
     await flushPromises()
 
-    expect(dialog()?.textContent).toContain('This user is not active IT Staff.')
+    expect(assign()?.textContent).toContain('This user is not active IT Staff.')
     expect(calls.filter((c) => c.startsWith('GET /api/v1/it/tickets?')).length).toBe(before + 1)
   })
 
@@ -345,30 +347,35 @@ describe('IT setup', () => {
     await flushPromises()
 
     expect(calls).toContain('GET /api/v1/it/staff?ticket_id=7')
-    const load = [...dialog()!.querySelectorAll('.staff-row .load')].map((n) => n.textContent?.trim())
-    // Sok Pisey has 2 that day, and one of them is this setup.
-    expect(load).toEqual(['Free that day', '1 other setup that day'])
+    // One small pill each: free that day, or busy at the same time (before how many others).
+    const cards = [...assign()!.querySelectorAll('.card')]
+    expect(cards.map((c) => c.querySelector('.pill > span[aria-hidden]')?.textContent)).toEqual(['Free', 'Busy 08:00'])
+    // The whole sentence for screen readers and on hover.
+    expect(cards.map((c) => c.querySelector('.pill')!.getAttribute('title'))).toEqual(['Free that day', 'Busy at 08:00 · Board Room'])
     // A clash is a warning only: the person can still be picked.
-    const rows = [...dialog()!.querySelectorAll('.staff-row')]
-    expect(rows.map((r) => r.querySelector('.busy')?.textContent?.trim() ?? null)).toEqual([null, 'Busy at 08:00 · Board Room'])
-    expect(rows[1]!.querySelector<HTMLInputElement>('input')!.disabled).toBe(false)
-    expect(dialog()!.querySelector('.room-box')?.textContent).toContain('Training 7')
-    // Only the meeting time: no set-up time anywhere on the IT pages (owner decision, 6 Nov 2026).
-    expect(dialog()!.querySelector('.room-box')?.textContent).toContain('08:00–11:00')
-    expect(dialog()!.textContent).not.toMatch(/set up by/i)
-    expect(dialog()!.querySelector('.picked')?.textContent?.trim()).toBe('1 picked')
-    expect(dialog()!.querySelector('button.confirm')?.textContent?.trim()).toBe('Assign 1 staff')
+    expect(cards[1]!.querySelector<HTMLInputElement>('input')!.disabled).toBe(false)
+    // One line: when in crimson, then the meeting. Only the meeting time: no set-up time
+    // anywhere on the IT pages (owner decision, 6 Nov 2026).
+    expect(assign()!.querySelector('.when')?.textContent).toMatch(/ 08:00$/)
+    expect(assign()!.querySelector('.when-line')?.textContent).toContain('Training 7')
+    expect(assign()!.textContent).not.toMatch(/set up by/i)
+    // The faces of the people picked, then Assign with the count.
+    expect(assign()!.querySelector('.faces-label')?.textContent).toBe('Sok Pisey')
+    expect(assign()!.querySelector('button.confirm')?.getAttribute('aria-label')).toBe('Assign 1 staff')
+    expect(assign()!.querySelector('button.confirm .count')?.textContent).toBe('1')
   })
 
-  it('hides the note box until asked', async () => {
+  it('shows the note box at once, and no search for five people or fewer', async () => {
     const { wrapper } = await mountAt()
     await row(wrapper, 5).findAll('button').find((b) => b.text() === 'Assign staff')!.trigger('click')
     await flushPromises()
-    expect(dialog()!.querySelector('textarea')).toBeNull()
-    expect(dialog()!.querySelector('button.confirm')?.textContent?.trim()).toBe('Assign staff')
-    dialog()!.querySelector<HTMLElement>('button.add-note')!.click()
-    await flushPromises()
-    expect(dialog()!.querySelector('textarea')).not.toBeNull()
+    // The note box is always open (owner, 7 Dec 2026: no click to open it).
+    expect(assign()!.querySelector('textarea')).not.toBeNull()
+    expect(assign()!.querySelector('button.add-note')).toBeNull()
+    expect(assign()!.querySelector('button.confirm')?.getAttribute('aria-label')).toBe('Assign staff')
+    expect(assign()!.querySelector<HTMLButtonElement>('button.confirm')!.disabled).toBe(true)
+    // No search box for five people or fewer.
+    expect(assign()!.querySelector('input[type="search"]')).toBeNull()
   })
 
   it('shows a setup before every session: one row per session still to come', async () => {

@@ -5,7 +5,7 @@
 // assigned IT Staff mark a setup ready, the IT Lead too as a backup (owner, 3 Dec 2026). My tasks
 // has a Done tab too (`mineDone`): my setups made ready or missed, newest first (owner, 3 Dec 2026).
 // The filters live in the address (`from`, `to`, `q`), shared with the page.
-import { CircleAlert, Clock, Plus, Search, TriangleAlert, UserPlus } from 'lucide-vue-next'
+import { CircleAlert, Clock } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { api } from '../../api'
@@ -14,8 +14,6 @@ import { ApiError } from '../../api/errors'
 import { assignStaff, listItStaff, listTicketPage, markReady } from '../../api/it'
 import type { BookingDetail, ITTicketItem, RoomListItem } from '../../api/types'
 import BaseButton from '../../components/base/BaseButton.vue'
-import RoomPhoto from '../../components/RoomPhoto.vue'
-import StaffAvatar from '../../components/StaffAvatar.vue'
 import EmptyState from '../../components/list/EmptyState.vue'
 import PagingFoot from '../../components/list/PagingFoot.vue'
 import TableSkeleton from '../../components/list/TableSkeleton.vue'
@@ -24,10 +22,11 @@ import { usePanelParam } from '../../composables/usePanelParam'
 import { usePhnomPenhToday } from '../../composables/usePhnomPenhToday'
 import { useResourceList } from '../../composables/useResourceList'
 import { useToast } from '../../composables/useToast'
-import { groupByDoneDay, groupBySetupDay, itItemIcon, sessionDate, setupRows, type ItTab, type SetupRow } from '../../utils/itQueue'
+import { groupByDoneDay, groupBySetupDay, sessionDate, setupRows, type ItTab, type SetupRow } from '../../utils/itQueue'
 import { startsAt } from '../../utils/reviewQueue'
 import { formatDay } from '../../utils/time'
 import BookingActionDialog from '../bookings/BookingActionDialog.vue'
+import ITAssignDialog, { type AssignPerson } from './ITAssignDialog.vue'
 import ITPanel from './ITPanel.vue'
 import ITRow from './ITRow.vue'
 
@@ -149,30 +148,24 @@ const askError = ref('')
 type StaffPick = Awaited<ReturnType<typeof listItStaff>>['items'][number]
 const staff = ref<StaffPick[]>([])
 const picked = ref<number[]>([])
-const staffSearch = ref('')
-/** The note box shows when asked, or at once when the setup already has a note. */
-const noteOpen = ref(false)
+const staffLoading = ref(false)
 const toast = useToast()
-
-const shownStaff = computed(() => {
-  const term = staffSearch.value.trim().toLowerCase()
-  return term ? staff.value.filter((s) => `${s.name_en} ${s.name_kh}`.toLowerCase().includes(term)) : staff.value
-})
 
 async function ask(step: Step, ticket: ITTicketItem) {
   asking.value = { step, ticket }
   notes.value = ticket.technician_notes ?? ''
-  noteOpen.value = !!ticket.technician_notes
   askError.value = ''
   picked.value = ticket.staff.map((s) => s.id)
-  staffSearch.value = ''
   if (step === 'assign') {
     // Asked each time: how busy each person is depends on the setup's day and time.
     staff.value = []
+    staffLoading.value = true
     try {
       staff.value = (await listItStaff(api, ticket.id)).items
     } catch (err) {
       askError.value = err instanceof ApiError ? err.message : 'Could not load the IT Staff.'
+    } finally {
+      staffLoading.value = false
     }
   }
 }
@@ -192,16 +185,37 @@ function busyText(s: StaffPick): string | null {
   const day = (asking.value?.ticket.setups?.length ?? 0) > 1 ? `${formatDay(first.date).slice(0, -5)} ` : ''
   return `Busy ${day}at ${first.meeting_start.slice(0, 5)} · ${first.room_name_en}${more}`
 }
-const askNeeds = computed(() =>
-  (asking.value?.ticket.items ?? []).map((item) => {
-    const name = String((item as Record<string, unknown>).name)
-    return { name, ...itItemIcon(name) }
+/** The Assign pop-up's people, each with one small pill (owner pick V1, 7 Dec 2026): busy at
+ *  the same time first (amber), else free that day (green), else how many other setups. */
+const assignPeople = computed<AssignPerson[]>(() =>
+  staff.value.map((s) => {
+    const clash = busyText(s)
+    const load = loadText(s)
+    let pill: AssignPerson['pill'] = null
+    if (clash) {
+      const first = s.busy![0]!
+      const day = (asking.value?.ticket.setups?.length ?? 0) > 1 ? `${formatDay(first.date).slice(0, 3)} ` : ''
+      pill = { tone: 'warn', text: `Busy ${day}${first.meeting_start.slice(0, 5)}`, full: clash }
+    } else if (load === 'Free that day') pill = { tone: 'ok', text: 'Free', full: load }
+    else if (load) pill = { tone: 'plain', text: load.replace(' other', '').replace(' that day', ''), full: load }
+    return { id: s.id, name_en: s.name_en, name_kh: s.name_kh, avatar_url: s.avatar_url, pill }
   }),
 )
-const assignLabel = computed(() => (picked.value.length ? `Assign ${picked.value.length} staff` : 'Assign staff'))
-function toggle(id: number) {
-  picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id]
-}
+/** "Today 14:00", "Tomorrow 09:00", "Tue 8 Dec 09:00": the meeting's start, in crimson. */
+const assignWhen = computed(() => {
+  const first = asking.value?.ticket.booking.first_session
+  if (!first) return ''
+  const next = new Date(`${today.value}T00:00:00Z`)
+  next.setUTCDate(next.getUTCDate() + 1)
+  const day =
+    first.date === today.value ? 'Today' : first.date === next.toISOString().slice(0, 10) ? 'Tomorrow' : formatDay(first.date).slice(0, -5)
+  return `${day} ${first.start_time.slice(0, 5)}`
+})
+const assignMeeting = computed(() => {
+  const b = asking.value?.ticket.booking
+  if (!b) return ''
+  return b.session_count > 1 ? `${b.session_count} sessions · ${b.meeting_title}` : b.meeting_title
+})
 const askTimes = computed(() => {
   const b = asking.value?.ticket.booking
   return b ? `${b.first_session.start_time.slice(0, 5)}–${b.first_session.end_time.slice(0, 5)}` : ''
@@ -314,13 +328,25 @@ defineExpose({ live })
       @ready="ask('ready', openTicket)"
     />
 
+    <ITAssignDialog
+      v-if="asking?.step === 'assign'"
+      v-model:picked="picked"
+      v-model:notes="notes"
+      :when="assignWhen"
+      :meeting="assignMeeting"
+      :people="assignPeople"
+      :loading="staffLoading"
+      :busy="busy"
+      :error="askError"
+      @back="asking = null"
+      @confirm="save"
+    />
     <BookingActionDialog
-      v-if="asking"
+      v-else-if="asking"
       v-model="notes"
       action="approve"
-      :icon="asking.step === 'assign' ? UserPlus : undefined"
-      :title="asking.step === 'assign' ? 'Assign IT Staff' : 'Mark this setup ready?'"
-      :confirm-label="asking.step === 'assign' ? assignLabel : 'Mark ready'"
+      title="Mark this setup ready?"
+      confirm-label="Mark ready"
       field-label="Technician notes (optional)"
       :max="1000"
       :no-field="true"
@@ -328,64 +354,13 @@ defineExpose({ live })
       :reference="asking.ticket.booking.reference_code"
       :day="formatDay(asking.ticket.booking.first_session.date)"
       :times="askTimes"
-      :effect="asking.step === 'assign' ? 'They see it in My tasks.' : 'The room is ready for the meeting. The booking is already confirmed.'"
+      effect="The room is ready for the meeting. The booking is already confirmed."
       :busy="busy"
-      :allowed="asking.step === 'ready' || picked.length > 0"
+      :allowed="true"
       :error="askError"
       @back="asking = null"
       @confirm="save"
-    >
-      <template v-if="asking.step === 'assign'" #summary>
-        <div class="room-box">
-          <RoomPhoto class="room-thumb" :path="thumbOf(asking.ticket)" :alt="asking.ticket.booking.room.name_en" />
-          <div class="room-text">
-            <b>{{ asking.ticket.booking.meeting_title }}</b>
-            <span>
-              {{ asking.ticket.booking.room.name_en }} · {{ formatDay(asking.ticket.booking.first_session.date).slice(0, -5) }} ·
-              <span class="mono">{{ askTimes }}</span>
-              <template v-if="asking.ticket.booking.session_count > 1"> · all {{ asking.ticket.booking.session_count }} sessions</template>
-            </span>
-            <span class="room-needs">
-              <span v-for="n in askNeeds" :key="n.name"><component :is="n.icon" aria-hidden="true" />{{ n.name }}</span>
-            </span>
-          </div>
-        </div>
-      </template>
-      <template v-if="asking.step === 'assign'" #foot-start>
-        <span class="picked"><span class="mono">{{ picked.length }}</span> picked</span>
-      </template>
-
-      <div v-if="asking.step === 'assign'" class="staff-pick">
-        <label class="staff-search">
-          <Search aria-hidden="true" />
-          <input v-model="staffSearch" type="search" placeholder="Search IT Staff" aria-label="Search IT Staff" />
-        </label>
-        <ul class="staff-list" aria-label="IT Staff">
-          <li v-for="s in shownStaff" :key="s.id">
-            <label class="staff-row" :class="{ on: picked.includes(s.id) }">
-              <StaffAvatar :name="s.name_en" :photo="s.avatar_url" :size="36" />
-              <span class="names">
-                <span class="en">{{ s.name_en }}</span>
-                <span class="kh">{{ s.name_kh }}</span>
-                <span v-if="busyText(s)" class="busy" :title="busyText(s)!">
-                  <TriangleAlert aria-hidden="true" /><span class="busy-text">{{ busyText(s) }}</span>
-                </span>
-              </span>
-              <span v-if="loadText(s)" class="load" :class="{ free: loadText(s) === 'Free that day' }">{{ loadText(s) }}</span>
-              <input type="checkbox" :checked="picked.includes(s.id)" :disabled="busy" @change="toggle(s.id)" />
-            </label>
-          </li>
-          <li v-if="!shownStaff.length" class="none">No IT Staff match.</li>
-        </ul>
-        <button v-if="!noteOpen" type="button" class="add-note" @click="noteOpen = true">
-          <Plus aria-hidden="true" />Add a note for staff
-        </button>
-        <label v-else class="note-field">
-          <span>Note for staff <em>optional</em></span>
-          <textarea v-model="notes" rows="2" maxlength="1000" :disabled="busy" />
-        </label>
-      </div>
-    </BookingActionDialog>
+    />
   </div>
 </template>
 
@@ -494,255 +469,5 @@ defineExpose({ live })
   flex: none;
   width: 18px;
   height: 18px;
-}
-.staff-pick {
-  display: grid;
-  gap: 8px;
-  /* Inside the pop-up's 24px sides, like the booking table and the notes box. */
-  margin: 16px 24px 0;
-}
-.staff-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--color-rule-strong);
-  border-radius: 8px;
-  background: var(--color-sheet);
-}
-.staff-search :deep(svg.lucide) {
-  width: 15px;
-  height: 15px;
-  color: var(--color-intaglio);
-}
-/* No browser padding or margin of its own: the words start right after the icon, centred with it,
-   on every phone (owner, 7 Dec 2026). */
-.staff-search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 13.5px;
-  line-height: normal;
-}
-/* The assign pop-up (owner pick, 6 Nov 2026: demo 1, "Avatar list"). */
-.room-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 24px 0;
-  padding: 10px;
-  border-radius: 10px;
-  background: var(--color-paper);
-}
-.room-thumb {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 8px;
-}
-.room-text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  font-size: 12.5px;
-  color: var(--color-intaglio);
-}
-.room-text b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-ink);
-}
-.room-needs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--color-ink);
-}
-.room-needs > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.room-needs :deep(svg.lucide) {
-  width: 13px;
-  height: 13px;
-}
-.staff-list {
-  max-height: 236px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  list-style: none;
-  border: 1px solid var(--color-rule);
-  border-radius: 10px;
-}
-.staff-list li + li {
-  border-top: 1px solid var(--color-rule);
-}
-.staff-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  cursor: pointer;
-  transition: background-color 120ms ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .staff-row:hover {
-    background: var(--color-row-hover);
-  }
-}
-.staff-row.on {
-  background: var(--color-crimson-wash);
-}
-.names {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.names .en {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 500;
-}
-.names .kh {
-  font-family: var(--font-kh);
-  font-size: 12.5px;
-  color: var(--color-intaglio);
-}
-.busy {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  margin-top: 1px;
-  color: var(--color-warn);
-  font-size: 12px;
-  font-weight: 500;
-}
-.busy-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.busy :deep(svg.lucide) {
-  flex: none;
-  width: 13px;
-  height: 13px;
-}
-.load {
-  flex: none;
-  font-size: 12px;
-  color: var(--color-intaglio);
-}
-.load.free {
-  color: var(--color-ok);
-}
-.staff-row input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--color-crimson);
-}
-/* A phone: fields at 16px, so iOS does not zoom into them. */
-@media (max-width: 760px) {
-  .staff-search input,
-  .note-field textarea {
-    font-size: 16px;
-  }
-}
-/* A phone: the "other setups" line goes under the names, so the names keep their width. */
-@media (max-width: 520px) {
-  .staff-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 12px;
-  }
-  .staff-row > :first-child {
-    grid-row: span 2;
-  }
-  .load {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .staff-row input {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-  }
-}
-.staff-list .none {
-  padding: 8px 10px;
-  font-size: 13px;
-  color: var(--color-ink-off);
-}
-.add-note {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-crimson);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.add-note :deep(svg.lucide) {
-  width: 15px;
-  height: 15px;
-}
-.note-field {
-  display: grid;
-  gap: 6px;
-  margin-top: 4px;
-  font-size: 12.5px;
-  font-weight: 500;
-}
-.note-field em {
-  float: right;
-  font-style: normal;
-  font-weight: 400;
-  color: var(--color-intaglio);
-}
-.note-field textarea {
-  min-height: 60px;
-  padding: 8px 10px;
-  border: 1px solid var(--color-rule-strong);
-  border-radius: 8px;
-  background: var(--color-sheet);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  resize: vertical;
-}
-.note-field textarea:focus {
-  border-color: var(--color-crimson);
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.12);
-}
-.picked {
-  align-self: center;
-  margin-right: auto;
-  font-size: 13px;
-  color: var(--color-intaglio);
 }
 </style>

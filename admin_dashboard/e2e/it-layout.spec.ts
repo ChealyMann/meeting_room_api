@@ -138,13 +138,14 @@ for (const width of [1366, 900, 390]) {
     for (const [tab, count] of [['', 3], ['?tab=in_progress', 2], ['?tab=ready', 2]] as const) {
       await page.unrouteAll()
       await signedIn(page, `/it-setup${tab}`)
-      await expect(page.locator('.soft-row')).toHaveCount(count)
+      // A computer has soft rows; a phone (390px) has the timeline cards (owner pick B, 7 Dec 2026).
+      await expect(page.locator('[data-ticket]')).toHaveCount(count)
       expect(await sideways(page)).toBe(0)
       const ring = page.locator('.today-ring')
       await expect(ring).toHaveText('1/3')
       expect(await ring.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none')
       expect((await page.getByRole('tablist').boundingBox())!.width).toBeGreaterThan(200)
-      for (const row of await page.locator('.soft-row').all()) {
+      for (const row of await page.locator('[data-ticket]').all()) {
         const r = (await row.boundingBox())!
         for (const b of await row.locator('button').all()) {
           const box = (await b.boundingBox())!
@@ -153,7 +154,8 @@ for (const width of [1366, 900, 390]) {
         }
       }
     }
-    await expect(page.locator('[data-ticket="7"] .state-word')).toHaveText('Missed · not marked ready')
+    // The soft row says "Missed · not marked ready"; a phone's card says "Missed", then "Not marked ready".
+    await expect(page.locator('[data-ticket="7"]')).toContainText(/Missed.*not marked ready/i)
   })
 
   test(`the assign pop-up and the panel fit at ${width}px`, async ({ page }) => {
@@ -161,17 +163,15 @@ for (const width of [1366, 900, 390]) {
     await signedIn(page, '/it-setup?tab=in_progress')
 
     await page.locator('[data-ticket="4"]').getByRole('button', { name: 'Change staff' }).first().click()
-    const dialog = page.getByRole('alertdialog')
-    await expect(dialog).toContainText('Assign IT Staff')
+    const dialog = page.getByRole('dialog', { name: 'Assign IT Staff' })
     await expect(dialog.locator('input[type="checkbox"]')).toHaveCount(2)
-    await expect(dialog.locator('.load')).toHaveText(['Free that day', '2 other setups that day'])
-    await expect(dialog.locator('.busy')).toHaveText(['Busy at 23:30 · Mekong Room with a fairly long English name'])
-    await expect(dialog.locator('.picked')).toHaveText('2 picked')
-    await expect(dialog.locator('button.confirm')).toHaveText('Assign 2 staff')
+    await expect(dialog.locator('.pill > span[aria-hidden]')).toHaveText(['Free', 'Busy 23:30'])
+    await expect(dialog.locator('.faces-label')).toHaveText('2 picked')
+    await expect(dialog.locator('button.confirm')).toHaveAccessibleName('Assign 2 staff')
     const d = (await dialog.boundingBox())!
     expect(d.x).toBeGreaterThanOrEqual(0)
     expect(d.x + d.width).toBeLessThanOrEqual(width)
-    for (const part of await dialog.locator('.staff-row, .busy, .room-box, .foot button').all()) {
+    for (const part of await dialog.locator('.card, .pill, .when-line, .foot button').all()) {
       const box = (await part.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(d.x)
       expect(box.x + box.width).toBeLessThanOrEqual(d.x + d.width + 0.5)
@@ -202,10 +202,11 @@ test('a booking with several sessions: one row per session, and the pop-up names
   await expect(page.locator('.soft-row').first()).not.toContainText(/set up by/i)
 
   await rows.nth(1).getByRole('button', { name: 'Assign staff' }).click()
-  const dialog = page.getByRole('alertdialog')
-  await expect(dialog.locator('.room-box')).toContainText('all 3 sessions')
-  await expect(dialog.locator('.staff-row')).toHaveCount(2)
-  await expect(dialog.locator('.busy')).toContainText(/^Busy \w{3} \d{1,2} \w{3} at 23:30/)
+  const dialog = page.getByRole('dialog', { name: 'Assign IT Staff' })
+  await expect(dialog.locator('.when-line')).toContainText('3 sessions')
+  await expect(dialog.locator('.card')).toHaveCount(2)
+  await expect(dialog.locator('.pill.warn > span[aria-hidden]')).toHaveText(/^Busy \w{3} 23:30$/)
+  await expect(dialog.locator('.pill.warn')).toHaveAttribute('title', /^Busy \w{3} \d{1,2} \w{3} at 23:30/)
   await expect(dialog).not.toContainText(/set up by/i)
 })
 
@@ -220,12 +221,13 @@ test('only the list scrolls, never the page, when the setups do not fit', async 
   expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0)
 })
 
-test('IT Staff land on My tasks with no buttons on the rows', async ({ page }) => {
+test('IT Staff land on My tasks, with only Mark ready on the rows', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await signedIn(page, '/', ['IT_STAFF'])
 
   await expect(page).toHaveURL(/\/my-tasks$/)
-  await expect(page.locator('.soft-row')).toHaveCount(2)
-  await expect(page.locator('.soft-row button')).toHaveCount(0)
+  await expect(page.locator('[data-ticket]')).toHaveCount(2)
+  // IT Staff press Mark ready themselves (owner, 3 Dec 2026); assigning stays with the IT Lead.
+  for (const label of await page.locator('[data-ticket] button').allTextContents()) expect(label.trim()).toBe('Mark ready')
   expect(await sideways(page)).toBe(0)
 })
