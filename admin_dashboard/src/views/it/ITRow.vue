@@ -125,8 +125,8 @@ const result = computed(() => {
   const by = props.ticket.ready_by ? `by ${props.ticket.ready_by.id === meId ? 'you' : props.ticket.ready_by.name_en}` : null
   return { tone: 'ok', text: `Ready${at}`, under: by }
 })
-/** How soon it starts, in full ("Starts in 4 h 30 min", then "Started"), as a small pill above the
- *  title, all day long (owner, 7 Dec 2026: show the full info, hide nothing). */
+/** How soon it starts, in full ("Starts in 4 h 30 min", then "Started"), as a small pill just above
+ *  the card, outside it, all day long (owner, 7 Dec 2026: show the full info, hide nothing). */
 const soonFull = computed(() => (startsSoon.value && status.value.text === startsSoon.value ? startsSoon.value : null))
 /** "Next: Mark ready" says no more than its button; the result and how soon it starts have their own place. */
 const statusShown = computed(
@@ -144,14 +144,14 @@ const statusShown = computed(
     @click="emit('open')"
     @keydown.enter.self="emit('open')"
   >
+    <span v-if="soonFull" class="soon-pill">{{ soonFull }}</span>
     <div class="when">
       <span class="start">{{ hhmm(start) }}</span>
       <span class="end">{{ hhmm(end) }}</span>
       <span v-if="showDay" class="when-day">{{ day }}</span>
     </div>
-    <div class="rail" aria-hidden="true"><span class="rail-dot" /><span class="rail-line" /></div>
+    <div class="rail" aria-hidden="true"><span v-if="soonFull" class="rail-top" /><span class="rail-dot" /><span class="rail-line" /></div>
     <div class="card">
-      <span v-if="soonFull" class="soon-pill">{{ soonFull }}</span>
       <h3 class="title">{{ b.meeting_title }}</h3>
       <span class="where">
         {{ b.room.name_en }}<template v-if="place"> · {{ place }}</template><template v-if="more"> · {{ more }}</template>
@@ -290,9 +290,22 @@ const statusShown = computed(
 .it-line {
   display: grid;
   grid-template-columns: 50px 14px minmax(0, 1fr);
+  grid-template-rows: auto auto;
   column-gap: 8px;
   list-style: none;
   cursor: pointer;
+}
+.when {
+  grid-column: 1;
+  grid-row: 2;
+}
+.rail {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.card {
+  grid-column: 3;
+  grid-row: 2;
 }
 /* The line runs down the gap under each card too, so a day's setups are joined. */
 .rail {
@@ -310,6 +323,20 @@ const statusShown = computed(
   border-radius: 50%;
   background: var(--color-paper);
   box-sizing: border-box;
+}
+/* Over the pill's row the line goes on from the card above (not over a day's first card), and
+   the dot stays level with its card's top. */
+.rail-top {
+  flex: none;
+  width: 2px;
+  height: 41px; /* 26px pill row + the dot's 15px */
+  background: var(--color-rule);
+}
+.it-line:first-child .rail-top {
+  background: none;
+}
+.rail-top + .rail-dot {
+  margin-top: 0;
 }
 .rail-line {
   flex: 1;
@@ -370,11 +397,17 @@ const statusShown = computed(
   border-color: var(--color-danger-line);
   background: var(--color-crimson-wash);
 }
-/* How soon it starts: a small crimson pill on its own line above the title, so both stay whole. */
+/* How soon it starts: a small crimson pill just above the card, outside it (owner, 7 Dec 2026).
+   Its row is 26px (20 + 6), so the rail knows where the card starts. */
 .soon-pill {
-  align-self: flex-start;
-  margin-bottom: 2px;
-  padding: 2px 8px;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: start;
+  box-sizing: border-box;
+  height: 20px;
+  margin-bottom: 6px;
+  padding: 0 8px;
+  line-height: 20px;
   border-radius: 99px;
   background: var(--color-crimson-wash);
   color: var(--color-crimson);
