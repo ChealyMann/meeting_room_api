@@ -304,7 +304,7 @@ const statusShown = computed(
   flex: none;
   width: 10px;
   height: 10px;
-  margin-top: 15px;
+  margin-top: 21px;
   border: 2px solid color-mix(in srgb, var(--color-off-ring) 70%, var(--color-paper));
   border-radius: 50%;
   background: var(--color-paper);
@@ -326,7 +326,7 @@ const statusShown = computed(
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  padding-top: 10px;
+  padding-top: 16px;
   font-variant-numeric: tabular-nums;
 }
 .when .start {
@@ -348,16 +348,18 @@ const statusShown = computed(
   color: var(--color-intaglio);
   text-align: right;
 }
+/* Room to breathe (owner, 7 Dec 2026): more space inside the card, between its lines and between
+   cards. */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
-  margin-bottom: 10px;
-  padding: 10px 12px;
+  margin-bottom: 16px;
+  padding: 16px 16px 14px;
   border: 1px solid var(--color-rule);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--color-sheet);
   transition: background-color 120ms ease;
 }
@@ -391,14 +393,17 @@ const statusShown = computed(
 /* One line: long names end in "…", and "+2" always shows. */
 .pills {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
   min-width: 0;
-  margin-top: 2px;
+  margin-top: 4px;
 }
+/* Whole words: the pills go onto a second line rather than end in "…". */
 .pill {
   flex: 0 1 auto;
   min-width: 0;
-  padding: 2px 8px;
+  max-width: 100%;
+  padding: 3px 10px;
   overflow: hidden;
   border-radius: 99px;
   background: var(--color-field-disabled);
@@ -420,7 +425,7 @@ const statusShown = computed(
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
-  margin-top: 4px;
+  margin-top: 10px;
 }
 .nobody,
 .crew {

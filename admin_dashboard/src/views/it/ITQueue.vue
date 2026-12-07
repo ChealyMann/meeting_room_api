@@ -461,7 +461,7 @@ defineExpose({ live })
 }
 .phone .group-head {
   gap: 4px;
-  padding: 14px 4px 8px;
+  padding: 20px 4px 10px;
   border-bottom: 0;
   box-shadow: none;
 }
