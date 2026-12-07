@@ -5,8 +5,8 @@
 // (Free, Busy 14:00, 2 setups) and a round check; the note box, always open (owner, 7 Dec 2026:
 // no click to open it); and a foot with the faces of the
 // people picked and a round Assign button with the count. No booking box, no needs, no search for
-// 5 or fewer (it comes back above 5). A centred card on a computer, a floating sheet from the
-// bottom on a phone, with no animation at all (owner, 7 Dec 2026). Mark ready, Approve and Reject
+// 5 or fewer (it comes back above 5). A centred card on a computer, a bottom sheet docked to the
+// sides and the bottom on a phone, with no animation at all (owner, 7 Dec 2026). Mark ready, Approve and Reject
 // keep the Ledger pop-up (BookingActionDialog).
 import { CircleCheck, Search, TriangleAlert, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
@@ -504,20 +504,22 @@ h2 {
   font-size: 12px;
 }
 
-/* A phone: a sheet that floats up from the bottom, 8px from the edges. */
+/* A phone: a bottom sheet, docked to the sides and the bottom. */
 @media (max-width: 760px) {
   .assign-backdrop {
     /* No blur on a phone: blurring the whole page is slow there, and the layer showed up late. */
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     place-items: end stretch;
-    padding: 8px;
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    padding: 0;
   }
+  /* A docked bottom sheet (owner, 7 Dec 2026): it touches the sides and the bottom, only its top
+     corners are round, and it keeps room for the iPhone home bar under the foot. */
   .assign-dialog {
     max-width: none;
-    max-height: calc(100dvh - 48px);
-    border-radius: 28px;
+    max-height: calc(100dvh - 40px);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -10px 30px rgba(23, 4, 4, 0.16);
   }
   .grab {
     display: block;
@@ -536,7 +538,7 @@ h2 {
     font-size: 16px;
   }
   .foot {
-    padding: 14px 14px 12px;
+    padding: 14px 14px max(14px, env(safe-area-inset-bottom));
   }
 }
 
