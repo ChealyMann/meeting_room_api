@@ -182,13 +182,19 @@ def make_user(
 ) -> User:
     """An active user who does not need to change their password, unless told otherwise.
 
-    IT Lead and IT Staff need an office (R6), and their province sets what an IT Lead sees
-    (owner, 17 Nov 2026): with no `division` given they work in a Phnom Penh office. Pass
+    Staff, IT Lead and IT Staff need an office (R6), and its province sets the rooms they see
+    (owner, 7 Dec 2026) and what an IT Lead sees (17 Nov 2026). A room owner sees the rooms of
+    their province too. With no `division` given, these users work in a Phnom Penh office. Pass
     `division_id=None` for one with no office."""
     n = _next()
     position = position or make_position(session)
-    it_roles = {RoleCode.IT_LEAD.value, RoleCode.IT_STAFF.value}
-    if division is None and it_roles & {str(code) for code in roles}:
+    office_roles = {
+        RoleCode.STAFF.value,
+        RoleCode.ROOM_OWNER.value,
+        RoleCode.IT_LEAD.value,
+        RoleCode.IT_STAFF.value,
+    }
+    if division is None and "division_id" not in fields and office_roles & {str(c) for c in roles}:
         division = make_division(
             session, make_department(session, make_location(session, province="PHNOM_PENH"))
         )

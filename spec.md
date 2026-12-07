@@ -770,7 +770,7 @@ Required: `name_en`, `name_kh`. Optional: `sort_order`. Deactivating a category 
 
 ## 13. Endpoints: rooms, photos & equipment
 
-Admin manages all rooms; a room owner manages only their own rooms, with a smaller set of fields.
+Admin manages all rooms; a room owner manages only their own rooms, with a smaller set of fields. Only the Admin sees every room: others see the rooms of their own province (R21).
 
 ### Rooms
 
@@ -1051,7 +1051,7 @@ Eighteen rules, each enforced in a service function inside a database transactio
 | R3 | Deactivating never cascades to children. Reactivating a record whose parent is inactive is refused (a building under an inactive location, a floor under an inactive building, a room on an inactive floor, a department under an inactive location, a division under an inactive department). | 409 `INACTIVE_REFERENCE` |
 | R4 | Names are unique (case- and accent-insensitive): location `name_en`; building `name_en` per location; floor `floor_label` per building; category `name_en`; room `name_en` per floor; equipment `name`; department `name_en` per location; division `name_en` per department; position `name_en`. Enforce with database unique keys, and turn a race-condition `IntegrityError` into the same error. | 409 `DUPLICATE`, with the field in `fields` |
 | R5 | User `email` and `staff_id` are unique. Emails are trimmed and saved lowercase. `secondary_email` must differ from `email`. | 409 `DUPLICATE`; 422 for the secondary email |
-| R6 | A user with `PROTOCOL`, `IT_LEAD` or `IT_STAFF` must have a `division_id`. Checked when roles are set and when the division is removed. | 409 `DIVISION_REQUIRED` |
+| R6 | A user with `STAFF`, `PROTOCOL`, `IT_LEAD` or `IT_STAFF` must have a `division_id` (`STAFF` since 7 Dec 2026, for R21). Checked when roles are set and when the division is removed. | 409 `DIVISION_REQUIRED` |
 | R7 | A room's `room_owner_id`, when set or changed, must be an existing user who is active and has `ROOM_OWNER`. | Missing user: 422. Otherwise 409 `OWNER_INVALID` |
 | R8 | A room owner edits only rooms where they are the owner, and only the fields listed in section 13. | 403 `FORBIDDEN` |
 | R9 | When a user is deactivated, or loses `ROOM_OWNER`, every room they own gets `room_owner_id = NULL` in the same transaction. The response lists those room ids in `rooms_unassigned`. Reactivating the user or giving the role back does not restore them. | None; this always succeeds |
@@ -1067,6 +1067,7 @@ Eighteen rules, each enforced in a service function inside a database transactio
 | R20 | A confirmed booking's request slip never changes. When a booking is sent, `requester_info` also keeps `division_id`, `division_kh`, `department_id`, `department_kh`. When it is confirmed, `bookings.confirmed_at` is set and `booking_signers` keeps one row per signer (the booker; the head of the office and the department the booker was in when sending; the Director of Cabinet from the settings), each with name, title and the signature file then in use. A head not set gets no row (that box stays empty); a booker who is a head signs that box too. A signature file a signer row uses is never deleted. The slip shows the Khmer lunar date of the day the booking was sent. | 404 |
 | R19 | A user has at most one signature image, cleaned as in section 14 (upright, no metadata, black ink on transparent paper, cropped, at most 600 × 300 px PNG). It is stored outside `UPLOAD_DIR` and served only to signed-in users. A user changes only their own; the Admin changes anyone's. | 413, 415, 422 `INVALID_IMAGE`, 403 |
 | R20 | A user has at most one profile photo, uploaded (not a link) and cleaned as in section 14 (upright, no metadata, centred square, at most 512 × 512 px JPEG). It is stored outside `UPLOAD_DIR` and served only to signed-in users. A user changes only their own; the Admin changes anyone's. | 413, 415, 422 `INVALID_IMAGE`, 403 |
+| R21 | Rooms by province (owner, 7 Dec 2026). The Admin sees every room. Every other user sees and books only the rooms whose location is in the province of their own office (division → department → location); a user with no office sees none. A room owner also always sees the rooms they own. This covers `GET /rooms` (also with a `province` filter), `GET /rooms/{id}` with its photos, equipment and schedule, `GET /room-schedule` (other rooms are left out, also when asked for), `POST /bookings/check` and `POST /bookings`. Bookings made before stay: their booker still opens and cancels them. | 404 `NOT_FOUND`; 422 `room_id: "Room not found."` when booking |
 
 ## 16. Edge cases
 

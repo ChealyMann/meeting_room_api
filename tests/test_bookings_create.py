@@ -169,8 +169,10 @@ def test_requester_info_copied(
     assert detail["requester"]["name_en"] == "New Name"
 
 
-def test_requester_info_without_division(client, frozen, room, booker, auth_headers):
-    info = book(client, auth_headers(booker), room.id).json()["requester_info"]
+def test_requester_info_without_division(client, frozen, room, make_user, auth_headers):
+    # Staff need an office since 7 Dec 2026 (R6); an Admin needs none and books any room.
+    admin = make_user(roles=["ADMIN"])
+    info = book(client, auth_headers(admin), room.id).json()["requester_info"]
     assert (info["division"], info["department"], info["office"], info["phone"]) == (
         None,
         None,

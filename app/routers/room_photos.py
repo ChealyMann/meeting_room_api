@@ -17,7 +17,7 @@ def _photo_list(photos) -> ItemList[PhotoOut]:
 @router.get("", response_model=ItemList[PhotoOut], summary="List a room's photos")
 def list_photos(room_id: IdPath, current: AnyUser, session: DbSession) -> ItemList[PhotoOut]:
     """In display order; the first one is the cover photo."""
-    return _photo_list(photo_service.list_photos(session, room_id))
+    return _photo_list(photo_service.list_photos(session, current, room_id))
 
 
 @router.post(

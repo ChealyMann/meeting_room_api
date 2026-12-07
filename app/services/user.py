@@ -39,7 +39,8 @@ from app.services.user_signature import signature_url
 
 POSITION = "Job position"
 DIVISION = "Division"
-ROLES_NEEDING_DIVISION = {RoleCode.PROTOCOL, RoleCode.IT_LEAD, RoleCode.IT_STAFF}
+# Staff too since 7 Dec 2026: the office's province sets which rooms they see and book.
+ROLES_NEEDING_DIVISION = {RoleCode.STAFF, RoleCode.PROTOCOL, RoleCode.IT_LEAD, RoleCode.IT_STAFF}
 
 
 def _invalid(field: str, message: str) -> AppError:

@@ -59,6 +59,8 @@ beforeEach(async () => {
   vi.setSystemTime(new Date('2026-11-12T03:00:00Z'))
   setActivePinia(createPinia())
   useSessionStore().accessToken = 'A1'
+  // A Staff user of a Phnom Penh office: offices with no province in a test are Phnom Penh ones.
+  useSessionStore().user = { province: PP, roles: [{ code: 'STAFF' }] } as never
   calls.length = 0
   allRooms = THREE
   room3 = []
@@ -88,7 +90,7 @@ beforeEach(async () => {
       if (url.pathname === '/api/v1/buildings')
         return json({ items: [place(1, 'Head office', 3), place(2, 'Annex', 3)], page: 1, size: 100, total: 2 })
       if (url.pathname === '/api/v1/locations')
-        return json({ items: offices.map((o) => ({ ...o, is_active: true })), page: 1, size: 100, total: offices.length })
+        return json({ items: offices.map((o) => ({ province: PP, ...o, is_active: true })), page: 1, size: 100, total: offices.length })
       if (url.pathname === '/api/v1/equipment')
         return json({ items: kits, page: 1, size: 100, total: kits.length })
       if (url.pathname === '/api/v1/room-schedule') {
@@ -336,16 +338,47 @@ describe('Find a room office list (look A "One search list", owner pick 20 Nov 2
     expect(w.get('.chip-place .pl-none').text()).toBe('No site or building matches "zzz"')
   })
 
-  it('puts the offices in the user\'s province first', async () => {
+  it('lists only the offices of the user\'s province (rooms by province, owner 7 Dec 2026)', async () => {
+    offices = [
+      { id: 5, name_en: 'Kampot Branch', province: KAMPOT },
+      { id: 3, name_en: 'Head Office', province: PP },
+      { id: 6, name_en: 'Sensok Branch', province: PP },
+    ]
+    const w = await open()
+    await openChip(w, 'place')
+    expect(w.find('.chip-place .pl-group').exists()).toBe(false) // no headings (owner, 20 Nov 2026)
+    expect(rows(w)).toEqual(['office all', 'office 3', 'building 1', 'building 2', 'office 6'])
+  })
+
+  it('leaves out the buildings of another province\'s office', async () => {
+    offices = [
+      { id: 3, name_en: 'Head Office', province: PP },
+      { id: 5, name_en: 'Kampot Branch', province: KAMPOT },
+    ]
+    useSessionStore().user = { province: KAMPOT, roles: [{ code: 'STAFF' }] } as never
+    const w = await open()
+    expect(w.find('.chip-place').exists()).toBe(false) // Kampot Branch alone, no building of its own
+  })
+
+  it('lists every office for the Admin', async () => {
     offices = [
       { id: 5, name_en: 'Kampot Branch', province: KAMPOT },
       { id: 3, name_en: 'Head Office', province: PP },
     ]
-    useSessionStore().user = { province: PP, roles: [] } as never
+    useSessionStore().user = { province: null, roles: [{ code: 'ADMIN' }, { code: 'STAFF' }] } as never
     const w = await open()
     await openChip(w, 'place')
-    expect(w.find('.chip-place .pl-group').exists()).toBe(false) // no headings (owner, 20 Nov 2026)
-    expect(rows(w)).toEqual(['office all', 'office 3', 'building 1', 'building 2', 'office 5'])
+    expect(rows(w)).toEqual(['office all', 'office 5', 'office 3', 'building 1', 'building 2'])
+  })
+})
+
+describe('Find a room with no office (rooms by province, owner 7 Dec 2026)', () => {
+  it('asks the user to get an office from the Admin, and loads no rooms', async () => {
+    useSessionStore().user = { province: null, roles: [{ code: 'STAFF' }] } as never
+    const w = await open()
+    expect(w.get('.no-office').text()).toContain('Ask Admin to set your office')
+    expect(w.find('.bar').exists()).toBe(false)
+    expect(calls.some((c) => c.startsWith('/api/v1/rooms'))).toBe(false)
   })
 })
 

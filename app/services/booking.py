@@ -48,6 +48,7 @@ from app.services.booking_view import booking_load_options
 from app.services.clock import now_local, now_utc
 from app.services.listing import apply_search, paginate
 from app.services.records import _duplicate_field
+from app.services.room import can_see_room
 
 # Tries to save a new reference code when the unique key says it is taken (spec 8.3).
 REFERENCE_TRIES = 3
@@ -85,7 +86,7 @@ def check_booking(
     try:
         scheduling.check_session_shapes(sessions, settings, now.date())
         room = session.get(Room, body.room_id)
-        if room is None:
+        if room is None or not can_see_room(current, room):
             raise _room_not_found()
         scheduling.check_room_bookable(room)
         route = scheduling.pick_route(room, current.id, body.has_catering, body.has_it)
@@ -258,7 +259,7 @@ def create_booking(
     # The room is read FOR UPDATE with fresh values at the room step; the lock is held
     # until the commit.
     room = session.get(Room, body.room_id, with_for_update=True, populate_existing=True)
-    if room is None:
+    if room is None or not can_see_room(current, room):  # another province (owner, 7 Dec 2026)
         raise _room_not_found()
     scheduling.check_room_bookable(room)
     scheduling.check_room_hours(body.sessions, room)

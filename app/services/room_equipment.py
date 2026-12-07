@@ -8,15 +8,15 @@ from app.errors import AppError, ErrorCode
 from app.models import Equipment, Room, room_equipment
 from app.security import CurrentUser
 from app.services.records import get_or_404
-from app.services.room import check_can_manage, room_equipment_items
+from app.services.room import check_can_manage, get_visible_room, room_equipment_items
 
 
 def _id_list(ids: list[int]) -> str:
     return ", ".join(str(item_id) for item_id in ids)
 
 
-def list_room_equipment(session: Session, room_id: int) -> list[Equipment]:
-    get_or_404(session, Room, room_id)
+def list_room_equipment(session: Session, current: CurrentUser, room_id: int) -> list[Equipment]:
+    get_visible_room(session, current, room_id)
     return room_equipment_items(session, room_id)
 
 
