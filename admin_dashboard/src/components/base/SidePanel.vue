@@ -26,14 +26,17 @@ let opener: HTMLElement | null = null
 const FIELDS = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
 
 /** The first field that needs attention, else the first field, else the close button. */
-function focusFirst() {
+function focusFirst(scroll = true) {
   const root = panel.value
   if (!root) return
   const target =
     root.querySelector<HTMLElement>('.panel-body [aria-invalid="true"]') ??
     root.querySelector<HTMLElement>(`.panel-body :is(${FIELDS})`) ??
     root.querySelector<HTMLElement>('button[aria-label="Close"]')
-  target?.focus()
+  // On opening, without scrolling: the panel starts off screen and slides in, and a focus that
+  // scrolls to meet it (Safari pans the page) fights the slide (owner, 7 Dec 2026, as with the
+  // Assign sheet). A form jumping to a field with an error still scrolls to it.
+  target?.focus({ preventScroll: !scroll })
 }
 
 const { current: openQuestion } = useConfirm()
@@ -50,7 +53,7 @@ watch(
       opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
       document.addEventListener('keydown', onKey)
       await nextTick()
-      focusFirst()
+      focusFirst(false)
     } else {
       document.removeEventListener('keydown', onKey)
       opener?.focus()
@@ -147,6 +150,8 @@ defineExpose({ focusFirst })
   border-left: 1px solid var(--color-rule);
   background: var(--color-sheet);
   box-shadow: var(--shadow-panel);
+  /* No will-change: transform here: it would make the pickers inside (fixed to the window) fix
+     to the panel instead, in the wrong place. */
 }
 .panel-head {
   display: flex;

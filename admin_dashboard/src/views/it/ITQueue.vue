@@ -123,14 +123,22 @@ const panel = usePanelParam()
 const openTicket = computed(() => items.value.find((t) => t.id === panel.id.value) ?? null)
 const detail = ref<BookingDetail | null>(null)
 let latest = 0
+/** How long the side panel slides in (panelMotion.ts OPEN_MS), and a little more. */
+const PANEL_SLIDE_MS = 360
 watch(
   openTicket,
-  async (t) => {
+  async (t, before) => {
     const request = ++latest
     detail.value = null
     if (!t) return
+    // Just opened: the booking is asked at once, but shown only once the panel has slid in, so
+    // the panel does not redraw in the middle of its slide (owner, 7 Dec 2026: the slide was not
+    // smooth on a phone). Where nothing animates (tests, no Web Animations) it shows at once.
+    const sliding = !before && typeof document.body.animate === 'function'
+    const slid = sliding ? new Promise((done) => setTimeout(done, PANEL_SLIDE_MS)) : null
     try {
       const answer = await getBooking(api, t.booking.id)
+      if (slid) await slid
       if (request === latest) detail.value = answer
     } catch {
       // the panel still shows the setup; only the process bar is left out
