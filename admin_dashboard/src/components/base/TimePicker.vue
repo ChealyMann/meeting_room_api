@@ -97,7 +97,7 @@ function scrollInto(col: Column, block: ScrollLogicalPosition = 'nearest') {
 async function focusColumn(col: Column) {
   column.value = col
   await nextTick()
-  listOf(col)?.focus()
+  listOf(col)?.focus({ preventScroll: true })
   scrollInto(col)
 }
 

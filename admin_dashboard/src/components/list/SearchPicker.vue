@@ -179,8 +179,10 @@ async function show() {
   open.value = true
   active.value = Math.max(0, rows.value.findIndex((r) => r.value === model.value))
   await nextTick()
-  if (hasSearch.value) input.value?.focus()
-  else listEl.value?.focus()
+  // Without scrolling: on a phone the sheet slides up from below the screen, and a focus that
+  // scrolls to meet it cancels the slide (the Assign pop-up's bug, 7 Dec 2026).
+  if (hasSearch.value) input.value?.focus({ preventScroll: true })
+  else listEl.value?.focus({ preventScroll: true })
   scrollActive()
 }
 function close(focusButton = true) {

@@ -94,7 +94,10 @@ onMounted(async () => {
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
   document.addEventListener('keydown', onKey, true)
   await nextTick()
-  card.value?.querySelector<HTMLElement>('.close')?.focus()
+  // Without scrolling: on a phone the sheet starts below the screen, and focusing its button
+  // scrolled the layer behind it up to meet it, which cancelled the slide exactly; the sheet just
+  // appeared (owner's videos, 7 Dec 2026: the bug was here, not in the animation).
+  card.value?.querySelector<HTMLElement>('.close')?.focus({ preventScroll: true })
 })
 // Coming in: CSS animations that start from the very first frame (see the styles), so there is no
 // moment where the sheet is drawn in place first; a class swap was skipped on the owner's phone.

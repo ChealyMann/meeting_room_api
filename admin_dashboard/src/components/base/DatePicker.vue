@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
 
 async function focusActive() {
   await nextTick()
-  grid.value?.querySelector<HTMLElement>('[data-active]')?.focus()
+  grid.value?.querySelector<HTMLElement>('[data-active]')?.focus({ preventScroll: true })
 }
 
 function show() {
