@@ -90,31 +90,36 @@ function onKey(event: KeyboardEvent) {
     first.focus()
   }
 }
-/** A phone: the sheet slides up and the layer behind fades in, run from here (Web Animations)
- *  rather than a CSS transition, which some phone browsers skipped: the sheet just appeared, and
- *  the layer faded in after it (owner's video, 7 Dec 2026). Started on mount, before the first
- *  paint, so the sheet is never seen in place first. */
+/** A phone: the sheet slides up and the layer behind fades in, run from here (Web Animations).
+ *  Both are set at their first frame on mount (the sheet below the screen, the layer clear) and
+ *  only start playing once the phone has drawn that frame: on the owner's phone the clock ran
+ *  while the pop-up was still being built, so the slide was over before anything showed, and the
+ *  sheet just appeared (owner's videos, 7 Dec 2026). */
 function slideUp() {
   const el = backdrop.value
   const sheet = card.value
   const phone = window.matchMedia?.('(max-width: 760px)').matches
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   if (!el || !sheet || !phone || typeof el.animate !== 'function') return
-  if (still) {
-    sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease' })
-    return
-  }
-  el.animate(
-    [
-      { backgroundColor: 'rgba(30, 10, 8, 0)', backdropFilter: 'blur(0)' },
-      { backgroundColor: 'rgba(30, 10, 8, 0.32)', backdropFilter: 'blur(3px)' },
-    ],
-    { duration: 240, easing: 'ease' },
-  )
-  sheet.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], {
-    duration: 320,
-    easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+  const layer = el.animate([{ backgroundColor: 'rgba(30, 10, 8, 0)' }, { backgroundColor: 'rgba(30, 10, 8, 0.32)' }], {
+    duration: 240,
+    easing: 'ease',
   })
+  const slide = still
+    ? sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease' })
+    : sheet.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], {
+        duration: 320,
+        easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+      })
+  layer.pause()
+  slide.pause()
+  // Two frames: the first draws the start, the second is the first one that can move.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      layer.play()
+      slide.play()
+    }),
+  )
 }
 
 onMounted(async () => {
@@ -137,13 +142,7 @@ function slideDownRemoved(el: HTMLElement | null) {
   el.style.pointerEvents = 'none'
   document.body.append(el)
   const timing = { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' as const }
-  el.animate(
-    [
-      { backgroundColor: 'rgba(30, 10, 8, 0.32)', backdropFilter: 'blur(3px)' },
-      { backgroundColor: 'rgba(30, 10, 8, 0)', backdropFilter: 'blur(0)' },
-    ],
-    timing,
-  )
+  el.animate([{ backgroundColor: 'rgba(30, 10, 8, 0.32)' }, { backgroundColor: 'rgba(30, 10, 8, 0)' }], timing)
   sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], timing).onfinish = () => el.remove()
 }
 let leaving: HTMLElement | null = null
@@ -578,6 +577,9 @@ h2 {
 /* A phone: a sheet that floats up from the bottom, 8px from the edges. */
 @media (max-width: 760px) {
   .assign-backdrop {
+    /* No blur on a phone: blurring the whole page is slow there, and the layer showed up late. */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     place-items: end stretch;
     padding: 8px;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
