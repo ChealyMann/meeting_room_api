@@ -125,8 +125,17 @@ const result = computed(() => {
   const by = props.ticket.ready_by ? `by ${props.ticket.ready_by.id === meId ? 'you' : props.ticket.ready_by.name_en}` : null
   return { tone: 'ok', text: `Ready${at}`, under: by }
 })
-/** "Next: Mark ready" says no more than its button, and the result has its own place. */
-const statusShown = computed(() => !result.value && !(status.value.text.startsWith('Next:') && acts.value.length))
+/** "in 13 min" under the time (owner, 7 Dec 2026), not a line in the card: when it starts is
+ *  time, so it sits with the times. */
+const soonFull = computed(() => (startsSoon.value && status.value.text === startsSoon.value ? startsSoon.value : null))
+/** "in 4h 30m", "in 13m" or "Started": short, so it fits the time's width ("in 4h" over "30m"). */
+const soonShort = computed(() =>
+  soonFull.value?.replace(/^Starts in /, 'in ').replace(/ h\b/, 'h').replace(/ min\b/, 'm') ?? null,
+)
+/** "Next: Mark ready" says no more than its button; the result and "in 13 min" have their own place. */
+const statusShown = computed(
+  () => !result.value && !soonShort.value && !(status.value.text.startsWith('Next:') && acts.value.length),
+)
 </script>
 
 <template>
@@ -142,6 +151,7 @@ const statusShown = computed(() => !result.value && !(status.value.text.startsWi
     <div class="when">
       <span class="start">{{ hhmm(start) }}</span>
       <span class="end">{{ hhmm(end) }}</span>
+      <span v-if="soonShort" class="when-soon"><span aria-hidden="true">{{ soonShort }}</span><span class="sr-only">{{ soonFull }}</span></span>
       <span v-if="showDay" class="when-day">{{ day }}</span>
     </div>
     <div class="rail" aria-hidden="true"><span class="rail-dot" /><span class="rail-line" /></div>
@@ -333,6 +343,15 @@ const statusShown = computed(() => !result.value && !(status.value.text.startsWi
 .when .end {
   font-size: 12px;
   color: var(--color-ink-off);
+}
+/* "in 13m": crimson, under the times; "in 4h 30m" breaks into "in 4h" and "30m". */
+.when-soon {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-crimson);
+  text-align: right;
 }
 /* "Wed 16 Dec" breaks into "Wed" and "16 Dec", so it fits the time's width. */
 .when-day {

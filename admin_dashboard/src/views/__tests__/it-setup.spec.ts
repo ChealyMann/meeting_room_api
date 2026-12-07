@@ -480,7 +480,10 @@ describe('IT setup on a phone', () => {
     expect(r.find('.rail .rail-dot').exists()).toBe(true)
     expect(r.findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', 'Note'])
     expect(r.get('.nobody').text()).toBe('No staff yet')
-    expect(r.get('.state-word').text()).toContain('Starts in')
+    // How soon it starts sits under the times, not as a line in the card (owner, 7 Dec 2026).
+    expect(r.get('.when-soon [aria-hidden]').text()).toMatch(/^in \d+h( \d+m)?$/) // short, to fit
+    expect(r.get('.when-soon .sr-only').text()).toMatch(/^Starts in \d+ h/) // full words for screen readers
+    expect(r.find('.state-word').exists()).toBe(false)
     expect(buttons(r)).toEqual(['Assign staff'])
     // "Next: Assign staff" says no more than the button: left out.
     expect(row(wrapper, 6).find('.state-word').exists()).toBe(false)
