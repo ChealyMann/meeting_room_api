@@ -468,7 +468,7 @@ describe('IT setup on a phone', () => {
   it('shows a card per setup: time, title, room, what to set up, staff and the button; no photo', async () => {
     onAPhone()
     const { wrapper } = await mountAt()
-    expect(wrapper.findAll('.group-head').map((h) => h.text())).toEqual(['Today·1', 'Tomorrow·1'])
+    expect(wrapper.findAll('.group-head h2').map((h) => h.text())).toEqual(['Today', 'Tomorrow'])
     const r = row(wrapper, 5)
     expect(r.classes()).toContain('it-line')
     expect(r.find('.ref').exists()).toBe(false)
@@ -486,6 +486,19 @@ describe('IT setup on a phone', () => {
     expect(buttons(r)).toEqual(['Assign staff'])
     // "Next: Assign staff" says no more than the button: left out.
     expect(row(wrapper, 6).find('.state-word').exists()).toBe(false)
+  })
+
+  it("says on the right of Today's head how soon the next setup today starts", async () => {
+    onAPhone()
+    const { wrapper } = await mountAt()
+    const heads = wrapper.findAll('.group-head')
+    expect(heads[0].get('.next-up').text()).toBe('Next setup starts In 2 h')
+    expect(heads[1].find('.next-up').exists()).toBe(false)
+  })
+
+  it('has no next-setup time in the head on a computer', async () => {
+    const { wrapper } = await mountAt()
+    expect(wrapper.find('.next-up').exists()).toBe(false)
   })
 
   it('has Change and Mark ready In progress, and the button opens the pop-up, not the panel', async () => {

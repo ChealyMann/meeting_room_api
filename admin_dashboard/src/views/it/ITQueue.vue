@@ -5,7 +5,7 @@
 // assigned IT Staff mark a setup ready, the IT Lead too as a backup (owner, 3 Dec 2026). My tasks
 // has a Done tab too (`mineDone`): my setups made ready or missed, newest first (owner, 3 Dec 2026).
 // The filters live in the address (`from`, `to`, `q`), shared with the page.
-import { CircleAlert, Plus, Search, TriangleAlert, UserPlus } from 'lucide-vue-next'
+import { CircleAlert, Clock, Plus, Search, TriangleAlert, UserPlus } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { api } from '../../api'
@@ -24,7 +24,8 @@ import { usePanelParam } from '../../composables/usePanelParam'
 import { usePhnomPenhToday } from '../../composables/usePhnomPenhToday'
 import { useResourceList } from '../../composables/useResourceList'
 import { useToast } from '../../composables/useToast'
-import { groupByDoneDay, groupBySetupDay, itItemIcon, setupRows, type ItTab, type SetupRow } from '../../utils/itQueue'
+import { groupByDoneDay, groupBySetupDay, itItemIcon, sessionDate, setupRows, type ItTab, type SetupRow } from '../../utils/itQueue'
+import { startsAt } from '../../utils/reviewQueue'
 import { formatDay } from '../../utils/time'
 import BookingActionDialog from '../bookings/BookingActionDialog.vue'
 import ITPanel from './ITPanel.vue'
@@ -85,6 +86,20 @@ const groups = computed(() =>
     ? groupByDoneDay(rows.value, today.value).map((g) => ({ ...g, today: false }))
     : groupBySetupDay(rows.value, today.value).map((g) => ({ ...g, today: g.key === 'today' })),
 )
+
+/** On a phone, Today's head says how soon the next of today's setups starts, on its right: a
+ *  clock and "In 1 h 5 min" (owner pick B1, 7 Dec 2026). Not on Done, not once all have started. */
+const nextUp = computed(() => {
+  if (!phone.value || done) return null
+  for (const t of rows.value) {
+    const date = t.session ? sessionDate(t.session) : t.booking.first_session.date
+    const start = (t.session?.start_time ?? t.booking.first_session.start_time).slice(0, 5)
+    if (date !== today.value) continue
+    const when = startsAt(date, start, now.value)
+    if (when !== 'Started') return when.replace('Starts in', 'In')
+  }
+  return null
+})
 
 // The room's photo, from the rooms list (no extra call per row).
 const roomOf = (id: number) => props.rooms.find((r) => r.id === id) ?? null
@@ -251,6 +266,9 @@ defineExpose({ live })
           <h2 :id="`group-${group.key}`">{{ group.label }}</h2>
           <span v-if="phone" class="dot" aria-hidden="true">·</span>
           <span class="n mono">{{ group.items.length }}</span>
+          <span v-if="group.key === 'today' && nextUp" class="next-up">
+            <Clock aria-hidden="true" /><span class="sr-only">Next setup starts </span>{{ nextUp }}
+          </span>
         </div>
         <ul class="timeline">
           <ITRow
@@ -445,6 +463,23 @@ defineExpose({ live })
 }
 .phone .group-head.today h2 {
   color: var(--color-crimson);
+}
+/* How soon the next setup today starts, on the right of Today (owner pick B1, 7 Dec 2026). */
+.next-up {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-crimson);
+  white-space: nowrap;
+}
+.next-up svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
 .phone .timeline {
   padding: 0;
