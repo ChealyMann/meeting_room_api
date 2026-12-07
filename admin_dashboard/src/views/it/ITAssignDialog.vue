@@ -6,12 +6,12 @@
 // no click to open it); and a foot with the faces of the
 // people picked and a round Assign button with the count. No booking box, no needs, no search for
 // 5 or fewer (it comes back above 5). A centred card on a computer, a floating sheet from the
-// bottom on a phone. Mark ready, Approve and Reject keep the Ledger pop-up (BookingActionDialog).
+// bottom on a phone, with no animation at all (owner, 7 Dec 2026). Mark ready, Approve and Reject
+// keep the Ledger pop-up (BookingActionDialog).
 import { CircleCheck, Search, TriangleAlert, X } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 import BaseButton from '../../components/base/BaseButton.vue'
-import { fadeOutRemoved } from '../../components/base/fadeOutRemoved'
 import StaffAvatar from '../../components/StaffAvatar.vue'
 
 export interface AssignPerson {
@@ -90,73 +90,22 @@ function onKey(event: KeyboardEvent) {
     first.focus()
   }
 }
-/** A phone: the sheet slides up and the layer behind fades in, run from here (Web Animations).
- *  Both are set at their first frame on mount (the sheet below the screen, the layer clear) and
- *  only start playing once the phone has drawn that frame: on the owner's phone the clock ran
- *  while the pop-up was still being built, so the slide was over before anything showed, and the
- *  sheet just appeared (owner's videos, 7 Dec 2026). */
-function slideUp() {
-  const el = backdrop.value
-  const sheet = card.value
-  const phone = window.matchMedia?.('(max-width: 760px)').matches
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  if (!el || !sheet || !phone || typeof el.animate !== 'function') return
-  const layer = el.animate([{ backgroundColor: 'rgba(30, 10, 8, 0)' }, { backgroundColor: 'rgba(30, 10, 8, 0.32)' }], {
-    duration: 240,
-    easing: 'ease',
-  })
-  const slide = still
-    ? sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease' })
-    : sheet.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], {
-        duration: 320,
-        easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
-      })
-  layer.pause()
-  slide.pause()
-  // Two frames: the first draws the start, the second is the first one that can move.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      layer.play()
-      slide.play()
-    }),
-  )
-}
-
 onMounted(async () => {
-  slideUp()
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
   document.addEventListener('keydown', onKey, true)
   await nextTick()
   card.value?.querySelector<HTMLElement>('.close')?.focus()
 })
-// Closing: the page removes the pop-up (v-if), so its last frame is put back for the way out. A
-// phone: the sheet slides back down and the layer behind fades (owner, 7 Dec 2026: "just a slide").
-// A computer, or reduced motion: a 150ms fade.
-function slideDownRemoved(el: HTMLElement | null) {
-  const sheet = el?.querySelector<HTMLElement>('.assign-dialog')
-  const phone = window.matchMedia?.('(max-width: 760px)').matches
-  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  if (!el || !sheet || el.isConnected || !phone || still || typeof el.animate !== 'function') return fadeOutRemoved(el)
-  el.setAttribute('inert', '')
-  el.setAttribute('aria-hidden', 'true')
-  el.style.pointerEvents = 'none'
-  document.body.append(el)
-  const timing = { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' as const }
-  el.animate([{ backgroundColor: 'rgba(30, 10, 8, 0.32)' }, { backgroundColor: 'rgba(30, 10, 8, 0)' }], timing)
-  sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], timing).onfinish = () => el.remove()
-}
-let leaving: HTMLElement | null = null
+// No animation at all, on a phone or a computer (owner, 7 Dec 2026): the pop-up shows, changes
+// and goes at once.
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey, true)
   if (opener?.isConnected) opener.focus()
-  leaving = backdrop.value
 })
-onUnmounted(() => slideDownRemoved(leaving))
 </script>
 
 <template>
   <Teleport to="body">
-    <Transition name="assign" appear>
       <div ref="backdrop" class="assign-backdrop" @click.self="back">
         <div ref="card" class="assign-dialog" role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="whenId">
           <span class="grab" aria-hidden="true" />
@@ -222,7 +171,6 @@ onUnmounted(() => slideDownRemoved(leaving))
           </div>
         </div>
       </div>
-    </Transition>
   </Teleport>
 </template>
 
@@ -301,10 +249,6 @@ h2 {
   background: var(--color-field-disabled);
   color: var(--color-intaglio);
   cursor: pointer;
-  transition: transform 160ms var(--ease-out-quint);
-}
-.close:active {
-  transform: scale(0.94);
 }
 .close :deep(svg.lucide) {
   width: 15px;
@@ -367,13 +311,6 @@ h2 {
   border-radius: 16px;
   background: var(--color-sheet);
   cursor: pointer;
-  transition:
-    border-color 160ms var(--ease-out-quint),
-    background-color 160ms var(--ease-out-quint),
-    transform 160ms var(--ease-out-quint);
-}
-.card:active {
-  transform: scale(0.98);
 }
 .card:has(input:focus-visible) {
   outline: 2px solid var(--color-crimson);
@@ -441,10 +378,6 @@ h2 {
   border: 1.5px solid var(--color-rule-strong);
   border-radius: 50%;
   color: transparent;
-  transition:
-    background-color 160ms var(--ease-out-quint),
-    border-color 160ms var(--ease-out-quint),
-    transform 200ms var(--ease-out-quint);
 }
 .check svg {
   width: 13px;
@@ -459,7 +392,6 @@ h2 {
   border-color: var(--color-crimson);
   background: var(--color-crimson);
   color: #fff;
-  transform: scale(1.06);
 }
 .ghost {
   cursor: default;
@@ -536,16 +468,9 @@ h2 {
   /* A small overlap only, so the initials of the face under it stay whole. */
   margin-left: -4px;
   box-shadow: 0 0 0 2px var(--color-sheet);
-  animation: face-in 220ms var(--ease-out-quint);
 }
 .face:first-child {
   margin-left: 0;
-}
-@keyframes face-in {
-  from {
-    opacity: 0;
-    transform: scale(0.7);
-  }
 }
 .faces-label {
   margin-left: 8px;
@@ -562,6 +487,11 @@ h2 {
   padding: 0 22px;
   border-radius: 24px;
   font-size: 14.5px;
+}
+.confirm,
+.confirm:active {
+  transition: none;
+  transform: none;
 }
 .count {
   display: grid;
@@ -610,25 +540,4 @@ h2 {
   }
 }
 
-/* Opening on a computer: a short pop. A phone: slideUp() in the script. Closing: slideDownRemoved().
-   Reduced motion: no movement, fades only. */
-@media (min-width: 761px) {
-  .assign-enter-active {
-    transition: opacity 180ms ease;
-  }
-  .assign-enter-active .assign-dialog {
-    transition: transform 260ms var(--ease-out-quint);
-  }
-  .assign-enter-from {
-    opacity: 0;
-  }
-  .assign-enter-from .assign-dialog {
-    transform: scale(0.96);
-  }
-}
-@media (min-width: 761px) and (prefers-reduced-motion: reduce) {
-  .assign-enter-from .assign-dialog {
-    transform: none;
-  }
-}
 </style>
