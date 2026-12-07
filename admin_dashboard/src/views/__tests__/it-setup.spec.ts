@@ -499,8 +499,8 @@ describe('IT setup on a phone', () => {
     onAPhone()
     const { wrapper } = await mountAt()
     const heads = wrapper.findAll('.group-head')
-    expect(heads[0].get('.next-up').text()).toBe('Next setup starts In 2 h')
-    expect(heads[1].find('.next-up').exists()).toBe(false)
+    expect(heads[0]!.get('.next-up').text()).toBe('Next setup starts In 2 h')
+    expect(heads[1]!.find('.next-up').exists()).toBe(false)
   })
 
   it('has no next-setup time in the head on a computer', async () => {
