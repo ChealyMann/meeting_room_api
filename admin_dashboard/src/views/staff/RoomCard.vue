@@ -279,6 +279,29 @@ h2 {
     display: none;
   }
 }
+/* A narrow phone (under 360px): a smaller photo, so the seats and the floor stay whole. */
+@media (max-width: 359px) {
+  .room-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .photo {
+    width: 72px;
+    height: 72px;
+  }
+  .tag {
+    bottom: 4px;
+    left: 4px;
+    padding: 2px 5px;
+    font-size: 10.5px;
+  }
+  .facts {
+    gap: 8px;
+  }
+  .facts > span {
+    gap: 4px;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .room-card:hover .photo :deep(img) {
     transform: scale(1.04);

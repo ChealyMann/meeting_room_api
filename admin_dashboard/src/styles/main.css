@@ -186,6 +186,19 @@
       scrollbar-color: var(--color-rule-strong) transparent;
     }
   }
+  /* Touch screens (phones, tablets): no scrollbar at all (owner, 8 Dec 2026). The themed bar
+     above stops a phone's own thin bar that fades, and stood 12px wide at the right, squeezing
+     the page; a finger scrolls without it. */
+  @media (pointer: coarse) {
+    ::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    * {
+      scrollbar-width: none;
+    }
+  }
   svg.lucide {
     width: 16px;
     height: 16px;

@@ -656,6 +656,13 @@ function clearFilters() {
   border-radius: 24px;
   font-size: 14.5px;
 }
+/* A narrow phone (under 360px): the search box is too small for its word, so it shows only the
+   magnifier (it is still named "Search rooms"), rather than a cut "Se". */
+@media (max-width: 359px) {
+  .phone-bar :deep(.input::placeholder) {
+    color: transparent;
+  }
+}
 @media (max-width: 760px) {
   .find-room {
     padding-top: 0;
