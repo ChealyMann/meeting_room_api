@@ -46,7 +46,12 @@ const bookWord = () => (props.room.is_private ? 'Request' : 'Book')
 </template>
 
 <style scoped>
+/* `relative`: what is placed inside the card (the phone's hidden Details) stays in the card, and so
+   in the list that scrolls. Placed against the page, each hidden Details made the page taller
+   than the screen: on the owner's phone the page then scrolled past the list, the top bar went
+   and empty space followed the last room (8 Dec 2026). */
 .room-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 8px 8px 10px;
