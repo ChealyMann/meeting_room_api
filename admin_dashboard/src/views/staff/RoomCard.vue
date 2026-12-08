@@ -203,6 +203,82 @@ h2 {
   height: 40px;
   border-radius: 12px;
 }
+/* A phone (owner pick A, 8 Dec 2026; DESIGN.md "Phone"): a white card, 16px apart, with a small
+   photo (88px) beside the names and facts, no description, and the status and Book under them.
+   The whole card opens the room, so Details is there only for screen readers; Book is a pill. */
+@media (max-width: 760px) {
+  .room-card {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--color-sheet);
+  }
+  .photo {
+    width: 88px;
+    height: 88px;
+    aspect-ratio: auto;
+    border-radius: 12px;
+  }
+  .tag {
+    top: auto;
+    bottom: 6px;
+    left: 6px;
+    gap: 3px;
+    padding: 2px 7px;
+    font-size: 11px;
+  }
+  .body {
+    gap: 6px;
+    padding: 2px 0 0;
+  }
+  .kh {
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  h2 {
+    overflow: hidden;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .facts {
+    gap: 12px;
+    font-size: 12.5px;
+  }
+  .desc {
+    display: none;
+  }
+  .foot {
+    grid-column: 1 / -1;
+    margin: 12px 0 0;
+    padding-top: 12px;
+  }
+  .acts :deep(.btn.quiet) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .acts :deep(.btn.primary) {
+    padding: 0 20px;
+    border-radius: 20px;
+    font-size: 14px;
+  }
+  .acts :deep(.btn.primary svg) {
+    display: none;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .room-card:hover .photo :deep(img) {
     transform: scale(1.04);

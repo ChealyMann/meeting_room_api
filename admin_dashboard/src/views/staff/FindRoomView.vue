@@ -6,7 +6,10 @@
 // sends only rooms free then on every day. Each page's day comes in one request.
 // Rooms by province (owner, 7 Dec 2026): the server sends only the rooms of the user's province, so
 // the office chip lists only that province's offices; a user with no office is asked to get one.
-import { Building2, CalendarDays, LoaderCircle, Monitor, Search, Users, X } from 'lucide-vue-next'
+// On a phone (owner pick A, 8 Dec 2026; DESIGN.md "Phone"): no title, one row of round controls
+// (search, the day, Filters with how many are set, refresh), each opening a bottom sheet; a day
+// head over the list ("Today · 4 rooms"); and smaller room cards (RoomCard).
+import { Building2, CalendarDays, LoaderCircle, Monitor, Search, SlidersHorizontal, Users, X } from 'lucide-vue-next'
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
@@ -16,16 +19,34 @@ import { getDaySchedule, listBookableRooms } from '../../api/staff'
 import type { RoomDaySchedule, RoomListItem } from '../../api/types'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
 import { usePhnomPenhToday } from '../../composables/usePhnomPenhToday'
+import { usePhone } from '../../composables/usePhone'
 import { useSessionStore } from '../../stores/session'
 import { phnomPenhClock } from '../../utils/time'
+import BottomSheet from '../../components/base/BottomSheet.vue'
+import ListSearch from '../../components/list/ListSearch.vue'
 import OfflineNote from '../../components/list/OfflineNote.vue'
 import RefreshButton from '../../components/list/RefreshButton.vue'
-import { SEARCH_FROM } from '../../components/list/SearchPicker.vue'
 import RoomCard from './RoomCard.vue'
+import EquipmentFilter from './find/EquipmentFilter.vue'
 import FilterChip from './find/FilterChip.vue'
+import PeopleFilter from './find/PeopleFilter.vue'
 import PlaceList, { type PlaceBuilding, type PlaceOffice } from './find/PlaceList.vue'
 import WhenPicker from './find/WhenPicker.vue'
-import { anyTime, bookQuery, countLine, datesOf, freeQuery, hasTime, isRange, PICK_DAYS, whenLabel, whenSet, type When } from './find/when'
+import {
+  anyTime,
+  bookQuery,
+  countLine,
+  datesOf,
+  freeQuery,
+  hasTime,
+  isRange,
+  phoneHead,
+  PICK_DAYS,
+  whenLabel,
+  whenSet,
+  whenShort,
+  type When,
+} from './find/when'
 import { busySpans, nowLine, roomHours, toMin, toTime, daysFrom, type NowLine } from './rules'
 import './staff.css'
 
@@ -221,17 +242,6 @@ const placeLabel = computed(() => {
 const equipmentLabel = computed(() =>
   equipment.value.length ? equipmentList.value.filter((e) => equipment.value.includes(e.id)).map((e) => e.name).join(', ') || 'Equipment' : 'Equipment',
 )
-// Equipment: a search box for a long list, and what is picked as tags with × (owner, 20 Nov 2026).
-const equipmentQuery = ref('')
-const shownEquipment = computed(() => {
-  const q = equipmentQuery.value.trim().toLowerCase()
-  return q ? equipmentList.value.filter((e) => e.name.toLowerCase().includes(q)) : equipmentList.value
-})
-const pickedEquipment = computed(() => equipmentList.value.filter((e) => equipment.value.includes(e.id)))
-function toggleEquipment(id: number, on: boolean) {
-  equipment.value = on ? [...equipment.value, id] : equipment.value.filter((x) => x !== id)
-}
-const PEOPLE = [2, 4, 8, 12, 20, 50, 100]
 
 // --- Lines and counts ------------------------------------------------------------------
 const now = () => toMin(phnomPenhClock(new Date()))
@@ -277,16 +287,42 @@ const KINDS = [
   ['shared', 'Shared'],
   ['private', 'Private'],
 ] as const
+
+// --- A phone (owner pick A, 8 Dec 2026) -------------------------------------------------
+const phone = usePhone()
+/** The bottom sheet open: the day and time, or the other filters. */
+const sheet = ref<'when' | 'filters' | null>(null)
+watch(phone, (now) => {
+  if (!now) sheet.value = null
+})
+/** The phone's search box waits for typing to stop itself (ListSearch), so its text goes at once. */
+function searchNow(text: string) {
+  clearTimeout(typing)
+  q.value = text
+  query.value = text
+}
+const head = computed(() => phoneHead(when.value, pickDays.value, today.value, total.value))
+/** How many of the Filters sheet's filters are set: the number on its button. */
+const filterCount = computed(
+  () => [!!people.value, office.value !== 'all' || building.value !== 'all', equipment.value.length > 0, kind.value !== 'all'].filter(Boolean).length,
+)
+const showLabel = computed(() => (loading.value ? 'Show rooms' : `Show ${total.value} ${total.value === 1 ? 'room' : 'rooms'}`))
+function clearFilters() {
+  people.value = 0
+  pickOffice('all')
+  equipment.value = []
+  kind.value = 'all'
+}
 </script>
 
 <template>
   <section ref="page" class="st-page find-room">
-    <header class="st-head head">
+    <header class="st-head head" :class="{ 'sr-only': phone }">
       <div>
         <h1>Find a room</h1>
-        <p class="count-line"><b :class="{ free: count.free }">{{ count.count }}</b>{{ count.rest }}</p>
+        <p v-if="!phone" class="count-line"><b :class="{ free: count.free }">{{ count.count }}</b>{{ count.rest }}</p>
       </div>
-      <RefreshButton :live="live" />
+      <RefreshButton v-if="!phone" :live="live" />
     </header>
     <OfflineNote :live="live" class="offline" />
 
@@ -295,7 +331,25 @@ const KINDS = [
       <span>Ask Admin to set your office. Then you can see and book the rooms of your province.</span>
     </div>
     <template v-else>
-      <div class="bar" role="search">
+      <!-- A phone: one row of round controls; the day and the other filters open in sheets. -->
+      <div v-if="phone" class="phone-bar" role="search">
+        <ListSearch pill :value="query" label="Search rooms" placeholder="Search" @search="searchNow" />
+        <button type="button" class="btn pill when-btn" :class="{ on: whenSet(when, firstDay) }" aria-haspopup="dialog" @click="sheet = 'when'">
+          <CalendarDays aria-hidden="true" /><span class="sr-only">When: </span><span class="cut">{{ whenShort(when, today) }}</span>
+        </button>
+        <button
+          type="button"
+          class="btn pill filters-btn"
+          :class="{ on: filterCount > 0 }"
+          :aria-label="filterCount ? `Filters, ${filterCount} set` : 'Filters'"
+          aria-haspopup="dialog"
+          @click="sheet = 'filters'"
+        >
+          <SlidersHorizontal aria-hidden="true" /><span v-if="filterCount" class="badge" aria-hidden="true">{{ filterCount }}</span>
+        </button>
+        <RefreshButton :live="live" pill />
+      </div>
+      <div v-else class="bar" role="search">
         <label class="st-search">
           <Search :size="16" aria-hidden="true" />
           <input v-model="q" type="search" placeholder="Search a room" aria-label="Search rooms" />
@@ -314,15 +368,7 @@ const KINDS = [
 
         <FilterChip class="chip-people" :label="people ? `${people}+ people` : 'People'" :set="!!people" @clear="people = 0">
           <template #icon><Users :size="16" aria-hidden="true" /></template>
-          <span class="box-lbl">How many people?</span>
-          <div class="stepper">
-            <button type="button" aria-label="Fewer people" :disabled="!people" @click="people = Math.max(0, people - 1)">−</button>
-            <output aria-live="polite">{{ people || 'Any' }}</output>
-            <button type="button" aria-label="More people" @click="people += 1">+</button>
-          </div>
-          <div class="quick">
-            <button v-for="n in PEOPLE" :key="n" type="button" :data-people="n" :class="{ on: people === n }" @click="people = n">{{ n }}+</button>
-          </div>
+          <PeopleFilter v-model="people" />
         </FilterChip>
 
         <FilterChip
@@ -338,24 +384,7 @@ const KINDS = [
 
         <FilterChip v-if="equipmentList.length" class="chip-equipment" :label="equipmentLabel" :set="equipment.length > 0" @clear="equipment = []">
           <template #icon><Monitor :size="16" aria-hidden="true" /></template>
-          <span class="box-lbl">The room must have</span>
-          <label v-if="equipmentList.length >= SEARCH_FROM" class="pl-search">
-            <Search :size="16" aria-hidden="true" />
-            <input v-model="equipmentQuery" type="search" placeholder="Search equipment" aria-label="Search equipment" />
-          </label>
-          <p v-if="pickedEquipment.length" class="eq-tags">
-            <span v-for="e in pickedEquipment" :key="e.id" class="eq-tag">
-              {{ e.name }}<button type="button" :aria-label="`Remove ${e.name}`" @click="toggleEquipment(e.id, false)"><X :size="13" aria-hidden="true" /></button>
-            </span>
-            <button type="button" class="eq-clear" @click="equipment = []">Clear</button>
-          </p>
-          <p v-if="!shownEquipment.length" class="eq-none">No equipment matches "{{ equipmentQuery.trim() }}"</p>
-          <div class="checks">
-            <label v-for="e in shownEquipment" :key="e.id">
-              <input type="checkbox" :data-equipment="e.id" :checked="equipment.includes(e.id)" @change="toggleEquipment(e.id, ($event.target as HTMLInputElement).checked)" />
-              {{ e.name }}
-            </label>
-          </div>
+          <EquipmentFilter v-model="equipment" :list="equipmentList" />
         </FilterChip>
 
         <div class="st-seg" role="radiogroup" aria-label="Room type">
@@ -375,6 +404,47 @@ const KINDS = [
         <button v-if="anySet" type="button" class="clear-all" @click="clear">Clear filters</button>
       </div>
 
+      <BottomSheet :open="phone && sheet === 'when'" title="When" @close="sheet = null">
+        <WhenPicker v-model="when" :days="pickDays" :today="today" :now="now()" />
+        <template #foot>
+          <button type="button" class="sheet-clear" :disabled="!whenSet(when, firstDay)" @click="when = anyTime(firstDay)">Clear</button>
+          <button type="button" class="btn primary sheet-show" @click="sheet = null">{{ showLabel }}</button>
+        </template>
+      </BottomSheet>
+      <BottomSheet :open="phone && sheet === 'filters'" title="Filters" @close="sheet = null">
+        <div class="sheet-groups">
+          <div class="sheet-group"><PeopleFilter v-model="people" /></div>
+          <div v-if="showPlace" class="sheet-group">
+            <span class="box-lbl">Site</span>
+            <PlaceList :offices="offices" :buildings="buildings" :office="office" :building="building" :mine="myProvince" @pick="pickPlace" />
+          </div>
+          <div v-if="equipmentList.length" class="sheet-group"><EquipmentFilter v-model="equipment" :list="equipmentList" /></div>
+          <div class="sheet-group">
+            <span id="kind-label" class="box-lbl">Room type</span>
+            <div class="kind-pills" role="radiogroup" aria-labelledby="kind-label">
+              <button
+                v-for="k in KINDS"
+                :key="k[0]"
+                type="button"
+                role="radio"
+                class="btn pill"
+                :data-kind="k[0]"
+                :aria-checked="kind === k[0]"
+                :class="{ on: kind === k[0] }"
+                @click="kind = k[0]"
+              >
+                {{ k[1] }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <template #foot>
+          <button type="button" class="sheet-clear" :disabled="!filterCount" @click="clearFilters">Clear all</button>
+          <button type="button" class="btn primary sheet-show" @click="sheet = null">{{ showLabel }}</button>
+        </template>
+      </BottomSheet>
+
+      <h2 v-if="phone && !failed" class="day-head" :class="{ today: head.today }">{{ head.day }}<span> · {{ head.rest }}</span></h2>
       <p v-if="failed" class="st-empty" role="alert"><b>The rooms could not load</b><button type="button" class="st-chip" @click="load()">Try again</button></p>
       <div v-else-if="rooms.length" class="cards">
         <RoomCard
@@ -424,146 +494,6 @@ const KINDS = [
   gap: 10px;
   margin: 26px 0 30px;
 }
-.box-lbl {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-intaglio);
-}
-.stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.stepper button {
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--color-rule-strong);
-  border-radius: 10px;
-  background: var(--color-sheet);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 16px;
-  cursor: pointer;
-  user-select: none;
-}
-.stepper button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.stepper output {
-  min-width: 48px;
-  font-size: 16px;
-  font-weight: 600;
-  text-align: center;
-}
-.quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.quick button {
-  padding: 5px 12px;
-  border: 1px solid var(--color-rule-strong);
-  border-radius: 999px;
-  background: var(--color-sheet);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-.quick button.on {
-  border-color: var(--color-crimson-fill);
-  background: var(--color-crimson-fill);
-  color: #fff;
-}
-.checks {
-  display: grid;
-  gap: 2px;
-  max-height: 260px;
-  overflow: auto;
-}
-.pl-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid var(--color-rule-strong);
-  border-radius: 10px;
-  background: var(--color-sheet);
-  color: var(--color-ink-off);
-}
-.pl-search:focus-within {
-  border-color: var(--color-crimson);
-  box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.12);
-}
-.pl-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 13.5px;
-}
-.eq-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-.eq-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 6px 3px 10px;
-  border-radius: 999px;
-  background: var(--color-crimson-wash);
-  color: var(--color-crimson);
-  font-size: 12px;
-  font-weight: 500;
-}
-.eq-tag button {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.eq-clear {
-  margin-left: auto;
-  padding: 2px 4px;
-  border: 0;
-  background: none;
-  color: var(--color-crimson);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.eq-none {
-  margin: 0;
-  color: var(--color-ink-off);
-  font-size: 13px;
-}
-.checks label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 4px;
-  border-radius: 8px;
-  font-size: 13.5px;
-  cursor: pointer;
-}
-.checks input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--color-crimson-fill);
-}
 .clear-all {
   padding: 4px;
   border: 0;
@@ -574,11 +504,6 @@ const KINDS = [
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .checks label:hover {
-    background: var(--color-field-disabled);
-  }
 }
 .cards {
   display: grid;
@@ -606,9 +531,138 @@ const KINDS = [
     transform: rotate(360deg);
   }
 }
+/* A phone (owner pick A, 8 Dec 2026; DESIGN.md "Phone"). */
+.phone-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+.when-btn {
+  max-width: 42%;
+  padding: 0 14px;
+}
+.when-btn .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.filters-btn {
+  position: relative;
+  width: var(--size-touch);
+  padding: 0;
+}
+.filters-btn svg,
+.when-btn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.when-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--color-crimson-fill);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+.day-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  padding: 14px 4px 10px;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.day-head.today {
+  color: var(--color-crimson);
+}
+.day-head span {
+  color: var(--color-ink-off);
+  font-weight: 400;
+}
+.sheet-groups {
+  display: grid;
+  gap: 22px;
+}
+.sheet-group {
+  display: grid;
+  gap: 10px;
+}
+.box-lbl,
+.sheet-group :deep(.box-lbl) {
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sheet-group :deep(.stepper button) {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  border-radius: 50%;
+}
+.sheet-group :deep(.quick) {
+  gap: 8px;
+}
+.sheet-group :deep(.quick button) {
+  min-width: 52px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+.sheet-group :deep(.checks) {
+  max-height: none;
+}
+.kind-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kind-pills .btn {
+  padding: 0 16px;
+}
+.sheet-clear {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-intaglio);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sheet-clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sheet-show {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  font-size: 14.5px;
+}
 @media (max-width: 760px) {
+  .find-room {
+    padding-top: 0;
+  }
   .cards {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
