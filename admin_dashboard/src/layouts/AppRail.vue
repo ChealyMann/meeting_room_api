@@ -421,6 +421,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .fold .count {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--color-rail-muted);
 }
@@ -779,6 +780,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .menu-count {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--color-ink-off);
 }

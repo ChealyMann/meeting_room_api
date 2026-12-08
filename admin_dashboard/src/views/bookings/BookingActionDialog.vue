@@ -290,6 +290,7 @@ h2 {
 }
 .mono {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
 }
 .prefix {
@@ -339,6 +340,7 @@ h2 {
 .count {
   margin-left: auto;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--color-intaglio);
 }

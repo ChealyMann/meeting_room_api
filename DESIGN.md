@@ -80,14 +80,13 @@ typography:
     fontWeight: 500
     lineHeight: 1.5
   serial:
-    fontFamily: "JetBrains Mono, ui-monospace, Consolas, monospace"
+    fontFamily: "Poppins, Kantumruy Pro, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.45
-    letterSpacing: "0.04em"
     fontFeature: "tnum"
   mono:
-    fontFamily: "JetBrains Mono, ui-monospace, Consolas, monospace"
+    fontFamily: "Poppins, Kantumruy Pro, system-ui, sans-serif"
     fontSize: "12.5px"
     fontWeight: 400
     lineHeight: 1.45
@@ -261,7 +260,7 @@ The system refuses the default admin kit of floating white cards and coloured pi
 - Crimson rail, cream paper, white sheet only where something is filled in or floats.
 - Single hairline rules (1px) as the only structure; no card boxes around lists.
 - Intaglio brown for every secondary line of text.
-- Mono serials for ids, times, counts, pager numbers and character counters.
+- One font everywhere: ids, times, counts, pager numbers and character counters are Poppins with numbers of one width (owner, 8 Dec 2026: no code font).
 - Khmer name over English name, always both.
 - State by shape: circle check, dashed circle, person-with-lock line, calendar-x line.
 - Soft shadow only on things that float over the sheet (side panel, toast).
@@ -313,12 +312,12 @@ A warm, low-saturation paper-and-ink palette under one deep crimson; gold exists
 
 **Display/Body Font:** Poppins (with Kantumruy Pro for Khmer glyphs, then system-ui)
 **Khmer Font:** Kantumruy Pro (with Poppins)
-**Label/Mono Font:** JetBrains Mono (with ui-monospace, Consolas), tabular numerals
+**Numbers:** Poppins too, with tabular numerals (`--font-mono` and `.mono` keep their names but are Poppins; owner, 8 Dec 2026: no code font anywhere). Where this file says "mono", it means this number style: Poppins with tabular numerals, never a code font.
 
-**Character:** A plain geometric sans for reading and acting, Kantumruy Pro matched to it for Khmer, and a mono that turns every number into a printed serial.
+**Character:** A plain geometric sans for reading and acting, and for every number too, with Kantumruy Pro matched to it for Khmer.
 
 ### Hierarchy
-- **Headline** (600, 24px, 1.2, -0.01em): the page title ("Rooms"). Sits on the baseline beside its mono serial count ("057 rooms", zero-padded).
+- **Headline** (600, 24px, 1.2, -0.01em): the page title ("Rooms"). Sits on the baseline beside its serial count ("057 rooms", zero-padded).
 - **Title** (600, 17px): side panel heading. Empty-state heading uses 600 at 15px.
 - **Title Small** (600, 13px): form group headings inside the panel.
 - **Body** (400, 14px, 1.45): base text and input values.
@@ -327,10 +326,10 @@ A warm, low-saturation paper-and-ink palette under one deep crimson; gold exists
 - **Caption** (400, 12px): hints, field errors, place sub-lines, toast detail, private/not-bookable marks.
 - **Label Caps** (500, 11px, 0.08em, uppercase): table column headers and nav group labels only.
 - **Khmer** (Kantumruy Pro 500, 14px, 1.5): the first line of a name plate, in ink; the English line under it is 12.5px intaglio.
-- **Serial** (JetBrains Mono 400, 12px, 0.04em, tabular): record serials, pager numbers. Hours use mono at 12.5px; counts, seats, character counters and the clock use mono at inherited size.
+- **Serial** (Poppins 400, 12px, tabular): record serials, pager numbers. Hours are 12.5px; counts, seats, character counters and the clock keep the size around them, all with tabular numerals.
 
 ### Named Rules
-**The Serial Rule.** Ids, times, counts, page numbers and character counters are set in JetBrains Mono with tabular numerals. A record id is always a serial: resource prefix in crimson, a middle dot, four zero-padded digits (RM·0012). Prefixes: RM room, OF office, BL building, FL floor, RT room type, EQ equipment, CP catering package, IS IT service, DP department, DV division, PS position, US user. A booking has no serial: its reference code (NBC-26-48213) is set in mono instead.
+**The Serial Rule.** Ids, times, counts, page numbers and character counters are set in Poppins with tabular numerals (owner, 8 Dec 2026: no code font). A record id is always a serial: resource prefix in crimson, a middle dot, four zero-padded digits (RM·0012). Prefixes: RM room, OF office, BL building, FL floor, RT room type, EQ equipment, CP catering package, IS IT service, DP department, DV division, PS position, US user. A booking has no serial: its reference code (NBC-26-48213) is set as a serial instead.
 
 **The Two Names Rule.** A record with both names shows Khmer (Kantumruy Pro 500, ink) directly over English (12.5px, intaglio) (owner decision, 27 Oct 2026). Never one without the other.
 

@@ -80,7 +80,6 @@ defineExpose({ picked, go })
         :key="a"
         type="button"
         role="radio"
-        class="mono"
         :aria-checked="start === a"
         :class="{ on: start === a }"
         @click="start = start === a ? null : a"
@@ -184,8 +183,10 @@ defineExpose({ picked, go })
   margin: -2px;
   padding: 2px;
 }
+/* The times are in the page's own font, numbers of one width (owner, 8 Dec 2026: not the code font). */
 .tp-times button {
   height: 40px;
+  font-variant-numeric: tabular-nums;
   border: 1px solid var(--color-rule-strong);
   border-radius: 11px;
   background: var(--color-sheet);

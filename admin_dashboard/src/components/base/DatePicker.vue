@@ -397,6 +397,7 @@ function onPopKey(event: KeyboardEvent) {
   background: none;
   color: var(--color-ink);
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   cursor: pointer;
   transition:

@@ -96,6 +96,7 @@ async function copy() {
 }
 .dots {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 18px;
   letter-spacing: 0.3em;
   color: var(--color-off-ring);
@@ -111,6 +112,7 @@ async function copy() {
 .secret-code {
   flex: none;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 16px;
   font-weight: 500;
   letter-spacing: 0.06em;

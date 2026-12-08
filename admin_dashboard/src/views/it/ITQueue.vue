@@ -451,6 +451,7 @@ defineExpose({ live })
 }
 .mono {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 /* A phone (owner pick, 7 Dec 2026): look B's day head ("Today · 1", no capitals, no line) and
    look B's timeline cards, one per setup (ITRow). */

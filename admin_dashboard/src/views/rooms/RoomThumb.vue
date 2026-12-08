@@ -57,6 +57,7 @@ img {
   background: rgba(20, 12, 8, 0.62);
   color: #fff;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   line-height: 15px;
 }

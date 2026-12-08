@@ -38,7 +38,10 @@
 
   --font-sans: "Poppins", "Kantumruy Pro", system-ui, sans-serif;
   --font-kh: "Kantumruy Pro", "Poppins", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  /* Numbers (times, ids, counts) are in the page's own font, with numbers of one width
+     (`tabular-nums` where they are set); no code font anywhere (owner, 8 Dec 2026: one font,
+     the same everywhere). The name stays, so every place that uses it follows. */
+  --font-mono: "Poppins", "Kantumruy Pro", system-ui, sans-serif;
 
   --shadow-panel: -18px 0 40px rgba(42, 28, 19, 0.12), -2px 0 6px rgba(42, 28, 19, 0.06);
   --shadow-toast: 0 8px 20px rgba(42, 28, 19, 0.13), 0 1px 3px rgba(42, 28, 19, 0.1);
@@ -214,7 +217,6 @@
   .mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
   }
   .kh {
     font-family: var(--font-kh);
@@ -665,7 +667,7 @@
   .serial {
     font-family: var(--font-mono);
     font-size: 12px;
-    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
     color: var(--color-intaglio);
     white-space: nowrap;
   }

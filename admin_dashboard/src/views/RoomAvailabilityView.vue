@@ -636,6 +636,7 @@ async function decide() {
 }
 .hours > span:not(.tag) {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   letter-spacing: 0;
   color: var(--color-ink-off);

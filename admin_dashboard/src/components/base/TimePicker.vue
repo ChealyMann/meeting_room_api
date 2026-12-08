@@ -327,6 +327,7 @@ function onKey(col: Column, event: KeyboardEvent) {
   padding: 6px 0;
   border-radius: 7px;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 13.5px;
   text-align: center;
   cursor: pointer;

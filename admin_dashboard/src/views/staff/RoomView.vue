@@ -211,8 +211,8 @@ function pick(p: { date: string; a: number; b: number }) {
   border-radius: 999px;
   background: rgba(20, 10, 8, 0.62);
   color: #fff;
-  font-family: var(--font-mono);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .thumbs {
   display: flex;
@@ -297,8 +297,8 @@ h1 {
   gap: 7px;
   white-space: nowrap;
 }
+/* Numbers in the page's own font, of one width (owner, 8 Dec 2026: not the code font). */
 .num {
-  font-family: var(--font-mono);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
