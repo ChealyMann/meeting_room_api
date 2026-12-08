@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A room's photos filling their box: they fade into each other (nothing slides), with dots,
-// arrows on hover and the arrow keys. No photo: the door tile from RoomPhoto.
+// arrows on hover and the arrow keys. No photo: the door tile from RoomPhoto. On a phone a swipe
+// changes the photo and the arrows are gone (owner pick A, 8 Dec 2026).
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { watch } from 'vue'
 
@@ -19,6 +20,20 @@ const step = (n: number) => {
   const count = props.photos.length
   if (count) shown.value = (shown.value + n + count) % count
 }
+// A swipe: at least 40px sideways, and more sideways than down (so the page still scrolls).
+let from: { x: number; y: number } | null = null
+function touchStart(e: TouchEvent) {
+  const t = e.touches[0]
+  from = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+}
+function touchEnd(e: TouchEvent) {
+  const t = e.changedTouches[0]
+  if (!from || !t) return
+  const dx = t.clientX - from.x
+  const dy = t.clientY - from.y
+  from = null
+  if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1)
+}
 function key(e: KeyboardEvent) {
   if (e.key === 'ArrowLeft') step(-1)
   if (e.key === 'ArrowRight') step(1)
@@ -26,7 +41,7 @@ function key(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="gal" tabindex="0" :aria-label="`${name} photos, use the arrow keys`" @keydown="key">
+  <div class="gal" tabindex="0" :aria-label="`${name} photos, use the arrow keys`" @keydown="key" @touchstart.passive="touchStart" @touchend="touchEnd">
     <template v-if="photos.length">
       <img
         v-for="(p, n) in photos"
@@ -145,6 +160,11 @@ img.on {
 @media (hover: none) {
   .gal-arrow {
     opacity: 1;
+  }
+}
+@media (max-width: 760px) {
+  .gal-arrow {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
