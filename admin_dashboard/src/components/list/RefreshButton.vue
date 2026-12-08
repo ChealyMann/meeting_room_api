@@ -18,7 +18,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import type { LiveRefresh } from '../../composables/useLiveRefresh'
 
-const props = defineProps<{ live: LiveRefresh }>()
+const props = defineProps<{
+  live: LiveRefresh
+  /** A phone's filter row (DESIGN.md "Phone"): on a phone a round 44px button. */
+  pill?: boolean
+}>()
 
 // The hover text follows the clock (every second, for the "too many requests" count down).
 const now = ref(Date.now())
@@ -74,7 +78,7 @@ watch(
   <button
     type="button"
     class="btn refresh"
-    :class="{ turning, looping, off: live.failing.value }"
+    :class="{ turning, looping, off: live.failing.value, pill }"
     aria-label="Refresh"
     :title="title"
     :aria-busy="live.refreshing.value || undefined"
@@ -113,6 +117,17 @@ watch(
 .refresh.off {
   border-color: var(--color-warn);
   color: var(--color-warn);
+}
+/* A phone's filter row (DESIGN.md "Phone"): a round 44px button, its icon a little bigger. */
+@media (max-width: 760px) {
+  .refresh.pill {
+    width: var(--size-touch);
+    padding: 0;
+  }
+  .refresh.pill svg {
+    width: 18px;
+    height: 18px;
+  }
 }
 @keyframes turn {
   to {

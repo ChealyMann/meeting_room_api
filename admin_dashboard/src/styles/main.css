@@ -47,6 +47,15 @@
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
   /* Panels that slide in or fold (the sidebar). */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* A phone (760px or less; DESIGN.md "Phone"). Round controls in a filter row are this high. */
+  --size-touch: 44px;
+  /* The bottom sheet: docked to the sides and the bottom, only its top corners round. It slides up
+     in 320ms and back down in 240ms, on the drawer curve. */
+  --radius-sheet: 24px;
+  --shadow-sheet: 0 -10px 30px rgba(23, 4, 4, 0.16);
+  --duration-sheet-in: 320ms;
+  --duration-sheet-out: 240ms;
 }
 
 /* Night: midnight slate (owner decision, 27 Oct 2026): blue-grey paper and sheets, cool light ink.
@@ -273,6 +282,35 @@
     opacity: 1;
     cursor: progress;
     pointer-events: none;
+  }
+  /* A phone's filter row (DESIGN.md "Phone"): round, 44px high, normal weight, a gentle press.
+     A computer keeps the plain button. `.on`: a filter is set (crimson wash, crimson line). */
+  @media (max-width: 760px) {
+    .btn.pill {
+      flex: none;
+      gap: 6px;
+      height: var(--size-touch);
+      border-radius: calc(var(--size-touch) / 2);
+      font-size: 14px;
+      font-weight: 400;
+      transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease,
+        transform 160ms var(--ease-out-quint);
+    }
+    .btn.pill:active {
+      transform: scale(0.97);
+    }
+    .btn.pill svg {
+      color: var(--color-intaglio);
+    }
+    .btn.pill.on,
+    .btn.pill.on svg {
+      border-color: var(--color-crimson);
+      background: var(--color-crimson-wash);
+      color: var(--color-crimson);
+    }
   }
   .btn .spin {
     width: 14px;

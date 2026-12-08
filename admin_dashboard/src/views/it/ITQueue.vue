@@ -17,7 +17,7 @@ import BaseButton from '../../components/base/BaseButton.vue'
 import EmptyState from '../../components/list/EmptyState.vue'
 import PagingFoot from '../../components/list/PagingFoot.vue'
 import TableSkeleton from '../../components/list/TableSkeleton.vue'
-import { useMediaQuery } from '../../composables/useMediaQuery'
+import { usePhone } from '../../composables/usePhone'
 import { usePanelParam } from '../../composables/usePanelParam'
 import { usePhnomPenhToday } from '../../composables/usePhnomPenhToday'
 import { useResourceList } from '../../composables/useResourceList'
@@ -72,7 +72,7 @@ onMounted(() => (tick = setInterval(() => (now.value = new Date()), 60_000)))
 onBeforeUnmount(() => clearInterval(tick))
 
 // A phone: look B's timeline, a small card per setup (owner pick, 7 Dec 2026), and its day head.
-const phone = useMediaQuery('(max-width: 760px)')
+const phone = usePhone()
 /** The compact row says its day only in This week and Later, where the group head names no one
  *  day; on Ready the head's day is enough (owner, 7 Dec 2026). */
 const showDayOf = (key: string) => !done && key !== 'today' && key !== 'tomorrow'

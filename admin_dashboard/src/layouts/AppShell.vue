@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 
 import AppToast from '../components/base/AppToast.vue'
 import { useMediaQuery } from '../composables/useMediaQuery'
+import { usePhone } from '../composables/usePhone'
 import { useUiStore } from '../stores/ui'
 import AppRail from './AppRail.vue'
 import AppTopbar from './AppTopbar.vue'
@@ -14,7 +15,7 @@ const railOpen = ref(false)
 
 // Icons-only rail: on tablets always, on wide screens when the user folds it.
 const ui = useUiStore()
-const phone = useMediaQuery('(max-width: 760px)')
+const phone = usePhone()
 const tablet = useMediaQuery('(min-width: 761px) and (max-width: 1100px)')
 const compact = computed(() => !phone.value && (tablet.value || ui.railCollapsed))
 const route = useRoute()

@@ -13,6 +13,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, useId
 
 import BaseButton from '../../components/base/BaseButton.vue'
 import StaffAvatar from '../../components/StaffAvatar.vue'
+import { isPhone } from '../../composables/usePhone'
 
 export interface AssignPerson {
   id: number
@@ -117,14 +118,14 @@ function animateOut(el: HTMLElement | null) {
   sheet.style.animation = 'none'
   dim.style.animation = 'none'
   document.body.append(el)
-  const phone = window.matchMedia?.('(max-width: 760px)').matches
+  const phone = isPhone()
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const done = () => el.remove()
   if (still) {
     el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease', fill: 'forwards' }).onfinish = done
     return
   }
-  const time = phone ? 240 : 150
+  const time = phone ? 240 : 150 // a phone: --duration-sheet-out
   dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: time, easing: 'ease', fill: 'forwards' })
   const out = phone
     ? sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], {
@@ -575,9 +576,9 @@ h2 {
   .assign-dialog {
     max-width: none;
     max-height: calc(100dvh - 40px);
-    border-radius: 24px 24px 0 0;
-    box-shadow: 0 -10px 30px rgba(23, 4, 4, 0.16);
-    animation: assign-sheet-in 320ms var(--ease-drawer) both;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    box-shadow: var(--shadow-sheet);
+    animation: assign-sheet-in var(--duration-sheet-in) var(--ease-drawer) both;
   }
   .grab {
     display: block;

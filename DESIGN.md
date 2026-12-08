@@ -509,6 +509,18 @@ Ease-out-quint (`cubic-bezier(0.23, 1, 0.32, 1)`) for things that travel (toast 
 
 **Page change.** A new page fades in over 160ms (ease-out), and nothing moves (owner decision, 28 Oct 2026). The rail and top bar stay still. It plays only when a page appears: opening a panel keeps the same page, so nothing fades then. It uses no fill mode, so after the fade nothing remains that could trap pop-ups under the top bar. It is off when the person asks for reduced motion.
 
+### Phone
+The rules every page follows on a phone, taken from the IT pages (owner picks, 7 Dec 2026: look B "Timeline"), so the next pages look the same (first: Find a room). A computer keeps its own look; these change only the phone.
+- **Width.** A phone is 760px wide or less: `usePhone()` / `isPhone()` in code (`composables/usePhone.ts`), `@media (max-width: 760px)` in CSS. Below it the rail is a drawer opened from the top bar.
+- **No page title.** The top bar already names the page, so the big title is hidden (kept for screen readers). Nothing else goes above the filter row except tabs.
+- **One filter row.** Search, then one or two round buttons, then refresh, on one line: all round and 44px high (`--size-touch`). The search takes the room left (`<ListSearch pill>`); buttons are `class="btn pill"` (14px, normal weight, a scale(0.97) press; `.on` when a filter is set: crimson wash, crimson line and icon); refresh is `<RefreshButton pill>`, a 44px circle. The refresh moves into this row from the head. A button's extra choices open under the row (a 150ms fade from 4px above, no height animation), or in a bottom sheet.
+- **Tabs.** Words with a 2px crimson line under the open one, 22px apart, 40px high, the count after the word in the same font; no box, no fill.
+- **Group heads.** Normal case, 13px 600 ("Today · 1"): Today in crimson, the "· 1" in off ink at 400. No capitals, no line under them; 20px above, 10px below.
+- **Cards.** One white card per item, 16px inside, 16px apart; the main line first, then one quiet line, then small pills that wrap onto a second line (never "…" on a pill). The main action is a filled crimson pill with a short word ("Assign"); its spoken name stays full.
+- **Bottom sheet.** Pop-ups are sheets docked to the sides and the bottom: only the top corners are round (`--radius-sheet`, 24px), `--shadow-sheet`, a 36×5 grab bar, at most the screen height less 40px, and the foot keeps room for the home bar (`env(safe-area-inset-bottom)`). It slides up in `--duration-sheet-in` (320ms) and down in `--duration-sheet-out` (240ms) on the drawer curve; the layer behind only fades, with no blur. It is a CSS animation from the first frame, and focusing inside it never scrolls (`preventScroll`). Reduced motion: a fade.
+- **Touch.** Hover looks only with a mouse (`@media (hover: hover) and (pointer: fine)`); fields are 16px so iOS does not zoom; no tap flash; a long press does not select button words.
+- **Not yet the same (to fix with the page):** the date and time pickers turn into sheets at 640px, not 760px, with 16px corners; Find a room's filter boxes float 12px from the edges instead of docking.
+
 ### Accessibility
 - Global focus: 2px crimson outline, 2px offset, 4px corner. Inputs replace it with the crimson border and halo.
 - Contrast on paper and sheet: ink 15.4:1, intaglio 6.8:1, crimson 8.3:1, off ink 5.6:1, lock amber 6.3:1, ledger green 6.4:1. In the rail: rail-ink 6.5:1 on the rail, gold 5.0:1 on the active ground, rail-muted 5.1:1.

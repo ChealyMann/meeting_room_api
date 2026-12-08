@@ -12,7 +12,7 @@ import DatePicker from '../../components/base/DatePicker.vue'
 import ListSearch from '../../components/list/ListSearch.vue'
 import RefreshButton from '../../components/list/RefreshButton.vue'
 import { useListQuery } from '../../composables/useListQuery'
-import { useMediaQuery } from '../../composables/useMediaQuery'
+import { usePhone } from '../../composables/usePhone'
 import { formatDay } from '../../utils/time'
 import type { LiveRefresh } from '../../composables/useLiveRefresh'
 
@@ -44,7 +44,7 @@ const daysLabel = computed(() => {
   return 'Any day'
 })
 
-const phone = useMediaQuery('(max-width: 760px)')
+const phone = usePhone()
 /** The phone's days row: open on press, and open at once when a day is already picked. */
 const daysOpen = ref(anyDay.value)
 const showDays = computed(() => !phone.value || daysOpen.value)
@@ -56,12 +56,13 @@ const showDays = computed(() => !phone.value || daysOpen.value)
       :value="f.q ?? ''"
       :label="searchLabel"
       :placeholder="phone ? 'Search' : 'Search title or reference'"
+      pill
       @search="list.set({ q: $event })"
     />
     <template v-if="phone">
       <button
         type="button"
-        class="btn days-button"
+        class="btn pill days-button"
         :class="{ on: anyDay }"
         :aria-expanded="daysOpen"
         aria-controls="it-days"
@@ -69,7 +70,7 @@ const showDays = computed(() => !phone.value || daysOpen.value)
       >
         <CalendarDays aria-hidden="true" /><span class="sr-only">Pick days: </span>{{ daysLabel }}
       </button>
-      <RefreshButton v-if="live" :live="live" />
+      <RefreshButton v-if="live" :live="live" pill />
     </template>
     <Transition name="days">
       <div v-if="showDays" id="it-days" class="days">
@@ -132,63 +133,15 @@ const showDays = computed(() => !phone.value || daysOpen.value)
   color: var(--color-crimson);
 }
 
-/* A phone: one row of round controls (search, days, refresh), 44px high; the days open under it. */
+/* A phone: one row of round controls (search, days, refresh; the shared `pill` look, DESIGN.md
+   "Phone"); the days open under it. */
 .filters.phone {
   flex-wrap: wrap;
   margin: 14px 0 10px;
 }
-.phone :deep(.search) {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: none;
-}
-.phone :deep(.search .input) {
-  height: 44px;
-  border-radius: 22px;
-}
-.phone .days-button,
-.phone :deep(.refresh) {
-  flex: none;
-  height: 44px;
-  border-radius: 22px;
-}
 .phone .days-button {
-  gap: 6px;
   max-width: 50%;
-  padding: 0 14px;
   overflow: hidden;
-  color: var(--color-ink);
-  font-size: 14px;
-  font-weight: 400;
-}
-.phone .days-button svg {
-  color: var(--color-intaglio);
-}
-/* The same press as the refresh button beside it (not the global 1px nudge). */
-.phone .days-button {
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease,
-    transform 160ms var(--ease-out-quint);
-}
-.phone .days-button:active {
-  transform: scale(0.97);
-}
-.phone :deep(.refresh) {
-  width: 44px;
-  padding: 0;
-  color: var(--color-intaglio);
-}
-.phone :deep(.refresh svg) {
-  width: 18px;
-  height: 18px;
-}
-.phone .days-button.on,
-.phone .days-button.on svg {
-  border-color: var(--color-crimson);
-  background: var(--color-crimson-wash);
-  color: var(--color-crimson);
 }
 .phone .days {
   display: grid;
