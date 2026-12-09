@@ -33,7 +33,8 @@ const props = defineProps<{
   live?: boolean
   past?: boolean
 }>()
-const emit = defineEmits<{ open: [] }>()
+/** `prefetch`: a finger or the mouse is down on the card, before the click opens it. */
+const emit = defineEmits<{ open: []; prefetch: [] }>()
 
 const ICONS: Record<CardIcon, Component> = {
   live: Radio,
@@ -70,7 +71,7 @@ const spoken = computed(() =>
       <span class="end">{{ end }}</span>
     </div>
     <div class="rail" aria-hidden="true"><span class="rail-dot" /><span class="rail-line" /></div>
-    <button type="button" class="card" :aria-label="spoken" @click="emit('open')">
+    <button type="button" class="card" :aria-label="spoken" @pointerdown.passive="emit('prefetch')" @click="emit('open')">
       <RoomPhoto class="photo" :path="photo" :alt="photoAlt" />
       <span class="state" :class="status.tone"><component :is="ICONS[status.icon]" aria-hidden="true" /><span class="state-word" :class="{ long: status.short }">{{ status.word }}</span><span v-if="status.short" class="state-word short">{{ status.short }}</span></span>
       <span class="title">{{ title }}</span>

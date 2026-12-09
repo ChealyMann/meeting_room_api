@@ -45,6 +45,7 @@ import { usePhone } from '../../composables/usePhone'
 import { startsAt } from '../../utils/reviewQueue'
 import { phnomPenhClock, phnomPenhDate, sentLabel } from '../../utils/time'
 import BookingDetailDialog from './BookingDetailDialog.vue'
+import { prefetchBooking } from './bookingCache'
 import MyBookingCard, { type CardIcon } from './MyBookingCard.vue'
 import { dateNumber, monthShort, weekdayShort } from './rules'
 import './staff.css'
@@ -354,6 +355,7 @@ function pickTab(next: 'soon' | 'past') {
                 :it="b.has_it"
                 :live="isLive(b)"
                 :past="tab === 'past'"
+                @prefetch="prefetchBooking(b.id)"
                 @open="openBooking(b.id)"
               />
             </ul>
@@ -380,6 +382,7 @@ function pickTab(next: 'soon' | 'past') {
                 :title="b.meeting_title"
                 :soon="d.isToday"
                 :sent="sentLabel(b.created_at, now)"
+                @pointerdown.passive="prefetchBooking(b.id)"
                 @open="openBooking(b.id)"
               >
                 <template #line>

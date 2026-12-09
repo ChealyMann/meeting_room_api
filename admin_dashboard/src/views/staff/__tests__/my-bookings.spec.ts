@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { useConfirm } from '../../../composables/useConfirm'
 import { useSessionStore } from '../../../stores/session'
 import { bookingDetail, bookingItem } from '../../../test-utils/staff'
+import { forgetBookings } from '../bookingCache'
 import MyBookingsView from '../MyBookingsView.vue'
 
 enableAutoUnmount(afterEach)
@@ -62,6 +63,7 @@ function stub() {
 }
 
 beforeEach(() => {
+  forgetBookings()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-11-12T03:00:00Z'))
   setActivePinia(createPinia())
