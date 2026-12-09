@@ -126,8 +126,9 @@ const tableBox = ref<HTMLElement | null>(null)
 let sizer: ResizeObserver | null = null
 function fitDays(width: number) {
   if (!width) return
-  // 52px of hour labels, then columns 6px apart.
-  const fit = Math.max(3, Math.min(WEEK, Math.floor((width - 52 + 6) / (MIN_COLUMN + 6))))
+  // 52px of hour labels, then columns 6px apart. A phone shows two days at a time (owner, 9 Dec
+  // 2026), so each day's column is wide enough to read and to tap.
+  const fit = phone.value ? 2 : Math.max(3, Math.min(WEEK, Math.floor((width - 52 + 6) / (MIN_COLUMN + 6))))
   if (fit === perView.value) return
   const firstShown = perView.value * page.value
   perView.value = fit
