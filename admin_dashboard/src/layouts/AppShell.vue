@@ -67,7 +67,13 @@ watch(
   min-width: 0;
   min-height: 0;
 }
+/* `relative`: what a page places with position: absolute (the hidden file inputs of My profile's
+   photo and signature, any sr-only text) is placed in the page that scrolls, never against the
+   window. Placed against the window, those on My profile made the window 933px taller than the
+   screen on a phone, so it scrolled past the app and the bottom bar stopped in the middle with
+   empty space under it (owner, 9 Dec 2026; the same cause as Find a room's card on 8 Dec). */
 .page {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
