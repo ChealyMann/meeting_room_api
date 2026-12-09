@@ -218,6 +218,16 @@ onBeforeUnmount(() => clearInterval(timer))
   .has-back .back {
     display: inline-flex;
   }
+  /* Only the page's name, the same size as "‹ Find a room" on a page under it (owner, 9 Dec
+     2026: one font size in the top bar), on every phone width, not the small path. */
+  .path > span,
+  .path > a,
+  .path > svg {
+    display: none;
+  }
+  .path b {
+    font-size: 15px;
+  }
   /* Night mode is in Me (the bottom bar) or the menu's account card on a phone (owner, 9 Dec
      2026), so not in the top bar too. */
   .theme {
@@ -230,10 +240,7 @@ onBeforeUnmount(() => clearInterval(timer))
 }
 @media (max-width: 480px) {
   .today,
-  .clock .bar,
-  .path > span,
-  .path > a,
-  .path > svg {
+  .clock .bar {
     display: none;
   }
 }
