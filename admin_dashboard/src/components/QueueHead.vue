@@ -169,7 +169,7 @@ h1 {
 .tab-switch button {
   padding: 6px 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px; /* concentric with the switch: 10 - 3 */
   background: transparent;
   font: inherit;
   font-size: 13px;

@@ -588,7 +588,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   width: 100%;
   padding: 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px; /* concentric: 14 - 1 - 6 */
   background: none;
   color: var(--color-ink);
   font: inherit;
@@ -791,7 +791,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   gap: 10px;
   height: 38px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 5px; /* concentric: 12 - 1 - 6 */
   color: var(--color-ink);
   font-size: 13.5px;
   text-decoration: none;

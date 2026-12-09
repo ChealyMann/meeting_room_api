@@ -367,6 +367,8 @@ Flat by default; depth comes from hairlines and the paper/sheet tone step. Shado
 
 Gently softened, never pill-shaped except where the form is a switch or avatar. Buttons, inputs, the segmented control, the error summary and the inline confirm share an 8px corner; nav items, icon buttons, pager buttons and segment chips use 6px; the toast 10px; skeleton bars and the focus ring 4px; the switch track and initials disc are full rounds. All borders are 1px; the only thicker strokes are the 2px focus outline and the 1.5px inactive ring. Icons are Lucide strokes at 16px, stroke 1.75 (12px in table headers, 13px in marks, 14px in field errors, 20px in the toast).
 
+**Concentric corners (owner, 9 Dec 2026).** A rounded thing inside a rounded box takes the box's radius less the box's border and the gap between them: inner = outer - border - gap, so the two curves run parallel. It matters when the gap is smaller than the box's radius; with a gap as big as the radius any small corner looks right. The same gap on every side near the corner. Today: the room card's photo and Book on a phone (20 - 2 - 8 = 10px) and on a computer (photo 22 - 2 - 8 = 12px, buttons 10px); a soft row's cream footer, 8px in (18 - 1 - 8 = 9px); the reference tag on a soft row's photo (12 - 7 = 5px); the items of the account menu (14 - 1 - 6 = 7px), of the folded rail's group menu, of a dropdown, of the time picker and of the booking panel's ⋯ menu (12 - 1 - 6 = 5px); the queue tabs' switch (10 - 3 = 7px) and the segmented control (12 - 3 = 9px). Never a full pill hugging the edge of a rounded card.
+
 ## Components
 
 ### Rail and Navigation

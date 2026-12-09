@@ -640,7 +640,7 @@ async function reload() {
   height: 38px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 5px; /* concentric with the menu: 12 - 1 - 6 */
   background: none;
   color: var(--color-ink);
   font: inherit;

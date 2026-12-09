@@ -75,7 +75,7 @@ const bookWord = () => (props.room.is_private ? 'Request' : 'Book')
   overflow: hidden;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px; /* concentric with the card: 22 - 2 - 8 */
   background: var(--color-field-disabled);
   cursor: pointer;
 }
@@ -209,7 +209,7 @@ h2 {
 }
 .acts :deep(.btn) {
   height: 40px;
-  border-radius: 12px;
+  border-radius: 10px; /* concentric with the card corner: 22 - 2 - 10 */
 }
 .photo-now {
   display: none;

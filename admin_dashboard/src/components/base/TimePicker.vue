@@ -325,7 +325,7 @@ function onKey(col: Column, event: KeyboardEvent) {
 }
 .opt {
   padding: 6px 0;
-  border-radius: 7px;
+  border-radius: 5px; /* concentric with the card: 12 - 1 - 6 */
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 13.5px;

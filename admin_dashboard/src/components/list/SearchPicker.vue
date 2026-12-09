@@ -450,7 +450,7 @@ function onKey(event: KeyboardEvent) {
   align-items: center;
   gap: 12px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: 5px; /* concentric with the list card: 12 - 1 - 6 */
   cursor: pointer;
 }
 .opt[data-active] {
