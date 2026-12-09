@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One room on Find a room (look A "Clean", owner pick 20 Nov 2026): the photo, the names, the
+// One room on Find a room (look A "Clean", owner pick 20 Nov 2026; on a phone look C, below): the photo, the names, the
 // facts with icons, the description on one line, then a foot with the live line ("Free until
 // 14:00"), Details, and Book (shared) or Request (private: Protocol and the owner both check it).
 // The border takes the live line's tone (owner pick, 16 Nov 2026, kept 20 Nov): green free, red
@@ -21,6 +21,9 @@ const bookWord = () => (props.room.is_private ? 'Request' : 'Book')
     <button type="button" class="photo" tabindex="-1" aria-hidden="true" @click="emit('details')">
       <RoomPhoto :path="room.cover_photo?.url ?? null" :alt="room.name_en" />
       <span v-if="room.is_private" class="tag"><UserLock :size="12" aria-hidden="true" />Private</span>
+      <!-- A phone shows the live line on the photo (owner pick C, 9 Dec 2026); the foot keeps it
+           for screen readers. -->
+      <span v-if="now.text" class="photo-now" :class="now.tone"><Clock :size="13" aria-hidden="true" />{{ now.text }}</span>
     </button>
     <div class="body" @click="emit('details')">
       <div class="names">
@@ -208,62 +211,78 @@ h2 {
   height: 40px;
   border-radius: 12px;
 }
-/* A phone (owner pick A, 8 Dec 2026; DESIGN.md "Phone"): a white card, 16px apart, with a small
-   photo (88px) beside the names and facts, no description, and the status and Book under them.
-   The whole card opens the room, so Details is there only for screen readers; Book is a pill. */
+.photo-now {
+  display: none;
+}
+/* A phone (owner pick C, 9 Dec 2026; DESIGN.md "Phone"): one room a row, a white card with a
+   wide photo (16:9) on top, the live line on the photo in a white pill ("Free all day"), then
+   Khmer, English and the facts, and a full-width Book (or Request). No description. The whole
+   card opens the room, so Details is there only for screen readers, as is the foot's live line. */
 @media (max-width: 760px) {
   .room-card {
-    display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    column-gap: 14px;
-    padding: 14px;
-    border-radius: 18px;
+    padding: 8px 8px 12px;
+    border-radius: 20px;
     background: var(--color-sheet);
   }
   .photo {
-    width: 88px;
-    height: 88px;
-    aspect-ratio: auto;
-    border-radius: 12px;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
   }
   .tag {
-    top: auto;
-    bottom: 6px;
-    left: 6px;
-    gap: 3px;
-    padding: 2px 7px;
-    font-size: 11px;
+    top: 10px;
+    left: 10px;
+    gap: 4px;
+    padding: 3px 9px;
+    font-size: 11.5px;
   }
-  .body {
-    gap: 6px;
-    padding: 2px 0 0;
-  }
-  .kh {
+  .photo-now {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: calc(100% - 20px);
+    padding: 4px 10px;
     overflow: hidden;
-    font-size: 15px;
-    line-height: 1.45;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--color-intaglio);
+    font-size: 12.5px;
+    font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .photo-now svg {
+    flex: none;
+  }
+  .photo-now.ok {
+    color: #2f6b3f;
+  }
+  .photo-now.alert {
+    color: #991b1b;
+  }
+  /* The names and facts are the computer card's own block (owner, 9 Dec 2026: "reuse this"),
+     each on one line. */
+  .body {
+    padding: 12px 6px 0;
+  }
+  .kh,
   h2 {
     overflow: hidden;
-    font-size: 13.5px;
-    font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .facts {
-    gap: 12px;
-    font-size: 12.5px;
   }
   .desc {
     display: none;
   }
   .foot {
-    grid-column: 1 / -1;
-    margin: 12px 0 0;
-    padding-top: 12px;
+    margin: 12px 6px 0;
+    padding-top: 0;
+    border-top: 0;
   }
+  .foot .now,
   .acts :deep(.btn.quiet) {
     position: absolute;
     width: 1px;
@@ -275,36 +294,20 @@ h2 {
     white-space: nowrap;
     border: 0;
   }
+  .acts {
+    flex: 1;
+    margin-left: 0;
+  }
   .acts :deep(.btn.primary) {
+    flex: 1;
+    justify-content: center;
+    height: 44px;
     padding: 0 20px;
-    border-radius: 20px;
-    font-size: 14px;
+    border-radius: 22px;
+    font-size: 15px;
   }
   .acts :deep(.btn.primary svg) {
-    display: none;
-  }
-}
-/* A narrow phone (under 360px): a smaller photo, so the seats and the floor stay whole. */
-@media (max-width: 359px) {
-  .room-card {
-    grid-template-columns: 72px minmax(0, 1fr);
-    column-gap: 12px;
-  }
-  .photo {
-    width: 72px;
-    height: 72px;
-  }
-  .tag {
-    bottom: 4px;
-    left: 4px;
-    padding: 2px 5px;
-    font-size: 10.5px;
-  }
-  .facts {
-    gap: 8px;
-  }
-  .facts > span {
-    gap: 4px;
+    display: inline-block;
   }
 }
 @media (hover: hover) and (pointer: fine) {
