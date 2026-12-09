@@ -50,7 +50,14 @@ import { downloadBlob } from '../../utils/download'
 import { IT_WORDS, itState, type ItState } from '../../utils/itProgress'
 import { dayLabel } from './rules'
 
-const props = defineProps<{ bookingId: number; cover: string | null }>()
+/** `preview`: what the list already knows (the title, reference, room), so the head shows the
+ *  real title and photo from the first frame instead of "Booking" and then a pop when the booking
+ *  arrives mid-slide (owner, 9 Dec 2026). */
+const props = defineProps<{
+  bookingId: number
+  cover: string | null
+  preview?: { title: string; reference: string; room: string } | null
+}>()
 const emit = defineEmits<{ close: []; changed: [BookingDetail] }>()
 const toast = useToast()
 
@@ -303,12 +310,12 @@ async function reload() {
 <template>
   <SidePanel
     :open="true"
-    :title="booking?.meeting_title ?? 'Booking'"
-    :serial="booking?.reference_code"
+    :title="booking?.meeting_title ?? preview?.title ?? ''"
+    :serial="booking?.reference_code ?? preview?.reference"
     @close="emit('close')"
     @opened="slid = true"
   >
-    <template v-if="booking" #lead><RoomPhoto class="room-thumb" :path="cover" :alt="booking.room.name_en" /></template>
+    <template v-if="booking || preview" #lead><RoomPhoto class="room-thumb" :path="cover" :alt="booking?.room.name_en ?? preview?.room ?? ''" eager /></template>
     <p v-if="failed" class="msg" role="alert">{{ failed }}</p>
     <div v-else-if="booking && slid" class="bd">
       <div class="band" :class="tone">
@@ -807,6 +814,17 @@ async function reload() {
   }
   .slip-kind {
     display: none;
+  }
+}
+/* The booking shows as the slide ends: a short fade, not a pop (owner, 9 Dec 2026). Opacity only,
+   so it costs nothing to draw; reduced motion makes it instant (the app's rule). */
+.bd,
+.foot {
+  animation: bd-in 160ms var(--ease-out-quint);
+}
+@keyframes bd-in {
+  from {
+    opacity: 0;
   }
 }
 </style>

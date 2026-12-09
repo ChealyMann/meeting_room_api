@@ -190,6 +190,11 @@ function changed(detail: BookingDetail) {
   )
 }
 const coverOf = (roomId: number) => covers.value[roomId] ?? null
+/** What the list knows of a booking, for the panel's head before the booking loads. */
+function previewOf(id: number) {
+  const b = items.value.find((x) => x.id === id)
+  return b ? { title: b.meeting_title, reference: b.reference_code, room: b.room.name_en } : null
+}
 
 // --- A phone -------------------------------------------------------------------------------------
 /** The Status sheet (Coming up only). */
@@ -402,7 +407,14 @@ function pickTab(next: 'soon' | 'past') {
       </div>
     </div>
 
-    <BookingDetailDialog v-if="openId" :booking-id="openId" :cover="coverOf(items.find((b) => b.id === openId)?.room.id ?? 0)" @close="closeBooking" @changed="changed" />
+    <BookingDetailDialog
+      v-if="openId"
+      :booking-id="openId"
+      :cover="coverOf(items.find((b) => b.id === openId)?.room.id ?? 0)"
+      :preview="previewOf(openId)"
+      @close="closeBooking"
+      @changed="changed"
+    />
   </section>
 </template>
 
