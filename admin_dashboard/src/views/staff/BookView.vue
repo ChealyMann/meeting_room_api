@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Book a room (Staff): four steps on the left, the side card on the right, no page scroll on a
 // computer. Step 1 is the week table; the time picked on the room page arrives in the query.
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -348,6 +348,12 @@ function back() {
       </header>
       <div class="bf">
         <main class="bf-main">
+          <!-- A phone: one day or several, a switch like Internal / External, never a line of text
+               with a link (owner, 9 Dec 2026). -->
+          <div v-if="draft.step === 1 && phone" class="st-seg ph-days" role="radiogroup" aria-label="How many days">
+            <button type="button" role="radio" :aria-checked="phonePick" :class="{ on: phonePick }" @click="phonePick = true">One day</button>
+            <button type="button" role="radio" :aria-checked="!phonePick" :class="{ on: !phonePick }" @click="phonePick = false">Several days</button>
+          </div>
           <template v-if="draft.step === 1 && usePicker">
             <TimePick
               ref="picker"
@@ -361,14 +367,8 @@ function back() {
               :initial="draft.sessions[0] ?? null"
               cta="Next"
             />
-            <button type="button" class="ph-more" @click="phonePick = false">
-              Several days? Pick on the calendar<ArrowRight :size="14" aria-hidden="true" />
-            </button>
           </template>
           <template v-else-if="draft.step === 1">
-            <button v-if="phone" type="button" class="ph-more ph-back-pick" @click="phonePick = true">
-              <ChevronLeft :size="14" aria-hidden="true" />One time? Pick a start time
-            </button>
             <div class="week-nav">
               <button type="button" class="arrow" aria-label="Earlier days" :disabled="page === 0" @click="page--">
                 <ChevronLeft :size="16" aria-hidden="true" />
@@ -670,25 +670,14 @@ function back() {
 .ph-segs i.now {
   background: var(--color-crimson-fill);
 }
-.ph-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  justify-self: start;
-  min-height: var(--size-touch);
-  margin-top: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-intaglio);
-  font: inherit;
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+.ph-days {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 16px;
 }
-.ph-back-pick {
-  margin: 0 0 8px;
+.ph-days button {
+  height: 40px;
+  font-size: 14px;
 }
 .ph-msg {
   margin: 0;

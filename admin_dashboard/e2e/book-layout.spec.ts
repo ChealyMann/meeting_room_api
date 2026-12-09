@@ -66,11 +66,11 @@ test('on a phone every step keeps Next on screen, and the picked time stays', as
   await barOnScreen(page)
 })
 
-test('Several days? opens the week table, and back to one time', async ({ page }) => {
+test('the One day / Several days switch opens the week table and comes back', async ({ page }) => {
   await open(page, `/book/1?date=${day(1)}&start=09:00&end=10:30`)
-  await page.locator('.ph-more').click()
+  await page.getByRole('radio', { name: 'Several days' }).click()
   await expect(page.locator('.week-nav')).toBeVisible()
-  await page.locator('.ph-back-pick').click()
+  await page.getByRole('radio', { name: 'One day' }).click()
   await expect(page.locator('.tp-times')).toBeVisible()
   await barOnScreen(page)
 })
