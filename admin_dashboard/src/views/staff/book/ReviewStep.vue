@@ -74,7 +74,7 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
         </span>
         <span>{{ lenText(total) }} in all</span>
       </span>
-      <Pencil class="pen" :size="15" aria-hidden="true" />
+      <Pencil class="pen" :size="15" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
     </button>
 
     <p v-if="check?.problem" class="rv-problem" role="alert">
@@ -89,28 +89,28 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
         <b>{{ draft.title }}</b>
         <span>{{ typeText }} · {{ draft.people }} {{ draft.people === 1 ? 'person' : 'people' }}</span>
         <span v-if="draft.emails.length">{{ draft.emails.length }} invited by email</span>
-        <Pencil class="pen" :size="14" aria-hidden="true" />
+        <Pencil class="pen" :size="14" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
       </button>
       <button type="button" class="t" @click="emit('jump', 3)">
         <small>Food &amp; drinks</small>
         <b v-if="foodNames.length">{{ foodNames.join(', ') }}</b>
         <b v-else class="off">None</b>
         <span v-if="draft.foodNote">{{ draft.foodNote }}</span>
-        <Pencil class="pen" :size="14" aria-hidden="true" />
+        <Pencil class="pen" :size="14" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
       </button>
       <button type="button" class="t" @click="emit('jump', 3)">
         <small>IT help</small>
         <b v-if="itNames.length">{{ itNames.join(', ') }}</b>
         <b v-else class="off">None</b>
         <span v-if="draft.itNote">{{ draft.itNote }}</span>
-        <Pencil class="pen" :size="14" aria-hidden="true" />
+        <Pencil class="pen" :size="14" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
       </button>
       <button type="button" class="t" @click="emit('jump', 2)">
         <small>{{ room.is_private ? 'Why this room' : 'Notes' }}</small>
         <b v-if="room.is_private ? draft.justification : draft.notes" class="para">{{ room.is_private ? draft.justification : draft.notes }}</b>
         <b v-else class="off">None</b>
         <span v-if="room.is_private && draft.notes" class="para">{{ draft.notes }}</span>
-        <Pencil class="pen" :size="14" aria-hidden="true" />
+        <Pencil class="pen" :size="14" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
       </button>
     </div>
 
@@ -379,6 +379,50 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
   .rv-time,
   .t {
     transition: none;
+  }
+}
+.chg {
+  display: none;
+}
+/* A phone (owner pick, 9 Dec 2026: the demo's look): When, Meeting, Food, IT help and Notes as
+   plain rows with a hairline between them, the label over the words and "Change" in crimson at
+   the right (the pencil is for a computer). */
+@media (max-width: 760px) {
+  .rv-time,
+  .t {
+    position: relative;
+    min-height: 0;
+    padding: 12px 72px 12px 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--color-rule);
+    background: none;
+    box-shadow: none;
+  }
+  .rv-time .tile {
+    display: none;
+  }
+  .rv-time .big b {
+    font-size: 17px;
+  }
+  .tiles {
+    gap: 0;
+  }
+  .tiles .t:last-child {
+    border-bottom: 0;
+  }
+  .pen {
+    display: none;
+  }
+  .t .chg,
+  .rv-time .chg {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: block;
+    color: var(--color-crimson);
+    font-size: 13.5px;
+    font-weight: 500;
+    transform: translateY(-50%);
   }
 }
 </style>

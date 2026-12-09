@@ -120,7 +120,7 @@ const label = (d: string) => (d === props.today ? 'Today' : `${weekdayShort(d)} 
         :class="{ today: d === today, holiday: holidayOf(d) }"
         :title="holidayOf(d)?.name_en || holidayOf(d)?.name_km"
       >
-        <small>{{ label(d) }}</small><b>{{ dateNumber(d) }}</b>
+        <small>{{ d === today ? 'Today' : weekdayShort(d) }}<span v-if="d !== today" class="mon"> {{ monthShort(d) }}</span></small><b>{{ dateNumber(d) }}</b>
         <em v-if="holidayOf(d)" class="hol">Holiday</em>
         <em v-else :class="{ none: !freeHours(d) }">{{ freeHours(d) ? `${freeHours(d)} h free` : 'Full' }}</em>
       </div>
@@ -381,6 +381,41 @@ const label = (d: string) => (d === props.today ? 'Today' : `${weekdayShort(d)} 
 @media (prefers-reduced-motion: reduce) {
   .cell {
     transition: none;
+  }
+}
+/* A phone, "Several days" (owner pick A, 9 Dec 2026): the clean table of the demo. The day head is
+   the weekday over the date (no month, no "h free"), the page scrolls (not the table), and a
+   picked time shows whole on two lines ("09:00" over "–10:30"), with no ×: a tap on it removes it. */
+@media (max-width: 760px) {
+  .tbl-scroll {
+    flex: none;
+    overflow: visible;
+  }
+  .tbl-day .mon,
+  .tbl-day em:not(.hol) {
+    display: none;
+  }
+  .tbl-day small {
+    font-size: 12px;
+  }
+  .pill,
+  .tbl-scroll.mouse .pill {
+    padding: 6px 8px;
+  }
+  .pill-x,
+  .pill-len {
+    display: none;
+  }
+  .pill-time {
+    display: grid;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .pill.half .pill-time {
+    display: block;
+  }
+  .pill.half .pill-end {
+    display: none;
   }
 }
 </style>

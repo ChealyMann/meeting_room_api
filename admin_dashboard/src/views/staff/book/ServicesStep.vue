@@ -96,4 +96,15 @@ function toggle(list: 'foods' | 'its', id: number) {
     grid-template-columns: 1fr;
   }
 }
+/* A phone: the notes look like step 2's fields (white, a hairline, 12px corners). */
+@media (max-width: 760px) {
+  .note {
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 12px;
+    background: var(--color-sheet);
+  }
+  .note:focus {
+    border-color: var(--color-ink);
+  }
+}
 </style>

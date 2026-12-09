@@ -478,4 +478,164 @@ const removeEmail = (e: string) => (draft.value.emails = draft.value.emails.filt
     transition: none;
   }
 }
+/* A phone (owner pick, 9 Dec 2026: the demo's look): each field's label above a white field
+   with a hairline (no icon, no floating label); Internal / External across the width; the
+   Governor's switch at the right of its words; people as − 8 + at the right of their label. */
+@media (max-width: 760px) {
+  .ms {
+    flex: none;
+    gap: 14px;
+    overflow: visible;
+    padding: 0;
+  }
+  .ic,
+  .quick {
+    display: none;
+  }
+  .sf,
+  .sf.grow {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 6px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .sf:focus-within,
+  .sf.bad {
+    background: none;
+    box-shadow: none;
+  }
+  .sf label,
+  .sf input:focus + label,
+  .sf input:not(:placeholder-shown) + label,
+  .sf textarea:focus + label,
+  .sf textarea:not(:placeholder-shown) + label,
+  .sf.filled label {
+    position: static;
+    order: -1;
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 500;
+    transform: none;
+  }
+  .sf input,
+  .sf textarea {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 12px;
+    background: var(--color-sheet);
+    font-size: 16px;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .sf textarea {
+    height: auto;
+    min-height: 96px;
+    padding: 12px 14px;
+    resize: none;
+  }
+  .sf input:focus,
+  .sf textarea:focus {
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 10%, transparent);
+  }
+  .sf.bad input,
+  .sf.bad textarea {
+    border-color: var(--color-crimson);
+  }
+  .count {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .err,
+  .hint.below {
+    margin: -8px 0 0;
+  }
+  .sf.mails .chip {
+    align-self: flex-start;
+  }
+  .type-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .type-row .st-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .type-row .st-seg button {
+    height: 40px;
+    font-size: 14px;
+  }
+  .gov {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    min-height: var(--size-touch);
+  }
+  .people {
+    display: grid;
+    gap: 2px;
+  }
+  .sf.num {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 56px 44px;
+    align-items: center;
+    gap: 0 6px;
+  }
+  .sf.num label {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 14.5px;
+    font-weight: 400;
+  }
+  .sf.num .steps {
+    display: contents;
+  }
+  .sf.num .steps button {
+    display: grid;
+    grid-row: 1;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: var(--color-field-disabled);
+  }
+  .sf.num .steps button:first-child {
+    grid-column: 2;
+  }
+  .sf.num .steps button:last-child {
+    grid-column: 4;
+  }
+  .sf.num input {
+    grid-column: 3;
+    grid-row: 1;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+  }
+  .sf.num input::-webkit-inner-spin-button,
+  .sf.num input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .sf.num input:focus {
+    box-shadow: none;
+  }
+}
 </style>

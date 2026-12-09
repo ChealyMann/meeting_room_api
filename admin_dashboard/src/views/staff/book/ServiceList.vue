@@ -27,7 +27,7 @@ const headed = computed(() => props.items.some((item) => item.group && props.gro
 </script>
 
 <template>
-  <section class="svc" :data-kind="kind">
+  <section class="svc" :data-kind="kind" :class="{ short: items.length <= 6 }">
     <header class="svc-h">
       <h3>{{ title }}</h3>
       <span :class="{ some: picked.length }">{{ picked.length ? `${picked.length} picked` : 'None' }}</span>
@@ -270,6 +270,13 @@ const headed = computed(() => props.items.some((item) => item.group && props.gro
   .tick,
   .find {
     transition: none;
+  }
+}
+/* A phone (owner pick, 9 Dec 2026: the demo's look): a short list has no search box; you see
+   every item at once. */
+@media (max-width: 760px) {
+  .svc.short .find {
+    display: none;
   }
 }
 </style>
