@@ -40,6 +40,9 @@ import StepProgress from '../../components/StepProgress.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
 import { SLIP_LABEL, useRequestSlip } from '../../composables/useRequestSlip'
+
+/** "ប័ណ្ណស្នើ" and "(Word)": on a phone the button shows only the name, so the foot fits. */
+const [SLIP_NAME, SLIP_KIND] = [SLIP_LABEL.replace(/\s*\(.*\)$/, ''), SLIP_LABEL.match(/\(.*\)$/)?.[0] ?? '']
 import { useToast } from '../../composables/useToast'
 import { statusLabel } from '../../utils/bookingLabels'
 import { buildHistory, ROLE_LABELS, type HistoryEvent } from '../../utils/bookingHistory'
@@ -363,8 +366,16 @@ async function reload() {
         <p v-if="passError" class="msg" role="alert">{{ passError }}</p>
         <div class="bar">
           <button v-if="open" type="button" class="main" @click="addToCalendar"><CalendarPlus :size="16" aria-hidden="true" />Add to calendar</button>
-          <button v-if="slip.hasSlip.value" type="button" class="kh" :class="open ? 'cal' : 'main'" :disabled="slip.busy.value" @click="slip.download">
-            <FileText :size="16" aria-hidden="true" />{{ SLIP_LABEL }}
+          <button
+            v-if="slip.hasSlip.value"
+            type="button"
+            class="kh"
+            :class="open ? 'cal' : 'main'"
+            :aria-label="SLIP_LABEL"
+            :disabled="slip.busy.value"
+            @click="slip.download"
+          >
+            <FileText :size="16" aria-hidden="true" />{{ SLIP_NAME }}<span class="slip-kind">{{ ` ${SLIP_KIND}` }}</span>
           </button>
           <div ref="moreBox" class="more" @keydown.esc.prevent="closeMenu(true)">
             <button
@@ -414,8 +425,8 @@ async function reload() {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: -16px -20px 0;
-  padding: 12px 20px;
+  margin: -16px calc(-1 * var(--panel-pad, 20px)) 0;
+  padding: 12px var(--panel-pad, 20px);
   background: color-mix(in srgb, var(--tone) 11%, var(--color-sheet));
   color: var(--tone);
   font-size: 13.5px;
@@ -761,6 +772,25 @@ async function reload() {
   .menu-enter-active,
   .menu-leave-active {
     transition: none;
+  }
+}
+/* A phone (owner, 9 Dec 2026: the same rules as the pages): 44px buttons for a finger, and the
+   foot fits the width: the slip button says only its name ("(Word)" stays in its spoken name),
+   and nothing in the foot pushes past the screen's edge. */
+@media (max-width: 760px) {
+  .foot {
+    min-width: 0;
+  }
+  .cal,
+  .main,
+  .danger {
+    height: var(--size-touch);
+  }
+  .sq {
+    width: var(--size-touch);
+  }
+  .slip-kind {
+    display: none;
   }
 }
 </style>

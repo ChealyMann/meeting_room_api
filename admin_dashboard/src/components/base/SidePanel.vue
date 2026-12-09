@@ -138,6 +138,9 @@ defineExpose({ focusFirst })
   background: var(--color-scrim);
 }
 .panel {
+  /* The side space of the head, body and foot; what reaches the panel's edges (a booking's band,
+     its tabs) uses it too. 20px; on a phone the thin 12px (DESIGN.md "Phone"). */
+  --panel-pad: 20px;
   position: fixed;
   top: 0;
   right: 0;
@@ -157,7 +160,7 @@ defineExpose({ focusFirst })
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 16px 12px 16px 20px;
+  padding: 16px 12px 16px var(--panel-pad);
   border-bottom: 1px solid var(--color-rule);
 }
 .titles {
@@ -215,7 +218,7 @@ h2 {
   flex-direction: column;
   justify-content: flex-end;
   gap: 6px;
-  padding: 16px 20px;
+  padding: 16px var(--panel-pad);
   border-bottom: 0;
   color: #fff;
   pointer-events: none;
@@ -253,20 +256,43 @@ h2 {
   overflow-y: auto;
   /* Scrolling to the end of the panel does not scroll the list behind it. */
   overscroll-behavior: contain;
-  padding: 16px 20px 24px;
+  padding: 16px var(--panel-pad) 24px;
 }
 .panel-foot {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 12px var(--panel-pad);
   border-top: 1px solid var(--color-rule);
   background: var(--color-paper);
 }
 
+/* A phone (owner, 9 Dec 2026: the same rules as the pages): the whole screen, the thin 12px
+   sides (more where the notch needs it), clear of the notch at the top and the home bar at the
+   bottom, and 44px buttons for a finger. */
 @media (max-width: 760px) {
   .panel {
+    --panel-pad: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
     width: 100%;
+    border-left: 0;
+  }
+  .panel-head {
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .panel-head.on-cover {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+  .on-cover .head-actions {
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .head-actions :deep(.icon-btn) {
+    width: var(--size-touch);
+    height: var(--size-touch);
+  }
+  .panel-foot :deep(.btn) {
+    height: var(--size-touch);
   }
   /* Clear of the phone's home bar. */
   .panel-foot {
