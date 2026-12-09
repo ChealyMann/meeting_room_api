@@ -801,3 +801,93 @@ describe('Finding a booking (owner pick, 20 Nov 2026: layout 2, folders on the l
     expect(titles(w)).toHaveLength(5)
   })
 })
+
+describe('My bookings on a phone (owner pick B2, 9 Dec 2026)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+  })
+  const cards = (w: VueWrapper) => w.findAll('.mb-line')
+  const cardTitles = (w: VueWrapper) => cards(w).map((c) => c.get('.title').text())
+  const sheet = () => document.body.querySelector<HTMLElement>('.sheet-layer .bottom-sheet')
+  const typed = () => new Promise((done) => setTimeout(done, 350)) // ListSearch waits 300ms
+
+  it('has no title or folders: the tabs, one row of round controls, and Book a room at the bottom', async () => {
+    const w = await open()
+    expect(w.get('header.head').classes()).toContain('sr-only') // the top bar names the page
+    expect(w.find('.folders').exists()).toBe(false)
+    expect(w.findAll('.ph-tabs [role="tab"]').map((t) => t.text())).toEqual(['Coming up2', 'Past2'])
+    expect(w.get('.ph-tabs [aria-selected="true"]').text()).toContain('Coming up')
+    expect(w.find('.phone-bar .search.pill').exists()).toBe(true)
+    expect(w.get('.status-btn').text()).toContain('All')
+    expect(w.find('.phone-bar .refresh.pill').exists()).toBe(true)
+    expect(w.findAll('.soft-row')).toHaveLength(0)
+    expect(cardTitles(w)).toEqual(['Budget review', 'Team sync'])
+    await w.get('.book-fab').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('find-room')
+  })
+
+  it('shows a card: the status on its own line, the title, the room, then Food and IT as quiet words', async () => {
+    mine = [{ ...WAITING, room: { ...WAITING.room, is_private: true }, has_catering: true, has_it: true, session_count: 3 }]
+    const w = await open()
+    const card = cards(w)[0]!
+    expect(card.get('.state').classes()).toContain('wait')
+    expect(card.get('.state-word.long').text()).toBe('Waiting · Protocol')
+    expect(card.get('.state-word.short').text()).toBe('Waiting') // a narrow phone
+    expect(card.get('.room').text()).toBe('Mekong Room · 2nd floor · A')
+    expect(card.findAll('.extra').map((x) => x.text())).toEqual(['Private', '3 days', 'Food', 'IT help'])
+    // Long text is cut on the card, so its button says it all.
+    expect(card.get('button.card').attributes('aria-label')).toBe('09:00 to 10:00, Waiting for Protocol, Team sync, Mekong Room · 2nd floor · A, Private, 3 days, Food, IT help')
+  })
+
+  it('a tap on a card opens the booking', async () => {
+    const w = await open()
+    await cards(w)[0]!.get('button.card').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.booking).toBe('7')
+  })
+
+  it('heads each day "Today · 1" and says how soon today’s booking starts', async () => {
+    mine = [bookingItem(11, 'Morning brief', 'CONFIRMED', '2026-11-12', { first_session: { id: 110, date: '2026-11-12', start_time: '14:00', end_time: '15:00' }, next_session: { id: 110, date: '2026-11-12', start_time: '14:00', end_time: '15:00' } }), SOON]
+    const w = await open()
+    const heads = w.findAll('.ph-head')
+    expect(heads[0]!.text()).toContain('Today · 1')
+    expect(heads[0]!.classes()).toContain('today')
+    expect(heads[0]!.get('.next-up').text()).toContain('Starts in 4 h')
+    expect(heads[1]!.text()).toBe('Fri 13 Nov · 1')
+  })
+
+  it('the Status sheet shows only waiting or confirmed bookings, and Clear shows all again', async () => {
+    const w = await open()
+    await w.get('.status-btn').trigger('click')
+    await flushPromises()
+    const choices = [...sheet()!.querySelectorAll<HTMLButtonElement>('.choice')]
+    expect(choices.map((c) => c.querySelector('b')!.textContent)).toEqual(['All coming up', 'Waiting', 'Confirmed'])
+    expect(choices.map((c) => c.querySelector('.choice-n')!.textContent)).toEqual(['2', '1', '1'])
+    choices[1]!.click()
+    await flushPromises()
+    expect(cardTitles(w)).toEqual(['Team sync'])
+    expect(sheet()!.querySelector('.sheet-show')!.textContent).toBe('Show 1 booking')
+    expect(w.get('.status-btn').classes()).toContain('on')
+    expect(w.get('.status-btn').text()).toContain('Waiting')
+    sheet()!.querySelector<HTMLButtonElement>('.sheet-clear')!.click()
+    await flushPromises()
+    expect(cardTitles(w)).toEqual(['Budget review', 'Team sync'])
+  })
+
+  it('the Past tab lists past and cancelled bookings, with no Status button', async () => {
+    const w = await open()
+    await w.findAll('.ph-tabs [role="tab"]')[1]!.trigger('click')
+    expect(w.find('.status-btn').exists()).toBe(false)
+    expect(cardTitles(w)).toEqual(['Old plan', 'Kick-off'])
+    expect(cards(w).map((c) => c.get('.state-word').text())).toEqual(['Cancelled', 'Completed'])
+    expect(cards(w)[0]!.classes()).toContain('past')
+  })
+
+  it('searches from the round search box', async () => {
+    const w = await open()
+    await w.get('.phone-bar input[type="search"]').setValue('team')
+    await typed()
+    expect(cardTitles(w)).toEqual(['Team sync'])
+  })
+})
