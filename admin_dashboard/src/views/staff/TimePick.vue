@@ -129,6 +129,7 @@ defineExpose({ picked, go })
 }
 .tp-days button {
   position: relative;
+  scroll-snap-align: start;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -262,6 +263,8 @@ defineExpose({ picked, go })
     margin: 0 -20px;
     padding: 2px 20px;
     overflow-x: auto;
+    /* A flick stops with a day at the start, not halfway (native scroll, no script). */
+    scroll-snap-type: x proximity;
     scroll-padding-inline: 20px;
     scrollbar-width: none;
   }

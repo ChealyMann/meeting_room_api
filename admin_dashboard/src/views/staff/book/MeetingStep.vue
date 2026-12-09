@@ -79,6 +79,7 @@ const removeEmail = (e: string) => (draft.value.emails = draft.value.emails.filt
         maxlength="80"
         placeholder=" "
         autocomplete="off"
+        enterkeyhint="next"
         :aria-invalid="!!errors.title"
         @focus="titleFocus = true"
         @blur="titleFocus = false"
@@ -113,7 +114,7 @@ const removeEmail = (e: string) => (draft.value.emails = draft.value.emails.filt
     <div class="people">
       <div class="sf num" :class="{ bad: errors.people }">
         <Users class="ic" :size="17" aria-hidden="true" />
-        <input id="bf-people" v-model.number="draft.people" name="people" type="number" min="1" :max="room.capacity" placeholder=" " />
+        <input id="bf-people" v-model.number="draft.people" name="people" type="number" inputmode="numeric" enterkeyhint="next" min="1" :max="room.capacity" placeholder=" " />
         <label for="bf-people">People coming</label>
         <span class="steps">
           <button type="button" aria-label="One less" @click="bump(-1)"><Minus :size="15" aria-hidden="true" /></button>
@@ -138,6 +139,11 @@ const removeEmail = (e: string) => (draft.value.emails = draft.value.emails.filt
         :value="email"
         name="email"
         type="email"
+        inputmode="email"
+        autocapitalize="none"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="done"
         placeholder=" "
         autocomplete="off"
         @input="typed"

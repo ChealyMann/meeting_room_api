@@ -85,8 +85,19 @@ function key(d: string, i: number, e: KeyboardEvent) {
 const pending = (d: string, i: number) => drag.day === d && i >= Math.min(drag.from, drag.to) && i <= Math.max(drag.from, drag.to)
 const busyStart = (d: string, i: number) => stateOf(d, i) === 'busy' && (i === 0 || stateOf(d, i - 1) !== 'busy')
 
-onMounted(() => window.addEventListener('pointerup', up))
-onBeforeUnmount(() => window.removeEventListener('pointerup', up))
+/** The browser took the touch to scroll (pointercancel, no pointerup): forget the press. Kept, the
+ *  next lift of a finger anywhere added a time on the cell where the scroll began. */
+function cancel() {
+  drag.day = null
+}
+onMounted(() => {
+  window.addEventListener('pointerup', up)
+  window.addEventListener('pointercancel', cancel)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('pointerup', up)
+  window.removeEventListener('pointercancel', cancel)
+})
 const ROW = 22
 const sessionsOn = (d: string) => props.sessions.filter((s) => s.date === d)
 /** Where the pill sits: 2px in from the top and bottom of its cells. */

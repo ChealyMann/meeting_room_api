@@ -780,6 +780,10 @@ function back() {
   .book-page {
     padding: 14px 0 calc(96px + env(safe-area-inset-bottom));
     overflow: auto;
+    /* A pull at the top never reloads the page (the browser's pull-to-refresh lost the booking). */
+    overscroll-behavior: contain;
+    /* A field the keyboard opens for scrolls into view above the bottom bar, not under it. */
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   .bf-head {
     margin-bottom: 12px;

@@ -34,7 +34,7 @@ const headed = computed(() => props.items.some((item) => item.group && props.gro
     </header>
     <label class="find">
       <Search :size="15" aria-hidden="true" />
-      <input v-model="q" type="search" :placeholder="`Search ${searchLabel}`" :aria-label="`Search ${searchLabel}`" />
+      <input v-model="q" type="search" enterkeyhint="search" :placeholder="`Search ${searchLabel}`" :aria-label="`Search ${searchLabel}`" />
       <button v-if="q" type="button" class="x" aria-label="Clear search" @click="q = ''"><X :size="14" aria-hidden="true" /></button>
     </label>
     <div class="svc-scroll">
