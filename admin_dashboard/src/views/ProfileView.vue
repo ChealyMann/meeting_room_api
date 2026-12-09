@@ -472,4 +472,81 @@ h2 {
     gap: 2px;
   }
 }
+/* A phone (owner, 9 Dec 2026; DESIGN.md "Phone"): no page title (the top bar says My profile;
+   the staff ID is in Details), each part a white card 16px inside and 16px apart, the label over
+   its value, one field a line, and 44px buttons for a finger. */
+@media (max-width: 760px) {
+  .head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .layout,
+  .side {
+    gap: 16px;
+  }
+  /* The page scrolls itself here: room at its end, so the last card never meets the bottom bar. */
+  .layout {
+    margin-top: 0;
+    padding-bottom: 16px;
+  }
+  .media {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .block {
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--color-rule);
+    border-radius: 16px;
+    background: var(--color-sheet);
+  }
+  .row2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .details > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 10px 0;
+  }
+  .details > div:last-child {
+    border-bottom: 0;
+  }
+  .details dd {
+    font-size: 14.5px;
+  }
+  .change-password {
+    justify-self: stretch;
+    justify-content: center;
+    height: var(--size-touch);
+    margin-top: 4px;
+  }
+  .foot {
+    flex-direction: column-reverse;
+  }
+  .foot :deep(.btn) {
+    justify-content: center;
+    height: var(--size-touch);
+  }
+  .media :deep(.actions .btn) {
+    height: var(--size-touch);
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .photo :deep(.row) {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+  .photo :deep(.disc) {
+    width: 96px;
+    height: 96px;
+  }
+}
 </style>

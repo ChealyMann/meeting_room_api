@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
 
 async function focusActive() {
   await nextTick()
-  grid.value?.querySelector<HTMLElement>('[data-active]')?.focus()
+  grid.value?.querySelector<HTMLElement>('[data-active]')?.focus({ preventScroll: true })
 }
 
 function show() {
@@ -244,7 +244,9 @@ function onPopKey(event: KeyboardEvent) {
       <CalendarDays class="icon" aria-hidden="true" />
     </button>
 
-    <div v-if="open" class="scrim" aria-hidden="true" @pointerdown="close(false)" />
+    <Transition name="scrim" appear>
+      <div v-if="open" class="scrim" aria-hidden="true" @pointerdown="close(false)" />
+    </Transition>
     <Transition name="pop" appear>
       <div
         v-if="open"
@@ -395,14 +397,17 @@ function onPopKey(event: KeyboardEvent) {
   background: none;
   color: var(--color-ink);
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   cursor: pointer;
   transition:
     background-color 120ms ease,
     color 120ms ease;
 }
-.day:hover {
-  background: var(--color-row-hover);
+@media (hover: hover) and (pointer: fine) {
+  .day:hover {
+    background: var(--color-row-hover);
+  }
 }
 .day.other {
   color: var(--color-ink-off);
@@ -449,8 +454,10 @@ function onPopKey(event: KeyboardEvent) {
 .today-link {
   margin-left: auto;
 }
-.link:hover:not(:disabled) {
-  background: var(--color-crimson-wash);
+@media (hover: hover) and (pointer: fine) {
+  .link:hover:not(:disabled) {
+    background: var(--color-crimson-wash);
+  }
 }
 .link:disabled {
   color: var(--color-ink-disabled);
@@ -476,15 +483,23 @@ function onPopKey(event: KeyboardEvent) {
 .pop.up.pop-enter-from {
   transform: translateY(4px) scale(0.97);
 }
+/* Closing: a quick fade, faster than the opening. */
+.pop-leave-active {
+  transition: opacity 120ms var(--ease-out-quint);
+}
+.pop-leave-to {
+  opacity: 0;
+}
 
-/* Phone: the month opens from the bottom, over a scrim. */
-@media (max-width: 640px) {
+/* A phone (DESIGN.md "Phone"): the month opens from the bottom as a docked sheet. */
+@media (max-width: 760px) {
   .scrim {
     position: fixed;
     inset: 0;
     z-index: 59;
     display: block;
-    background: var(--color-scrim);
+    background: rgba(30, 10, 8, 0.32);
+    animation: picker-dim-in 240ms ease backwards;
   }
   .pop {
     top: auto;
@@ -493,20 +508,83 @@ function onPopKey(event: KeyboardEvent) {
     left: 0;
     width: auto;
     max-width: none;
-    padding: 16px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-    border-radius: 16px 16px 0 0;
+    padding: 26px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    box-shadow: var(--shadow-sheet);
+    animation: picker-sheet-in var(--duration-sheet-in) var(--ease-drawer) backwards;
   }
   .day {
     max-height: 44px;
     font-size: 14px;
   }
+  /* The grab bar of every phone sheet (DESIGN.md "Phone"). */
+  .pop::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 3px;
+    background: var(--color-rule-strong);
+  }
   .pop-enter-active {
-    transition: transform 240ms var(--ease-drawer);
+    transition: none;
+  }
+  /* Closing: back down the way it came, a little faster than it opened. */
+  .pop-leave-active {
+    animation: none;
+    transition: transform var(--duration-sheet-out) var(--ease-drawer);
+  }
+  .pop-leave-to {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+  /* The scrim fades with the sheet, so the screen does not go dark before the sheet arrives. */
+  .scrim-enter-active {
+    transition: none;
+  }
+  .scrim-leave-active {
+    animation: none;
+    transition: opacity var(--duration-sheet-out) ease;
+  }
+  .scrim-leave-to {
+    opacity: 0;
   }
   .pop-enter-from,
   .pop.up.pop-enter-from {
     opacity: 1;
+    transform: none;
+  }
+}
+/* The sheet comes in with animations that start on the very first frame (a class swap was
+   skipped on the owner's phone, 7 Dec 2026); no fill after, so nothing stays transformed. */
+@keyframes picker-sheet-in {
+  from {
     transform: translateY(100%);
+  }
+}
+@keyframes picker-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Reduced motion on a phone: the sheet fades in and out instead of sliding. */
+@media (prefers-reduced-motion: reduce) and (max-width: 760px) {
+  .pop,
+  .scrim {
+    animation: none;
+  }
+  .pop-enter-active,
+  .pop-leave-active {
+    transition: opacity 150ms var(--ease-out-quint);
+  }
+  .pop-enter-from,
+  .pop.up.pop-enter-from,
+  .pop-leave-to {
+    opacity: 0;
   }
 }
 </style>

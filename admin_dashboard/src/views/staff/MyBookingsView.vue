@@ -5,6 +5,9 @@
 // (look E) grouped by day; only the rows scroll on a laptop. The row's cream footer says where the
 // booking is and what happens next. A row opens its details; ?booking=<id> opens them too.
 // Status always has an icon, never a dot.
+// On a phone (owner pick B2, 9 Dec 2026; DESIGN.md "Phone"): no title, the tabs Coming up and Past,
+// one row (search, a Status button that opens a sheet, refresh), "Today · 1" heads, and one
+// MyBookingCard per booking. No floating Book a room (owner, 9 Dec 2026): Find a room is a tab.
 import {
   Ban,
   Building2,
@@ -13,6 +16,7 @@ import {
   CircleCheck,
   CircleX,
   Clock,
+  ListFilter,
   MapPin,
   Monitor,
   Plus,
@@ -30,19 +34,25 @@ import { api } from '../../api'
 import { listBookableRooms, listMyBookings } from '../../api/staff'
 import type { BookingDetail, BookingListItem } from '../../api/types'
 import BaseButton from '../../components/base/BaseButton.vue'
+import BottomSheet from '../../components/base/BottomSheet.vue'
 import EmptyState from '../../components/list/EmptyState.vue'
+import ListSearch from '../../components/list/ListSearch.vue'
 import OfflineNote from '../../components/list/OfflineNote.vue'
 import RefreshButton from '../../components/list/RefreshButton.vue'
 import SoftRow from '../../components/SoftRow.vue'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
+import { usePhone } from '../../composables/usePhone'
 import { startsAt } from '../../utils/reviewQueue'
 import { phnomPenhClock, phnomPenhDate, sentLabel } from '../../utils/time'
 import BookingDetailDialog from './BookingDetailDialog.vue'
+import { prefetchBooking } from './bookingCache'
+import MyBookingCard, { type CardIcon } from './MyBookingCard.vue'
 import { dateNumber, monthShort, weekdayShort } from './rules'
 import './staff.css'
 
 const route = useRoute()
 const router = useRouter()
+const phone = usePhone()
 
 const items = ref<BookingListItem[]>([])
 const covers = ref<Record<number, string | null>>({})
@@ -181,21 +191,119 @@ function changed(detail: BookingDetail) {
   )
 }
 const coverOf = (roomId: number) => covers.value[roomId] ?? null
+/** What the list knows of a booking, for the panel's head before the booking loads. */
+function previewOf(id: number) {
+  const b = items.value.find((x) => x.id === id)
+  return b ? { title: b.meeting_title, reference: b.reference_code, room: b.room.name_en } : null
+}
+
+// --- A phone -------------------------------------------------------------------------------------
+/** The Status sheet (Coming up only). */
+const sheet = ref(false)
+const STATUS_WORD: Record<Status, string> = { all: 'All', wait: 'Waiting', ok: 'Confirmed' }
+const statusChoices = computed(() => {
+  const waiting = soon.value.filter(isWaiting).length
+  return [
+    { key: 'all' as const, label: 'All coming up', help: 'Every booking still to come', icon: CalendarDays, n: soon.value.length },
+    { key: 'wait' as const, label: 'Waiting', help: 'Protocol or the room owner decides', icon: Clock, n: waiting },
+    { key: 'ok' as const, label: 'Confirmed', help: 'The room is yours', icon: CircleCheck, n: soon.value.length - waiting },
+  ]
+})
+const showLabel = computed(() => (shownSoon.value.length === 1 ? 'Show 1 booking' : `Show ${shownSoon.value.length} bookings`))
+/** The card's status line: the icon and a short word (the sheet and the panel say the rest). */
+function cardStatus(b: BookingListItem): { tone: State['tone']; icon: CardIcon; word: string; short?: string; said: string } {
+  const s = stateOf(b)
+  if (isLive(b)) return { tone: s.tone, icon: 'live', word: s.word, said: s.word }
+  const icon: Record<string, CardIcon> = {
+    CONFIRMED: 'ok',
+    SETUP_IN_PROGRESS: 'setup',
+    PENDING_PROTOCOL: 'wait',
+    PENDING_OWNER: 'wait',
+    REJECTED: 'bad',
+    CANCELLED: 'cancelled',
+  }
+  const word: Record<string, string> = { PENDING_PROTOCOL: 'Waiting · Protocol', PENDING_OWNER: 'Waiting · room owner' }
+  const short = word[b.display_status] ? 'Waiting' : undefined
+  return { tone: s.tone, icon: icon[b.display_status] ?? 'done', word: word[b.display_status] ?? s.word, short, said: s.word }
+}
+const roomLine = (b: BookingListItem) => [b.room.name_en, place(b)].filter(Boolean).join(' · ')
+/** How soon today's next booking starts, on the right of Today's head; null when none is to come. */
+const nextUp = computed(() => {
+  const todays = days.value.find((d) => d.isToday)?.list ?? []
+  for (const b of todays) {
+    const text = soonText(b)
+    if (text) return text
+  }
+  return null
+})
+function pickTab(next: 'soon' | 'past') {
+  tab.value = next
+  if (next === 'past') status.value = 'all'
+}
 </script>
 
 <template>
   <section class="st-page my-page">
-    <header class="head">
+    <header class="head" :class="{ 'sr-only': phone }">
       <h1>My bookings</h1>
-      <div class="actions">
+      <div v-if="!phone" class="actions">
         <RefreshButton :live="live" />
         <BaseButton variant="primary" @click="router.push({ name: 'find-room' })"><Plus aria-hidden="true" />Book a room</BaseButton>
       </div>
     </header>
     <OfflineNote :live="live" class="offline" />
 
+    <!-- A phone: the tabs, then one row of round controls (DESIGN.md "Phone"). -->
+    <template v-if="phone">
+      <div class="ph-tabs" role="tablist" aria-label="My bookings">
+        <button type="button" role="tab" :aria-selected="tab === 'soon'" :class="{ on: tab === 'soon' }" @click="pickTab('soon')">
+          Coming up<em>{{ soon.length }}</em>
+        </button>
+        <button type="button" role="tab" :aria-selected="tab === 'past'" :class="{ on: tab === 'past' }" @click="pickTab('past')">
+          Past<em>{{ past.length }}</em>
+        </button>
+      </div>
+      <div class="phone-bar" role="search">
+        <ListSearch pill :value="query" label="Search my bookings by title, room or reference" placeholder="Search" @search="query = $event" />
+        <button
+          v-if="tab === 'soon'"
+          type="button"
+          class="btn pill status-btn"
+          :class="{ on: status !== 'all' }"
+          aria-haspopup="dialog"
+          @click="sheet = true"
+        >
+          <ListFilter aria-hidden="true" /><span class="sr-only">Status: </span>{{ STATUS_WORD[status] }}
+        </button>
+        <RefreshButton :live="live" pill />
+      </div>
+      <BottomSheet :open="sheet" title="Status" @close="sheet = false">
+        <div class="choices" role="radiogroup" aria-label="Show">
+          <button
+            v-for="c in statusChoices"
+            :key="c.key"
+            type="button"
+            role="radio"
+            class="choice"
+            :class="c.key"
+            :aria-checked="status === c.key"
+            @click="status = c.key"
+          >
+            <span class="choice-icon"><component :is="c.icon" aria-hidden="true" /></span>
+            <span class="choice-text"><b>{{ c.label }}</b><span>{{ c.help }}</span></span>
+            <span class="choice-n">{{ c.n }}</span>
+            <span class="choice-mark" aria-hidden="true" />
+          </button>
+        </div>
+        <template #foot>
+          <button type="button" class="sheet-clear" :disabled="status === 'all'" @click="status = 'all'">Clear</button>
+          <button type="button" class="btn primary sheet-show" @click="sheet = false">{{ showLabel }}</button>
+        </template>
+      </BottomSheet>
+    </template>
+
     <div class="frame">
-      <nav class="folders" aria-label="My bookings">
+      <nav v-if="!phone" class="folders" aria-label="My bookings">
         <label class="search">
           <Search aria-hidden="true" />
           <input v-model="query" type="search" placeholder="Title, room or reference" aria-label="Search my bookings by title, room or reference" />
@@ -224,6 +332,35 @@ const coverOf = (roomId: number) => covers.value[roomId] ?? null
           <BaseButton @click="status = 'all'">Show all</BaseButton>
         </EmptyState>
         <EmptyState v-else-if="loaded && tab === 'past' && !past.length" title="Nothing here yet" text="Past, cancelled and not approved bookings show here." />
+        <template v-else-if="loaded && phone">
+          <section v-for="d in days" :key="d.date" class="ph-day" :aria-label="d.isToday ? 'Today' : longDay(d.date)">
+            <h2 class="ph-head" :class="{ today: d.isToday }">
+              {{ d.isToday ? 'Today' : longDay(d.date) }}<span class="n"> · {{ d.list.length }}</span>
+              <span v-if="d.isToday && nextUp" class="next-up"><Clock aria-hidden="true" />{{ nextUp }}</span>
+            </h2>
+            <ul class="ph-list">
+              <MyBookingCard
+                v-for="b in d.list"
+                :key="b.id"
+                :start="hhmm(sessionOf(b).start_time)"
+                :end="hhmm(sessionOf(b).end_time)"
+                :title="b.meeting_title"
+                :room="roomLine(b)"
+                :status="cardStatus(b)"
+                :photo="coverOf(b.room.id)"
+                :photo-alt="b.room.name_en"
+                :is-private="b.room.is_private"
+                :days="moreText(b)"
+                :food="b.has_catering"
+                :it="b.has_it"
+                :live="isLive(b)"
+                :past="tab === 'past'"
+                @prefetch="prefetchBooking(b.id)"
+                @open="openBooking(b.id)"
+              />
+            </ul>
+          </section>
+        </template>
         <template v-else-if="loaded">
           <section v-for="d in days" :key="d.date" class="day">
             <h2 class="day-head" :class="{ today: d.isToday }">
@@ -245,6 +382,7 @@ const coverOf = (roomId: number) => covers.value[roomId] ?? null
                 :title="b.meeting_title"
                 :soon="d.isToday"
                 :sent="sentLabel(b.created_at, now)"
+                @pointerdown.passive="prefetchBooking(b.id)"
                 @open="openBooking(b.id)"
               >
                 <template #line>
@@ -272,7 +410,14 @@ const coverOf = (roomId: number) => covers.value[roomId] ?? null
       </div>
     </div>
 
-    <BookingDetailDialog v-if="openId" :booking-id="openId" :cover="coverOf(items.find((b) => b.id === openId)?.room.id ?? 0)" @close="closeBooking" @changed="changed" />
+    <BookingDetailDialog
+      v-if="openId"
+      :booking-id="openId"
+      :cover="coverOf(items.find((b) => b.id === openId)?.room.id ?? 0)"
+      :preview="previewOf(openId)"
+      @close="closeBooking"
+      @changed="changed"
+    />
   </section>
 </template>
 
@@ -633,6 +778,214 @@ const coverOf = (roomId: number) => covers.value[roomId] ?? null
     padding-left: 0;
     border-left: 0;
     white-space: normal;
+  }
+}
+/* --- A phone (owner pick B2, 9 Dec 2026; DESIGN.md "Phone") ------------------------------ */
+/* The tabs: words with a crimson line under the open one, as the IT pages. */
+.ph-tabs {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid var(--color-rule);
+}
+.ph-tabs button {
+  height: 40px;
+  margin-bottom: -1px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--color-intaglio);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ph-tabs button.on {
+  border-bottom-color: var(--color-crimson);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.ph-tabs button:focus-visible {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: 2px;
+}
+.ph-tabs em {
+  margin-left: 5px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.phone-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.status-btn {
+  padding: 0 16px;
+}
+.status-btn svg {
+  width: 16px;
+  height: 16px;
+}
+/* The Status sheet: three choices as rows, a ring at the right of each. */
+.choices {
+  display: grid;
+}
+.choice {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto 22px;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-rule);
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.choice:last-child {
+  border-bottom: 0;
+}
+.choice-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-field-disabled);
+  color: var(--color-intaglio);
+}
+.choice.wait .choice-icon {
+  background: color-mix(in srgb, var(--color-warn) 12%, transparent);
+  color: var(--color-warn);
+}
+.choice.ok .choice-icon {
+  background: color-mix(in srgb, var(--color-ok) 12%, transparent);
+  color: var(--color-ok);
+}
+.choice-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.choice-text {
+  display: grid;
+  min-width: 0;
+}
+.choice-text b {
+  font-size: 15px;
+  font-weight: 500;
+}
+.choice-text span {
+  color: var(--color-intaglio);
+  font-size: 12.5px;
+}
+.choice-n {
+  color: var(--color-ink-off);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.choice-mark {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px solid var(--color-rule-strong);
+  border-radius: 50%;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.choice[aria-checked='true'] .choice-mark {
+  border-color: var(--color-crimson);
+  box-shadow: inset 0 0 0 4px var(--color-sheet), inset 0 0 0 11px var(--color-crimson);
+}
+.choice:focus-visible {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: -2px;
+}
+.sheet-clear {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-intaglio);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sheet-clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sheet-show {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  font-size: 14.5px;
+}
+/* "Today · 1": normal case, Today in crimson (as the IT pages); not sticky. */
+.ph-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  margin: 0;
+  padding: 28px 4px 12px;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ph-day:first-child .ph-head {
+  padding-top: 22px;
+}
+.ph-head.today {
+  color: var(--color-crimson);
+}
+.ph-head .n {
+  color: var(--color-ink-off);
+  font-weight: 400;
+  white-space: pre;
+}
+.ph-head .next-up {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--color-crimson);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ph-head .next-up svg {
+  width: 14px;
+  height: 14px;
+}
+.ph-list {
+  margin: 0;
+  padding: 0;
+}
+@media (max-width: 760px) {
+  .my-page {
+    padding-top: 0;
+  }
+  .frame {
+    margin-top: 0;
+  }
+}
+/* A narrow phone (under 360px): the search shows only its magnifier, not a cut word. */
+@media (max-width: 359px) {
+  .phone-bar :deep(.input::placeholder) {
+    color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice-mark {
+    transition-duration: 1ms;
   }
 }
 </style>

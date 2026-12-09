@@ -130,11 +130,14 @@ const SIZE_WORDS = { all: '20', search: 'Rows', unknown: 'Rows', none: 'No match
   background: transparent;
   color: var(--color-ink);
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   cursor: pointer;
 }
-.pager button:hover {
-  border-color: var(--color-rule-strong);
+@media (hover: hover) and (pointer: fine) {
+  .pager button:hover {
+    border-color: var(--color-rule-strong);
+  }
 }
 .pager button[aria-current='page'] {
   border-color: var(--color-crimson);
@@ -148,6 +151,7 @@ const SIZE_WORDS = { all: '20', search: 'Rows', unknown: 'Rows', none: 'No match
 }
 .gap {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
 </style>

@@ -67,14 +67,17 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
           <span>{{ longDay(one.date) }} {{ dateNumber(one.date) }} {{ monthShort(one.date) }} · {{ lenText(one.b - one.a) }}</span>
         </span>
       </template>
-      <span v-else class="big">
+      <span v-else class="big many">
+        <small class="many-h">When · {{ sessions.length }} days · {{ lenText(total) }} in all</small>
         <b>{{ sessions.length }} sessions</b>
         <span class="chips">
-          <span v-for="s in sessions" :key="`${s.date}-${s.a}`" class="chip">{{ dayLabel(s.date) }} <span class="mono">{{ toTime(s.a) }}–{{ toTime(s.b) }}</span></span>
+          <span v-for="s in sessions" :key="`${s.date}-${s.a}`" class="chip"
+            ><span class="chip-day">{{ dayLabel(s.date) }}</span> <span class="mono">{{ toTime(s.a) }}–{{ toTime(s.b) }}</span></span
+          >
         </span>
-        <span>{{ lenText(total) }} in all</span>
+        <span class="many-total">{{ lenText(total) }} in all</span>
       </span>
-      <Pencil class="pen" :size="15" aria-hidden="true" />
+      <Pencil class="pen" :size="15" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
     </button>
 
     <p v-if="check?.problem" class="rv-problem" role="alert">
@@ -89,28 +92,28 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
         <b>{{ draft.title }}</b>
         <span>{{ typeText }} · {{ draft.people }} {{ draft.people === 1 ? 'person' : 'people' }}</span>
         <span v-if="draft.emails.length">{{ draft.emails.length }} invited by email</span>
-        <Pencil class="pen" :size="14" aria-hidden="true" />
+        <Pencil class="pen" :size="14" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
       </button>
       <button type="button" class="t" @click="emit('jump', 3)">
         <small>Food &amp; drinks</small>
         <b v-if="foodNames.length">{{ foodNames.join(', ') }}</b>
         <b v-else class="off">None</b>
         <span v-if="draft.foodNote">{{ draft.foodNote }}</span>
-        <Pencil class="pen" :size="14" aria-hidden="true" />
+        <Pencil class="pen" :size="14" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
       </button>
       <button type="button" class="t" @click="emit('jump', 3)">
         <small>IT help</small>
         <b v-if="itNames.length">{{ itNames.join(', ') }}</b>
         <b v-else class="off">None</b>
         <span v-if="draft.itNote">{{ draft.itNote }}</span>
-        <Pencil class="pen" :size="14" aria-hidden="true" />
+        <Pencil class="pen" :size="14" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
       </button>
       <button type="button" class="t" @click="emit('jump', 2)">
         <small>{{ room.is_private ? 'Why this room' : 'Notes' }}</small>
         <b v-if="room.is_private ? draft.justification : draft.notes" class="para">{{ room.is_private ? draft.justification : draft.notes }}</b>
         <b v-else class="off">None</b>
         <span v-if="room.is_private && draft.notes" class="para">{{ draft.notes }}</span>
-        <Pencil class="pen" :size="14" aria-hidden="true" />
+        <Pencil class="pen" :size="14" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
       </button>
     </div>
 
@@ -370,11 +373,93 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
   .tiles {
     grid-template-columns: 1fr;
   }
+  /* One a row on a phone: each as tall as its words (108px was for two side by side). */
+  .t {
+    min-height: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rv-time,
   .t {
     transition: none;
+  }
+}
+.chg,
+.many-h {
+  display: none;
+}
+/* A phone (owner pick, 9 Dec 2026: the demo's look): When, Meeting, Food, IT help and Notes as
+   plain rows with a hairline between them, the label over the words and "Change" in crimson at
+   the right (the pencil is for a computer). */
+@media (max-width: 760px) {
+  .rv-time,
+  .t {
+    position: relative;
+    min-height: 0;
+    padding: 12px 72px 12px 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--color-rule);
+    background: none;
+    box-shadow: none;
+  }
+  .rv-time .tile {
+    display: none;
+  }
+  /* Several days (owner, 9 Dec 2026: the block looked messy): a small label like the other rows
+     ("When · 2 days · 5 h in all"), then one line a day, the day at the left and the time at the
+     right; no big "2 sessions", no loose total under them. */
+  .many {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+  }
+  .many-h {
+    display: block;
+    color: var(--color-ink-off);
+    font-size: 12.5px;
+  }
+  .many > b,
+  .many-total {
+    display: none;
+  }
+  .many .chips {
+    display: grid;
+    gap: 0;
+  }
+  .many .chip {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-radius: 0;
+    background: none;
+    font-size: 14.5px;
+  }
+  .many .chip .mono {
+    font-variant-numeric: tabular-nums;
+  }
+  .rv-time .big b {
+    font-size: 17px;
+  }
+  .tiles {
+    gap: 0;
+  }
+  .tiles .t:last-child {
+    border-bottom: 0;
+  }
+  .pen {
+    display: none;
+  }
+  .t .chg,
+  .rv-time .chg {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    display: block;
+    color: var(--color-crimson);
+    font-size: 13.5px;
+    font-weight: 500;
+    transform: translateY(-50%);
   }
 }
 </style>

@@ -159,6 +159,8 @@ const row = (wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper'], id: number
 // The row's action buttons; the booker's phone (a click copies it) is not one of them.
 const buttons = (root: { findAll: (s: string) => Array<{ text: () => string }> }) => root.findAll('button:not(.copy-value)').map((b) => b.text())
 const dialog = () => document.body.querySelector('.action-dialog') as HTMLElement | null
+/** The Assign IT Staff pop-up (owner pick V1, 7 Dec 2026). */
+const assign = () => document.body.querySelector('.assign-dialog') as HTMLElement | null
 const panel = () => document.body.querySelector('.it-panel')?.closest('[role="dialog"]') as HTMLElement | null
 
 describe('IT setup', () => {
@@ -222,12 +224,12 @@ describe('IT setup', () => {
     await row(wrapper, 7).findAll('button').find((b) => b.text() === 'Change')!.trigger('click')
     await flushPromises()
 
-    expect(dialog()?.textContent).toContain('Assign IT Staff')
-    const boxes = [...dialog()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+    expect(assign()?.textContent).toContain('Assign IT Staff')
+    const boxes = [...assign()!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
     expect(boxes.map((b) => b.checked)).toEqual([false, true])
     boxes[0]!.click()
     await flushPromises()
-    dialog()!.querySelector<HTMLElement>('button.confirm')!.click()
+    assign()!.querySelector<HTMLElement>('button.confirm')!.click()
     await flushPromises()
 
     expect(calls).toContain('PUT /api/v1/it/tickets/7/staff')
@@ -239,7 +241,7 @@ describe('IT setup', () => {
     const { wrapper } = await mountAt()
     await row(wrapper, 5).findAll('button').find((b) => b.text() === 'Assign staff')!.trigger('click')
     await flushPromises()
-    expect(dialog()!.querySelector<HTMLButtonElement>('button.confirm')!.disabled).toBe(true)
+    expect(assign()!.querySelector<HTMLButtonElement>('button.confirm')!.disabled).toBe(true)
   })
 
   it('shows a refusal in the pop-up and reloads', async () => {
@@ -248,12 +250,12 @@ describe('IT setup', () => {
     const before = calls.filter((c) => c.startsWith('GET /api/v1/it/tickets?')).length
     await row(wrapper, 5).findAll('button').find((b) => b.text() === 'Assign staff')!.trigger('click')
     await flushPromises()
-    dialog()!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+    assign()!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
     await flushPromises()
-    dialog()!.querySelector<HTMLElement>('button.confirm')!.click()
+    assign()!.querySelector<HTMLElement>('button.confirm')!.click()
     await flushPromises()
 
-    expect(dialog()?.textContent).toContain('This user is not active IT Staff.')
+    expect(assign()?.textContent).toContain('This user is not active IT Staff.')
     expect(calls.filter((c) => c.startsWith('GET /api/v1/it/tickets?')).length).toBe(before + 1)
   })
 
@@ -345,30 +347,38 @@ describe('IT setup', () => {
     await flushPromises()
 
     expect(calls).toContain('GET /api/v1/it/staff?ticket_id=7')
-    const load = [...dialog()!.querySelectorAll('.staff-row .load')].map((n) => n.textContent?.trim())
-    // Sok Pisey has 2 that day, and one of them is this setup.
-    expect(load).toEqual(['Free that day', '1 other setup that day'])
+    // The staff are also asked once when the page opens, so the pop-up shows them at once and
+    // keeps its height while it asks how busy they are (owner's video, 7 Dec 2026).
+    expect(calls).toContain('GET /api/v1/it/staff')
+    // One small pill each: free that day, or busy at the same time (before how many others).
+    const cards = [...assign()!.querySelectorAll('.card')]
+    expect(cards.map((c) => c.querySelector('.pill > span[aria-hidden]')?.textContent)).toEqual(['Free', 'Busy 08:00'])
+    // The whole sentence for screen readers and on hover.
+    expect(cards.map((c) => c.querySelector('.pill')!.getAttribute('title'))).toEqual(['Free that day', 'Busy at 08:00 · Board Room'])
     // A clash is a warning only: the person can still be picked.
-    const rows = [...dialog()!.querySelectorAll('.staff-row')]
-    expect(rows.map((r) => r.querySelector('.busy')?.textContent?.trim() ?? null)).toEqual([null, 'Busy at 08:00 · Board Room'])
-    expect(rows[1]!.querySelector<HTMLInputElement>('input')!.disabled).toBe(false)
-    expect(dialog()!.querySelector('.room-box')?.textContent).toContain('Training 7')
-    // Only the meeting time: no set-up time anywhere on the IT pages (owner decision, 6 Nov 2026).
-    expect(dialog()!.querySelector('.room-box')?.textContent).toContain('08:00–11:00')
-    expect(dialog()!.textContent).not.toMatch(/set up by/i)
-    expect(dialog()!.querySelector('.picked')?.textContent?.trim()).toBe('1 picked')
-    expect(dialog()!.querySelector('button.confirm')?.textContent?.trim()).toBe('Assign 1 staff')
+    expect(cards[1]!.querySelector<HTMLInputElement>('input')!.disabled).toBe(false)
+    // One line: when in crimson, then the meeting. Only the meeting time: no set-up time
+    // anywhere on the IT pages (owner decision, 6 Nov 2026).
+    expect(assign()!.querySelector('.when')?.textContent).toMatch(/ 08:00$/)
+    expect(assign()!.querySelector('.when-line')?.textContent).toContain('Training 7')
+    expect(assign()!.textContent).not.toMatch(/set up by/i)
+    // The faces of the people picked, then Assign with the count.
+    expect(assign()!.querySelector('.faces-label')?.textContent).toBe('Sok Pisey')
+    expect(assign()!.querySelector('button.confirm')?.getAttribute('aria-label')).toBe('Assign 1 staff')
+    expect(assign()!.querySelector('button.confirm .count')?.textContent).toBe('1')
   })
 
-  it('hides the note box until asked', async () => {
+  it('shows the note box at once, and no search for five people or fewer', async () => {
     const { wrapper } = await mountAt()
     await row(wrapper, 5).findAll('button').find((b) => b.text() === 'Assign staff')!.trigger('click')
     await flushPromises()
-    expect(dialog()!.querySelector('textarea')).toBeNull()
-    expect(dialog()!.querySelector('button.confirm')?.textContent?.trim()).toBe('Assign staff')
-    dialog()!.querySelector<HTMLElement>('button.add-note')!.click()
-    await flushPromises()
-    expect(dialog()!.querySelector('textarea')).not.toBeNull()
+    // The note box is always open (owner, 7 Dec 2026: no click to open it).
+    expect(assign()!.querySelector('textarea')).not.toBeNull()
+    expect(assign()!.querySelector('button.add-note')).toBeNull()
+    expect(assign()!.querySelector('button.confirm')?.getAttribute('aria-label')).toBe('Assign staff')
+    expect(assign()!.querySelector<HTMLButtonElement>('button.confirm')!.disabled).toBe(true)
+    // No search box for five people or fewer.
+    expect(assign()!.querySelector('input[type="search"]')).toBeNull()
   })
 
   it('shows a setup before every session: one row per session still to come', async () => {
@@ -457,5 +467,106 @@ describe('IT setup', () => {
     expect(panel()!.textContent).not.toContain('07:30')
     const facts = [...panel()!.querySelectorAll('#tabpanel-details .details dt')].map((d) => d.textContent?.trim())
     expect(facts).toEqual(['Room', 'Where', 'Site', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
+  })
+})
+
+// A phone (owner pick, 7 Dec 2026): look B's timeline cards and day head, with one filter row.
+const onAPhone = () =>
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+
+describe('IT setup on a phone', () => {
+  it('shows a card per setup: time, title, room, what to set up, staff and the button; no photo', async () => {
+    onAPhone()
+    const { wrapper } = await mountAt()
+    expect(wrapper.findAll('.group-head h2').map((h) => h.text())).toEqual(['Today', 'Tomorrow'])
+    const r = row(wrapper, 5)
+    expect(r.classes()).toContain('it-line')
+    expect(r.find('.ref').exists()).toBe(false)
+    expect(r.find('.photo').exists()).toBe(false)
+    expect([r.get('.start').text(), r.get('.end').text()]).toEqual(['08:00', '11:00'])
+    expect(r.find('.when-day').exists()).toBe(false) // the group head says Today
+    expect(r.get('.title').text()).toBe('Training 5')
+    expect(r.get('.where').text()).toContain(' · Building A, Floor 2')
+    expect(r.find('.rail .rail-dot').exists()).toBe(true)
+    expect(r.findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', 'Note'])
+    expect(r.get('.nobody').text()).toBe('No staff yet')
+    // How soon it starts is not on the phone card for now (owner, 7 Dec 2026).
+    expect(r.text()).not.toContain('Starts in')
+    expect(r.find('.state-word').exists()).toBe(false)
+    // A filled "Assign" on the phone's card; screen readers hear "Assign staff" (owner, 7 Dec 2026).
+    expect(buttons(r)).toEqual(['Assign'])
+    expect(r.get('button.fill').attributes('aria-label')).toBe('Assign staff')
+    // "Next: Assign staff" says no more than the button: left out.
+    expect(row(wrapper, 6).find('.state-word').exists()).toBe(false)
+  })
+
+  it("says on the right of Today's head how soon the next setup today starts", async () => {
+    onAPhone()
+    const { wrapper } = await mountAt()
+    const heads = wrapper.findAll('.group-head')
+    expect(heads[0]!.get('.next-up').text()).toBe('Next setup starts In 2 h')
+    expect(heads[1]!.find('.next-up').exists()).toBe(false)
+  })
+
+  it('has no next-setup time in the head on a computer', async () => {
+    const { wrapper } = await mountAt()
+    expect(wrapper.find('.next-up').exists()).toBe(false)
+  })
+
+  it('has Change and Mark ready In progress, and the button opens the pop-up, not the panel', async () => {
+    onAPhone()
+    const { wrapper, router } = await mountAt('/it-setup?tab=in_progress')
+    const r = row(wrapper, 7)
+    expect(r.get('.crew-names').text()).toBe('Sok Pisey')
+    expect(buttons(r)).toEqual(['Change', 'Mark ready'])
+    await r.findAll('button').find((b) => b.text() === 'Mark ready')!.trigger('click')
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    expect(router.currentRoute.value.query.id).toBeUndefined()
+  })
+
+  it('shows two need pills and +N for the rest', async () => {
+    onAPhone()
+    TO_ASSIGN = [ticket(5, '2026-11-05', { items: [{ id: 1, name: 'Projector setup' }, { id: 2, name: 'Microphones' }, { id: 3, name: 'Video call' }] })]
+    const { wrapper } = await mountAt()
+    expect(row(wrapper, 5).findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', '+2'])
+  })
+
+  it('says the day under the time in This week and Later', async () => {
+    onAPhone()
+    TO_ASSIGN = [ticket(5, '2026-11-07')]
+    const { wrapper } = await mountAt()
+    expect(row(wrapper, 5).get('.when-day').text()).toBe('Sat 7 Nov')
+  })
+
+  it('puts search, days and refresh in one row; the days open on press', async () => {
+    onAPhone()
+    const { wrapper } = await mountAt()
+    const bar = wrapper.get('[role="search"]')
+    expect(bar.get('input').attributes('placeholder')).toBe('Search')
+    expect(bar.find('#filter-from').exists()).toBe(false)
+    expect(bar.find('[aria-label="Refresh"]').exists()).toBe(true)
+    const days = bar.get('.days-button')
+    expect(days.text()).toBe('Pick days: Any day')
+    expect(days.attributes('aria-expanded')).toBe('false')
+    await days.trigger('click')
+    expect(days.attributes('aria-expanded')).toBe('true')
+    expect(bar.find('#filter-from').exists()).toBe(true)
+  })
+
+  it('names the picked days on the day button, marks it, and opens the days at once', async () => {
+    onAPhone()
+    const { wrapper } = await mountAt('/it-setup?from=2026-11-05&to=2026-11-09')
+    const days = wrapper.get('.days-button')
+    expect(days.text()).toBe('Pick days: 5 Nov – 9 Nov')
+    expect(days.classes()).toContain('on')
+    expect(wrapper.find('#filter-from').exists()).toBe(true)
+  })
+
+  it('keeps the computer look off a phone', async () => {
+    const { wrapper } = await mountAt()
+    expect(wrapper.find('.it-line').exists()).toBe(false)
+    expect(wrapper.find('.days-button').exists()).toBe(false)
+    expect(wrapper.find('#filter-from').exists()).toBe(true)
   })
 })

@@ -110,7 +110,8 @@ export function itSummaryLine(s: ITSummary): string {
   const today = s.due_today
     ? [`Today ${s.due_today_ready} of ${s.due_today} setups ready`, again]
     : [again ? `${again} today` : 'No setups today']
-  return [...today, s.to_assign ? `${s.to_assign} to assign` : 'nothing to assign'].filter(Boolean).join(' · ')
+  // Nothing to assign says nothing (owner, 7 Dec 2026): the To assign tab already shows 0.
+  return [...today, s.to_assign ? `${s.to_assign} to assign` : null].filter(Boolean).join(' · ')
 }
 
 /** The ring: today's setups that are ready, of all due today. */

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // "Book a time": a day, how long, then only the start times that are free (busy and past times
 // are never offered). A public holiday is marked softly and stays bookable (owner, 12 Nov 2026).
+// `bare` (the phone's "Book a time" sheet, owner pick A, 8 Dec 2026) leaves out the Continue
+// button: the sheet's foot shows it, using `picked` and `go` from here.
 import { computed, ref, watch } from 'vue'
 
 import type { PublicHolidayOut, ScheduleItem } from '../../api/types'
@@ -14,15 +16,21 @@ const props = defineProps<{
   busy: ScheduleItem[]
   holidays: PublicHolidayOut[]
   cta: string
+  bare?: boolean
+  /** A time picked before (Book a room on a phone opens on it), or none. */
+  initial?: { date: string; a: number; b: number } | null
 }>()
 const emit = defineEmits<{ pick: [{ date: string; a: number; b: number }] }>()
 
 const LENGTHS = [30, 60, 90, 120, 180]
 const lengthText = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`)
 
-const day = ref(props.days[0] ?? props.today)
-const len = ref(60)
-const start = ref<number | null>(null)
+const first = props.initial && props.days.includes(props.initial.date) ? props.initial : null
+const day = ref(first?.date ?? props.days[0] ?? props.today)
+const len = ref(first ? first.b - first.a : 60)
+const start = ref<number | null>(first?.a ?? null)
+/** The lengths offered, with a picked one that is not among them (45 min from the calendar). */
+const lengths = computed(() => (LENGTHS.includes(len.value) ? LENGTHS : [...LENGTHS, len.value].sort((x, y) => x - y)))
 watch(
   () => props.days,
   (list) => {
@@ -38,9 +46,12 @@ watch([day, len], () => {
 const holidayOf = (d: string) => props.holidays.find((h) => h.holiday_date === d)
 const label = (d: string) => (d === props.today ? 'Today' : weekdayShort(d))
 
+/** The time picked so far, or null before a start time. */
+const picked = computed(() => (start.value === null ? null : { date: day.value, a: start.value, b: start.value + len.value }))
 function go() {
-  if (start.value !== null) emit('pick', { date: day.value, a: start.value, b: start.value + len.value })
+  if (picked.value) emit('pick', picked.value)
 }
+defineExpose({ picked, go })
 </script>
 
 <template>
@@ -63,7 +74,7 @@ function go() {
     </div>
     <div class="tp-row"><span class="tp-h">How long</span></div>
     <div class="st-seg tp-len" role="radiogroup" aria-label="How long">
-      <button v-for="m in LENGTHS" :key="m" type="button" role="radio" :aria-checked="len === m" :class="{ on: len === m }" @click="len = m">
+      <button v-for="m in lengths" :key="m" type="button" role="radio" :aria-checked="len === m" :class="{ on: len === m }" @click="len = m">
         {{ lengthText(m) }}
       </button>
     </div>
@@ -74,7 +85,6 @@ function go() {
         :key="a"
         type="button"
         role="radio"
-        class="mono"
         :aria-checked="start === a"
         :class="{ on: start === a }"
         @click="start = start === a ? null : a"
@@ -83,7 +93,7 @@ function go() {
       </button>
       <p v-if="!times.length" class="tp-empty">No free {{ lengthText(len) }} on this day. Try a shorter time or another day.</p>
     </div>
-    <button type="button" class="tp-go" :disabled="start === null" @click="go">
+    <button v-if="!bare" type="button" class="tp-go" :disabled="start === null" @click="go">
       <template v-if="start !== null">{{ cta }} · {{ toTime(start) }}–{{ toTime(start + len) }}, {{ dayLabel(day) }}</template>
       <template v-else>Pick a start time</template>
     </button>
@@ -119,6 +129,7 @@ function go() {
 }
 .tp-days button {
   position: relative;
+  scroll-snap-align: start;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -178,8 +189,10 @@ function go() {
   margin: -2px;
   padding: 2px;
 }
+/* The times are in the page's own font, numbers of one width (owner, 8 Dec 2026: not the code font). */
 .tp-times button {
   height: 40px;
+  font-variant-numeric: tabular-nums;
   border: 1px solid var(--color-rule-strong);
   border-radius: 11px;
   background: var(--color-sheet);
@@ -237,6 +250,59 @@ function go() {
   }
   .tp-go:not(:disabled):hover {
     background: var(--color-crimson-deep);
+  }
+}
+/* A phone (owner pick A, 8 Dec 2026; DESIGN.md "Phone"): the picker sits in the "Book a time"
+   sheet. The days are 56px chips in a row that scrolls to the sheet's edges (its body has 20px
+   inside), so "Today" is never cut; the lengths and start times are 44px to touch, the times
+   round pills, and the sheet scrolls instead of the list of times. */
+@media (max-width: 760px) {
+  .tp-days {
+    display: flex;
+    gap: 8px;
+    margin: 0 -20px;
+    padding: 2px 20px;
+    overflow-x: auto;
+    /* A flick stops with a day at the start, not halfway (native scroll, no script). */
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+  }
+  .tp-days::-webkit-scrollbar {
+    display: none;
+  }
+  .tp-days button {
+    flex: none;
+    align-content: center;
+    width: 56px;
+    min-height: 64px;
+    padding: 6px 0;
+    border: 1px solid var(--color-rule);
+    border-radius: 16px;
+    background: var(--color-sheet);
+  }
+  .tp-days button.on {
+    border-color: var(--color-crimson-fill);
+  }
+  .tp-days small {
+    font-size: 12px;
+  }
+  .tp-days b {
+    font-size: 18px;
+  }
+  .tp-len button {
+    height: 36px;
+    font-size: 13.5px;
+  }
+  .tp-times {
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+  }
+  .tp-times button {
+    height: 44px;
+    border-radius: 22px;
+    font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

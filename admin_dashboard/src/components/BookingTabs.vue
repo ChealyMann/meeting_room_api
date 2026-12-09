@@ -47,8 +47,8 @@ function move(event: KeyboardEvent, step: number) {
   z-index: 2;
   display: flex;
   gap: 4px;
-  margin-inline: -20px;
-  padding: 16px 20px 0;
+  margin-inline: calc(-1 * var(--panel-pad, 20px));
+  padding: 16px var(--panel-pad, 20px) 0;
   /* Sideways only, with no scrollbar. The grey line is drawn inside the bar, so the red
      underline sits on it without sticking out (that 1px made Windows show a scrollbar). */
   overflow-x: auto;

@@ -408,8 +408,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   cursor: pointer;
   transition: background-color 120ms ease;
 }
-.fold:hover {
-  background: rgba(255, 255, 255, 0.05);
+@media (hover: hover) and (pointer: fine) {
+  .fold:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
 }
 .fold svg.lucide {
   color: var(--color-rail-muted);
@@ -419,6 +421,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .fold .count {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--color-rail-muted);
 }
@@ -436,8 +439,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   padding-left: 12px;
   font-size: 13px;
 }
-.nav a[href]:hover {
-  background: rgba(255, 255, 255, 0.05);
+@media (hover: hover) and (pointer: fine) {
+  .nav a[href]:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
 }
 .nav a[aria-disabled='true'] {
   color: var(--color-rail-muted);
@@ -490,9 +495,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   cursor: pointer;
   transition: background-color 140ms ease;
 }
-.me:hover,
 .me[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.06);
+}
+@media (hover: hover) and (pointer: fine) {
+  .me:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
 }
 .me-chev {
   flex: none;
@@ -579,7 +588,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   width: 100%;
   padding: 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px; /* concentric: 14 - 1 - 6 */
   background: none;
   color: var(--color-ink);
   font: inherit;
@@ -588,10 +597,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   text-decoration: none;
   cursor: pointer;
 }
-.account-menu [role='menuitem']:hover,
 .account-menu [role='menuitem']:focus-visible {
   background: var(--color-paper);
   outline: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-menu [role='menuitem']:hover {
+    background: var(--color-paper);
+    outline: none;
+  }
 }
 .account-menu [role='menuitem'] svg {
   width: 16px;
@@ -653,10 +667,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   color: var(--color-rail-muted);
   cursor: pointer;
 }
-.sign-out:hover,
-.close:hover {
-  color: var(--color-rail-ink);
-  background: rgba(255, 255, 255, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .sign-out:hover,
+  .close:hover {
+    color: var(--color-rail-ink);
+    background: rgba(255, 255, 255, 0.06);
+  }
 }
 
 /* Text that fades when the rail folds. Opening: fade in after the rail has made room. */
@@ -688,9 +704,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   color: var(--color-rail-muted);
   cursor: pointer;
 }
-.group-icon:hover,
 .group-icon[aria-expanded='true'] {
   background: rgba(255, 255, 255, 0.05);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group-icon:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
 }
 .group-icon.holds {
   background: var(--color-rail-raised);
@@ -760,6 +780,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 .menu-count {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--color-ink-off);
 }
@@ -770,7 +791,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   gap: 10px;
   height: 38px;
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: 5px; /* concentric: 12 - 1 - 6 */
   color: var(--color-ink);
   font-size: 13.5px;
   text-decoration: none;
@@ -783,8 +804,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .rail-menu a[aria-current='page'] svg {
   color: var(--color-crimson);
 }
-.rail-menu a:hover {
-  background: var(--color-row-hover);
+@media (hover: hover) and (pointer: fine) {
+  .rail-menu a:hover {
+    background: var(--color-row-hover);
+  }
 }
 .rail-menu a[aria-current='page'] {
   background: var(--color-crimson-wash);

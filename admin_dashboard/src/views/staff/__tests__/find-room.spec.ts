@@ -537,3 +537,67 @@ describe('Find a room filter chips', () => {
     expect(w.find('.chip-equipment').exists()).toBe(false)
   })
 })
+
+describe('Find a room on a phone (owner pick A, 8 Dec 2026)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+  })
+  const sheet = () => document.body.querySelector<HTMLElement>('.sheet-layer .bottom-sheet')
+  const button = (root: HTMLElement, text: string) => [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!
+
+  it('has no title or count line, one row of round controls, and a day head', async () => {
+    const w = await open()
+    expect(w.get('header.head').classes()).toContain('sr-only') // the top bar names the page
+    expect(w.find('.count-line').exists()).toBe(false)
+    expect(w.find('.bar').exists()).toBe(false)
+    expect(w.find('.phone-bar .search.pill').exists()).toBe(true)
+    expect(w.get('.when-btn').text()).toContain('Today')
+    expect(w.find('.phone-bar .refresh.pill').exists()).toBe(true)
+    expect(w.get('.day-head').text()).toBe('Today · 3 rooms')
+    expect(w.get('.day-head').classes()).toContain('today')
+  })
+
+  it('opens the other filters in a bottom sheet, counts what is set on its button, and clears them', async () => {
+    const w = await open()
+    expect(w.get('.filters-btn').attributes('aria-label')).toBe('Filters')
+    await w.get('.filters-btn').trigger('click')
+    await flushPromises()
+    const s = sheet()!
+    expect(s.getAttribute('role')).toBe('dialog')
+    expect(s.querySelector('h2')!.textContent).toBe('Filters')
+    s.querySelector<HTMLButtonElement>('[data-people="12"]')!.click()
+    await flushPromises()
+    expect(roomCalls().at(-1)).toMatchObject({ min_capacity: '12' })
+    s.querySelector<HTMLButtonElement>('[data-kind="private"]')!.click()
+    await flushPromises()
+    expect(roomCalls().at(-1)).toMatchObject({ min_capacity: '12', is_private: 'true' })
+    expect(w.get('.filters-btn').attributes('aria-label')).toBe('Filters, 2 set')
+    expect(w.get('.filters-btn .badge').text()).toBe('2')
+    button(s, 'Clear all').click()
+    await flushPromises()
+    expect(roomCalls().at(-1)).toEqual({ is_bookable: 'true', page: '1', size: '24' })
+    expect(w.find('.filters-btn .badge').exists()).toBe(false)
+  })
+
+  it('picks a time in the When sheet; the day button and the day head say it', async () => {
+    const w = await open()
+    await w.get('.when-btn').trigger('click')
+    await flushPromises()
+    expect(sheet()!.querySelector('h2')!.textContent).toBe('When')
+    await pickTime(w, '11:00', '12:00')
+    expect(roomCalls().at(-1)).toMatchObject({ free_from: '11:00', free_to: '12:00' })
+    expect(w.get('.when-btn').text()).toContain('Today 11:00')
+    expect(w.get('.when-btn').classes()).toContain('on')
+    expect(w.get('.day-head').text()).toBe('Today · 3 rooms free, 11:00–12:00')
+  })
+
+  it('searches from the round search box', async () => {
+    const w = await open()
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    await w.get('.phone-bar input[type="search"]').setValue('bassac')
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+    expect(roomCalls().at(-1)).toMatchObject({ search: 'bassac' })
+    expect(names(w)).toEqual(['Bassac Room'])
+  })
+})

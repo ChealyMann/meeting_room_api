@@ -96,6 +96,11 @@ async function mountAt(path = '/my-tasks') {
 const panel = () => document.body.querySelector('.it-panel')?.closest('[role="dialog"]') as HTMLElement | null
 
 describe('My tasks', () => {
+  it('does not ask for the IT Staff list: IT Staff never assign', async () => {
+    await mountAt()
+    expect(calls.some((c) => c.startsWith('GET /api/v1/it/staff'))).toBe(false)
+  })
+
   it('asks for my setups not ready yet, on one page', async () => {
     await mountAt()
     expect(calls).toContain('GET /api/v1/it/tickets?state=in_progress&mine=true&page=1&size=100')
@@ -176,5 +181,27 @@ describe('My tasks', () => {
   it('tells the menu how many tasks there are', async () => {
     await mountAt()
     expect(reported).toContainEqual({ route: 'my-tasks', waiting: 2 })
+  })
+})
+
+describe('My tasks on a phone', () => {
+  it('says You for me among the staff, with Mark ready on the row', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+    const { wrapper } = await mountAt()
+    const r = wrapper.get('[data-ticket="7"]')
+    expect(r.classes()).toContain('it-line')
+    expect(r.get('.crew-names').text()).toBe('You')
+    expect(r.findAll('button').map((b) => b.text())).toEqual(['Mark ready'])
+  })
+
+  it('says Ready and who pressed it in the footer, not in the middle of the card', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+    const { wrapper } = await mountAt('/my-tasks?tab=done')
+    const r = wrapper.get('[data-ticket="3"]')
+    expect(r.get('.foot .result-main').text()).toBe('Ready 15:21')
+    expect(r.get('.foot .result-under').text()).toBe('by you')
+    expect(r.find('.state-word').exists()).toBe(false)
+    expect(r.find('.when-day').exists()).toBe(false) // the day head says the day
+    expect(wrapper.get('[data-ticket="4"] .result-under').text()).toBe('by Chan Bopha')
   })
 })

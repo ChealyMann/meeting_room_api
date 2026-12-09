@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router'
 
 import { useSessionStore } from '../../stores/session'
 import AppTopbar from '../AppTopbar.vue'
@@ -38,6 +38,45 @@ describe('AppTopbar title', () => {
     const back = wrapper.get('.path a')
     expect([back.text(), back.attributes('href')]).toEqual(['Find a room', '/find-room'])
     expect(wrapper.get('.path [aria-current="page"]').text()).toBe('Book a room')
+  })
+
+  it('has a way back on a phone: back to the menu page when it was the last page, else opens it', async () => {
+    useSessionStore().user = { roles: [{ code: 'STAFF' }] } as never
+    // The browser's history: it keeps the last page, as in the app.
+    const make = () =>
+      createRouter({
+        history: createWebHistory(),
+        routes: [
+          { path: '/find-room', name: 'find-room', component: Page, meta: { title: 'Find a room' } },
+          { path: '/find-room/3', name: 'staff-room', component: Page, meta: { title: 'Room' } },
+          { path: '/book/3', name: 'book', component: Page, meta: { title: 'Book a room' } },
+        ],
+      })
+    // From Find a room (with its filters): back, so it stays as it was.
+    const first = make()
+    await first.push('/find-room?people=8')
+    await first.push('/find-room/3')
+    const w1 = mount(AppTopbar, { props: { menuOpen: false }, global: { plugins: [first] } })
+    expect(w1.get('header').classes()).toContain('has-back')
+    expect([w1.get('.back').text(), w1.get('.back').attributes('aria-label')]).toEqual(['Find a room', 'Back to Find a room'])
+    await w1.get('.back').trigger('click')
+    await vi.waitFor(() => expect(first.currentRoute.value.fullPath).toBe('/find-room?people=8'))
+    // Book, opened from the room: the room was the last page, so Find a room opens.
+    const second = make()
+    await second.push('/find-room/3')
+    await second.push('/book/3')
+    const w2 = mount(AppTopbar, { props: { menuOpen: false }, global: { plugins: [second] } })
+    await w2.get('.back').trigger('click')
+    await vi.waitFor(() => expect(second.currentRoute.value.fullPath).toBe('/find-room'))
+  })
+
+  it('has no way back on a menu page', async () => {
+    useSessionStore().user = { roles: [{ code: 'STAFF' }] } as never
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/find-room', name: 'find-room', component: Page }] })
+    await router.push('/find-room')
+    const w = mount(AppTopbar, { props: { menuOpen: false }, global: { plugins: [router] } })
+    expect(w.find('.back').exists()).toBe(false)
+    expect(w.get('header').classes()).not.toContain('has-back')
   })
 
   it('keeps the page title otherwise', async () => {

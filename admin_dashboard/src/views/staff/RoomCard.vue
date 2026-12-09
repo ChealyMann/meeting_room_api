@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One room on Find a room (look A "Clean", owner pick 20 Nov 2026): the photo, the names, the
+// One room on Find a room (look A "Clean", owner pick 20 Nov 2026; on a phone look C, below): the photo, the names, the
 // facts with icons, the description on one line, then a foot with the live line ("Free until
 // 14:00"), Details, and Book (shared) or Request (private: Protocol and the owner both check it).
 // The border takes the live line's tone (owner pick, 16 Nov 2026, kept 20 Nov): green free, red
@@ -21,6 +21,9 @@ const bookWord = () => (props.room.is_private ? 'Request' : 'Book')
     <button type="button" class="photo" tabindex="-1" aria-hidden="true" @click="emit('details')">
       <RoomPhoto :path="room.cover_photo?.url ?? null" :alt="room.name_en" />
       <span v-if="room.is_private" class="tag"><UserLock :size="12" aria-hidden="true" />Private</span>
+      <!-- A phone shows the live line on the photo (owner pick C, 9 Dec 2026); the foot keeps it
+           for screen readers. -->
+      <span v-if="now.text" class="photo-now" :class="now.tone"><Clock :size="13" aria-hidden="true" />{{ now.text }}</span>
     </button>
     <div class="body" @click="emit('details')">
       <div class="names">
@@ -46,7 +49,12 @@ const bookWord = () => (props.room.is_private ? 'Request' : 'Book')
 </template>
 
 <style scoped>
+/* `relative`: what is placed inside the card (the phone's hidden Details) stays in the card, and so
+   in the list that scrolls. Placed against the page, each hidden Details made the page taller
+   than the screen: on the owner's phone the page then scrolled past the list, the top bar went
+   and empty space followed the last room (8 Dec 2026). */
 .room-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 8px 8px 10px;
@@ -67,7 +75,7 @@ const bookWord = () => (props.room.is_private ? 'Request' : 'Book')
   overflow: hidden;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px; /* concentric with the card: 22 - 2 - 8 */
   background: var(--color-field-disabled);
   cursor: pointer;
 }
@@ -201,7 +209,113 @@ h2 {
 }
 .acts :deep(.btn) {
   height: 40px;
-  border-radius: 12px;
+  border-radius: 10px; /* concentric with the card corner: 22 - 2 - 10 */
+}
+.photo-now {
+  display: none;
+}
+/* A phone (owner pick C, 9 Dec 2026; DESIGN.md "Phone"): one room a row, a white card with a
+   wide photo (16:9) on top, the live line on the photo in a white pill ("Free all day"), then
+   Khmer, English and the facts, and a full-width Book (or Request). No description. The whole
+   card opens the room, so Details is there only for screen readers, as is the foot's live line. */
+@media (max-width: 760px) {
+  /* Concentric corners (owner, 9 Dec 2026): what sits inside the card (the photo, Book) is
+     8px in from its edge on every side, so its radius is the card's less the border and the
+     gap, 20 - 2 - 8 = 10px, and each curve runs parallel to the card's. */
+  .room-card {
+    --card-radius: 20px;
+    --card-gap: 8px;
+    padding: var(--card-gap);
+    border-radius: var(--card-radius);
+    background: var(--color-sheet);
+  }
+  .photo,
+  .acts :deep(.btn.primary) {
+    border-radius: calc(var(--card-radius) - 2px - var(--card-gap));
+  }
+  .photo {
+    aspect-ratio: 16 / 9;
+  }
+  .tag {
+    top: 10px;
+    left: 10px;
+    gap: 4px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+  }
+  .photo-now {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: calc(100% - 20px);
+    padding: 4px 10px;
+    overflow: hidden;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--color-intaglio);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .photo-now svg {
+    flex: none;
+  }
+  .photo-now.ok {
+    color: #2f6b3f;
+  }
+  .photo-now.alert {
+    color: #991b1b;
+  }
+  /* The names and facts are the computer card's own block (owner, 9 Dec 2026: "reuse this"),
+     each on one line. */
+  .body {
+    padding: 12px 6px 0;
+  }
+  .kh,
+  h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .desc {
+    display: none;
+  }
+  .foot {
+    margin: 12px 0 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .foot .now,
+  .acts :deep(.btn.quiet) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .acts {
+    flex: 1;
+    margin-left: 0;
+  }
+  .acts :deep(.btn.primary) {
+    flex: 1;
+    justify-content: center;
+    height: 44px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .acts :deep(.btn.primary svg) {
+    display: inline-block;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .room-card:hover .photo :deep(img) {

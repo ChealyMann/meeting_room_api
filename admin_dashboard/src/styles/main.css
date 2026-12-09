@@ -38,7 +38,10 @@
 
   --font-sans: "Poppins", "Kantumruy Pro", system-ui, sans-serif;
   --font-kh: "Kantumruy Pro", "Poppins", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  /* Numbers (times, ids, counts) are in the page's own font, with numbers of one width
+     (`tabular-nums` where they are set); no code font anywhere (owner, 8 Dec 2026: one font,
+     the same everywhere). The name stays, so every place that uses it follows. */
+  --font-mono: "Poppins", "Kantumruy Pro", system-ui, sans-serif;
 
   --shadow-panel: -18px 0 40px rgba(42, 28, 19, 0.12), -2px 0 6px rgba(42, 28, 19, 0.06);
   --shadow-toast: 0 8px 20px rgba(42, 28, 19, 0.13), 0 1px 3px rgba(42, 28, 19, 0.1);
@@ -47,6 +50,15 @@
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
   /* Panels that slide in or fold (the sidebar). */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* A phone (760px or less; DESIGN.md "Phone"). Round controls in a filter row are this high. */
+  --size-touch: 44px;
+  /* The bottom sheet: docked to the sides and the bottom, only its top corners round. It slides up
+     in 320ms and back down in 240ms, on the drawer curve. */
+  --radius-sheet: 24px;
+  --shadow-sheet: 0 -10px 30px rgba(23, 4, 4, 0.16);
+  --duration-sheet-in: 320ms;
+  --duration-sheet-out: 240ms;
 }
 
 /* Night: midnight slate (owner decision, 27 Oct 2026): blue-grey paper and sheets, cool light ink.
@@ -89,6 +101,42 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Phones: no grey flash on tap; each control draws its own pressed state. */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Phones: a tap answers at once (no wait for a double-tap zoom), and a long press on a button
+     does not select its words. */
+  a,
+  button,
+  input,
+  label,
+  select,
+  summary,
+  textarea,
+  [role='button'],
+  [role='tab'],
+  [tabindex='0'] {
+    touch-action: manipulation;
+  }
+  button,
+  [role='button'],
+  [role='tab'] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Phone browsers draw a search box their own way (inner padding, rounded): that pushes the
+     words away from our icon. Ours look the same everywhere (owner, 7 Dec 2026). */
+  input[type='search'] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  /* Phones: iOS zooms the page into any field under 16px. */
+  @media (max-width: 760px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
   body {
     margin: 0;
@@ -141,6 +189,19 @@
       scrollbar-color: var(--color-rule-strong) transparent;
     }
   }
+  /* Touch screens (phones, tablets): no scrollbar at all (owner, 8 Dec 2026). The themed bar
+     above stops a phone's own thin bar that fades, and stood 12px wide at the right, squeezing
+     the page; a finger scrolls without it. */
+  @media (pointer: coarse) {
+    ::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    * {
+      scrollbar-width: none;
+    }
+  }
   svg.lucide {
     width: 16px;
     height: 16px;
@@ -156,7 +217,6 @@
   .mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
   }
   .kh {
     font-family: var(--font-kh);
@@ -178,14 +238,18 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
     transition:
       background-color 140ms ease,
       border-color 140ms ease,
       color 140ms ease,
       transform 120ms ease;
   }
-  .btn:hover {
-    border-color: var(--color-intaglio);
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+      border-color: var(--color-intaglio);
+    }
   }
   .btn:active {
     transform: translateY(1px);
@@ -195,26 +259,32 @@
     border-color: var(--color-crimson-fill);
     color: #ffffff;
   }
-  .btn.primary:hover {
-    background: var(--color-crimson-deep);
-    border-color: var(--color-crimson-deep);
+  @media (hover: hover) and (pointer: fine) {
+    .btn.primary:hover {
+      background: var(--color-crimson-deep);
+      border-color: var(--color-crimson-deep);
+    }
   }
   .btn.quiet {
     background: transparent;
     border-color: transparent;
     color: var(--color-intaglio);
   }
-  .btn.quiet:hover {
-    background: var(--color-crimson-wash);
-    color: var(--color-crimson);
+  @media (hover: hover) and (pointer: fine) {
+    .btn.quiet:hover {
+      background: var(--color-crimson-wash);
+      color: var(--color-crimson);
+    }
   }
   .btn.danger {
     color: var(--color-crimson);
     border-color: var(--color-danger-line);
   }
-  .btn.danger:hover {
-    background: var(--color-crimson-wash);
-    border-color: var(--color-crimson);
+  @media (hover: hover) and (pointer: fine) {
+    .btn.danger:hover {
+      background: var(--color-crimson-wash);
+      border-color: var(--color-crimson);
+    }
   }
   .btn[disabled] {
     opacity: 0.45;
@@ -227,6 +297,35 @@
     opacity: 1;
     cursor: progress;
     pointer-events: none;
+  }
+  /* A phone's filter row (DESIGN.md "Phone"): round, 44px high, normal weight, a gentle press.
+     A computer keeps the plain button. `.on`: a filter is set (crimson wash, crimson line). */
+  @media (max-width: 760px) {
+    .btn.pill {
+      flex: none;
+      gap: 6px;
+      height: var(--size-touch);
+      border-radius: calc(var(--size-touch) / 2);
+      font-size: 14px;
+      font-weight: 400;
+      transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease,
+        transform 160ms var(--ease-out-quint);
+    }
+    .btn.pill:active {
+      transform: scale(0.97);
+    }
+    .btn.pill svg {
+      color: var(--color-intaglio);
+    }
+    .btn.pill.on,
+    .btn.pill.on svg {
+      border-color: var(--color-crimson);
+      background: var(--color-crimson-wash);
+      color: var(--color-crimson);
+    }
   }
   .btn .spin {
     width: 14px;
@@ -255,9 +354,11 @@
       background-color 140ms ease,
       color 140ms ease;
   }
-  .icon-btn:hover {
-    background: var(--color-crimson-wash);
-    color: var(--color-crimson);
+  @media (hover: hover) and (pointer: fine) {
+    .icon-btn:hover {
+      background: var(--color-crimson-wash);
+      color: var(--color-crimson);
+    }
   }
 
   /* Fields */
@@ -315,8 +416,16 @@
   .input::placeholder {
     color: var(--color-placeholder);
   }
-  .input:hover {
-    border-color: var(--color-intaglio);
+  /* Phones: iOS zooms the page into any field under 16px. */
+  @media (max-width: 760px) {
+    .input {
+      font-size: 16px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .input:hover {
+      border-color: var(--color-intaglio);
+    }
   }
   .input:focus,
   .input:focus-visible {
@@ -378,9 +487,11 @@
     text-decoration: underline;
     text-decoration-color: var(--color-danger-line);
   }
-  .summary a:hover {
-    color: var(--color-crimson);
-    text-decoration-color: currentColor;
+  @media (hover: hover) and (pointer: fine) {
+    .summary a:hover {
+      color: var(--color-crimson);
+      text-decoration-color: currentColor;
+    }
   }
 
   /* Toast */
@@ -534,8 +645,10 @@
     cursor: pointer;
     transition: background-color 120ms ease;
   }
-  table.list tbody tr:hover {
-    background: var(--color-row-hover);
+  @media (hover: hover) and (pointer: fine) {
+    table.list tbody tr:hover {
+      background: var(--color-row-hover);
+    }
   }
   table.list tbody tr.is-off td:not(.state-col):not(.row-actions) {
     color: var(--color-ink-off);
@@ -554,7 +667,7 @@
   .serial {
     font-family: var(--font-mono);
     font-size: 12px;
-    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
     color: var(--color-intaglio);
     white-space: nowrap;
   }
@@ -614,13 +727,20 @@
   }
 }
 
+/* Reduced motion is less motion, not none (animation review, 7 Dec 2026): nothing moves, but a
+   pop-up, sheet, scrim or toast that comes or goes (a Vue enter/leave transition) still fades.
+   Its start and end states lose their transform, so only the fade is left. */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not([class*='-enter-active']):not([class*='-leave-active']),
   *::before,
   *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+  [class*='-enter-from'],
+  [class*='-leave-to'] {
+    transform: none !important;
   }
 }
 

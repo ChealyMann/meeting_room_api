@@ -140,7 +140,8 @@
 }
 @media (max-width: 760px) {
   .st-page {
-    padding: 20px 16px 40px;
+    /* The app's page already keeps the thin sides (12px): none again here (owner, 9 Dec 2026). */
+    padding: 20px 0 40px;
   }
   .st-head h1 {
     font-size: 26px;

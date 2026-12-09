@@ -177,3 +177,16 @@ export function navIcon(route: unknown, roles: string[] = []): Component | undef
   const item = itemFor(route, roles)
   return item ? NAV_ICONS[item.icon] : undefined
 }
+
+/** The short words of the phone's bottom bar, so five tabs fit (owner pick A, 9 Dec 2026). */
+const TAB_WORDS: Record<string, string> = { 'food-list': 'Food', 'room-availability': 'Rooms' }
+
+/** The tabs of the phone's bottom bar, or null when this person keeps the menu drawer: only
+ *  someone with one role gets the bar (owner, 9 Dec 2026), and never the Admin, whose many pages
+ *  do not fit in a bar. Each tab is a menu page, with its short word. */
+export function bottomTabsFor(roles: string[]): NavItem[] | null {
+  if (roles.length !== 1 || roles[0] === 'ADMIN') return null
+  const items = navFor(roles).flatMap((group) => group.items.filter((item) => item.route))
+  if (!items.length) return null
+  return items.map((item) => ({ ...item, label: TAB_WORDS[item.route!] ?? item.label }))
+}
