@@ -964,7 +964,8 @@ function pickTab(next: 'soon' | 'past') {
 .book-fab {
   position: fixed;
   right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  /* Above the bottom bar when there is one (AppShell's --bar-space). */
+  bottom: calc(16px + var(--bar-space, 0px) + env(safe-area-inset-bottom));
   z-index: 5;
   display: inline-flex;
   align-items: center;

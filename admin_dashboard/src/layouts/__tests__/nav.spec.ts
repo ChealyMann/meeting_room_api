@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { NAV_ICONS, navFor, navIcon, pageLabel, parentItem, roleTitle } from '../nav'
+import { bottomTabsFor, NAV_ICONS, navFor, navIcon, pageLabel, parentItem, roleTitle } from '../nav'
 
 const shape = (roles: string[]) =>
   navFor(roles).map((group) => ({ title: group.title, items: group.items.map((item) => item.route) }))
@@ -90,5 +90,21 @@ describe('parentItem', () => {
   it('is null for a menu page itself and for a page under nothing', () => {
     expect(parentItem('find-room', ['STAFF'])).toBeNull()
     expect(parentItem('profile', ['STAFF'])).toBeNull()
+  })
+})
+
+describe('the phone’s bottom bar (owner pick A, 9 Dec 2026)', () => {
+  const words = (roles: string[]) => bottomTabsFor(roles)?.map((t) => t.label) ?? null
+  it('gives each one-role person their menu pages as tabs, in the menu’s order', () => {
+    expect(words(['STAFF'])).toEqual(['Find a room', 'My bookings'])
+    expect(words(['PROTOCOL'])).toEqual(['To review', 'Bookings', 'Food', 'Rooms'])
+    expect(words(['ROOM_OWNER'])).toEqual(['To review', 'Bookings'])
+    expect(words(['IT_LEAD'])).toEqual(['IT setup'])
+    expect(words(['IT_STAFF'])).toEqual(['My tasks'])
+  })
+  it('keeps the drawer for the Admin and for two or more roles', () => {
+    expect(bottomTabsFor(['ADMIN'])).toBeNull()
+    expect(bottomTabsFor(['STAFF', 'ROOM_OWNER'])).toBeNull()
+    expect(bottomTabsFor([])).toBeNull()
   })
 })

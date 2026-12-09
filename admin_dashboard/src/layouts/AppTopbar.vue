@@ -8,7 +8,8 @@ import { useUiStore } from '../stores/ui'
 import { pageLabel, parentItem } from './nav'
 import { formatDay, phnomPenhClock, phnomPenhDate } from '../utils/time'
 
-defineProps<{ menuOpen: boolean }>()
+/** `noMenu`: a phone with the bottom bar (one role) has no menu drawer, so no menu button. */
+defineProps<{ menuOpen: boolean; noMenu?: boolean }>()
 const emit = defineEmits<{ 'toggle-menu': [] }>()
 
 const route = useRoute()
@@ -52,6 +53,7 @@ onBeforeUnmount(() => clearInterval(timer))
       <ChevronLeft aria-hidden="true" />{{ parent.label }}
     </button>
     <button
+      v-if="!noMenu"
       type="button"
       class="icon-btn menu"
       aria-label="Menu"
@@ -89,7 +91,7 @@ onBeforeUnmount(() => clearInterval(timer))
     </div>
     <button
       type="button"
-      class="icon-btn"
+      class="icon-btn theme"
       :aria-label="ui.theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode'"
       :title="ui.theme === 'dark' ? 'Day mode' : 'Night mode'"
       @click="ui.toggleTheme()"
@@ -215,6 +217,11 @@ onBeforeUnmount(() => clearInterval(timer))
   }
   .has-back .back {
     display: inline-flex;
+  }
+  /* Night mode is in Me (the bottom bar) or the menu's account card on a phone (owner, 9 Dec
+     2026), so not in the top bar too. */
+  .theme {
+    display: none;
   }
   .has-back .menu,
   .has-back .path {

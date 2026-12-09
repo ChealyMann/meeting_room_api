@@ -5,9 +5,12 @@ import { useRoute } from 'vue-router'
 import AppToast from '../components/base/AppToast.vue'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { usePhone } from '../composables/usePhone'
+import { useSessionStore } from '../stores/session'
 import { useUiStore } from '../stores/ui'
 import AppRail from './AppRail.vue'
 import AppTopbar from './AppTopbar.vue'
+import BottomBar from './BottomBar.vue'
+import { bottomTabsFor } from './nav'
 import PageView from './PageView.vue'
 
 // Below 760px the rail is a drawer opened from the top bar.
@@ -19,6 +22,13 @@ const phone = usePhone()
 const tablet = useMediaQuery('(min-width: 761px) and (max-width: 1100px)')
 const compact = computed(() => !phone.value && (tablet.value || ui.railCollapsed))
 const route = useRoute()
+
+// A phone and one role (owner pick A, 9 Dec 2026): a bottom bar in place of the menu drawer. It
+// shows on its tabs' pages and on My profile; a page under a tab (a room, Book a room) has its
+// own way back in the top bar and its own bar at the bottom, so it shows no tab bar.
+const session = useSessionStore()
+const tabs = computed(() => (phone.value ? bottomTabsFor(session.roleCodes) : null))
+const barShown = computed(() => !!tabs.value && (route.name === 'profile' || tabs.value.some((t) => t.route === route.name)))
 watch(
   () => route.fullPath,
   () => (railOpen.value = false),
@@ -26,15 +36,16 @@ watch(
 </script>
 
 <template>
-  <div class="shell" :class="{ compact }">
+  <div class="shell" :class="{ compact, 'has-bar': barShown }">
     <a href="#main" class="skip">Skip to content</a>
-    <AppRail :open="railOpen" :compact="compact" @close="railOpen = false" />
-    <div v-if="railOpen" class="drawer-scrim" aria-hidden="true" @click="railOpen = false" />
+    <AppRail v-if="!tabs" :open="railOpen" :compact="compact" @close="railOpen = false" />
+    <div v-if="railOpen && !tabs" class="drawer-scrim" aria-hidden="true" @click="railOpen = false" />
     <div class="work">
-      <AppTopbar :menu-open="railOpen" @toggle-menu="railOpen = !railOpen" />
+      <AppTopbar :menu-open="railOpen" :no-menu="!!tabs" @toggle-menu="railOpen = !railOpen" />
       <main id="main" tabindex="-1" class="page">
         <PageView />
       </main>
+      <BottomBar v-if="barShown && tabs" :tabs="tabs" />
     </div>
     <AppToast />
   </div>
@@ -97,6 +108,14 @@ watch(
   .page {
     padding: 20px max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
       max(16px, env(safe-area-inset-left));
+  }
+  /* The bottom bar keeps the home bar's room itself, and tells what floats on a page (My
+     bookings' Book a room) how high it is. */
+  .shell.has-bar {
+    --bar-space: 64px;
+  }
+  .shell.has-bar .page {
+    padding-bottom: 20px;
   }
   .drawer-scrim {
     display: block;
