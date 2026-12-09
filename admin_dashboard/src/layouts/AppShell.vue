@@ -109,11 +109,7 @@ watch(
     padding: 20px max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
       max(16px, env(safe-area-inset-left));
   }
-  /* The bottom bar keeps the home bar's room itself, and tells what floats on a page (My
-     bookings' Book a room) how high it is. */
-  .shell.has-bar {
-    --bar-space: 64px;
-  }
+  /* The bottom bar keeps the home bar's room itself. */
   .shell.has-bar .page {
     padding-bottom: 20px;
   }

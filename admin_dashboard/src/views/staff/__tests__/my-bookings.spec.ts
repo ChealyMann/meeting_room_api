@@ -811,7 +811,7 @@ describe('My bookings on a phone (owner pick B2, 9 Dec 2026)', () => {
   const sheet = () => document.body.querySelector<HTMLElement>('.sheet-layer .bottom-sheet')
   const typed = () => new Promise((done) => setTimeout(done, 350)) // ListSearch waits 300ms
 
-  it('has no title or folders: the tabs, one row of round controls, and Book a room at the bottom', async () => {
+  it('has no title or folders: the tabs and one row of round controls, and no floating Book a room', async () => {
     const w = await open()
     expect(w.get('header.head').classes()).toContain('sr-only') // the top bar names the page
     expect(w.find('.folders').exists()).toBe(false)
@@ -822,9 +822,7 @@ describe('My bookings on a phone (owner pick B2, 9 Dec 2026)', () => {
     expect(w.find('.phone-bar .refresh.pill').exists()).toBe(true)
     expect(w.findAll('.soft-row')).toHaveLength(0)
     expect(cardTitles(w)).toEqual(['Budget review', 'Team sync'])
-    await w.get('.book-fab').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.name).toBe('find-room')
+    expect(w.find('.book-fab').exists()).toBe(false) // owner, 9 Dec 2026: Find a room is a tab
   })
 
   it('shows a card: the status on its own line, the title, the room, then Food and IT as quiet words', async () => {

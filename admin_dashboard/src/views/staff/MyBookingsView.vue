@@ -7,7 +7,7 @@
 // Status always has an icon, never a dot.
 // On a phone (owner pick B2, 9 Dec 2026; DESIGN.md "Phone"): no title, the tabs Coming up and Past,
 // one row (search, a Status button that opens a sheet, refresh), "Today · 1" heads, and one
-// MyBookingCard per booking; Book a room floats at the bottom right.
+// MyBookingCard per booking. No floating Book a room (owner, 9 Dec 2026): Find a room is a tab.
 import {
   Ban,
   Building2,
@@ -401,8 +401,6 @@ function pickTab(next: 'soon' | 'past') {
         </template>
       </div>
     </div>
-
-    <button v-if="phone" type="button" class="book-fab" @click="router.push({ name: 'find-room' })"><Plus aria-hidden="true" />Book a room</button>
 
     <BookingDetailDialog v-if="openId" :booking-id="openId" :cover="coverOf(items.find((b) => b.id === openId)?.room.id ?? 0)" @close="closeBooking" @changed="changed" />
   </section>
@@ -956,45 +954,6 @@ function pickTab(next: 'soon' | 'past') {
   margin: 0;
   padding: 0;
 }
-/* Room at the end, so the last card never ends under Book a room. */
-.ph-day:last-child .ph-list {
-  padding-bottom: 72px;
-}
-/* Book a room floats at the bottom right, above the home bar. */
-.book-fab {
-  position: fixed;
-  right: 16px;
-  /* Above the bottom bar when there is one (AppShell's --bar-space). */
-  bottom: calc(16px + var(--bar-space, 0px) + env(safe-area-inset-bottom));
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 20px 0 16px;
-  border: 0;
-  border-radius: 24px;
-  background: var(--color-crimson-fill);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-crimson) 28%, transparent);
-  color: #fff;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 160ms var(--ease-out-quint);
-}
-.book-fab svg {
-  width: 18px;
-  height: 18px;
-}
-.book-fab:active {
-  transform: scale(0.97);
-}
-.book-fab:focus-visible {
-  outline: 2px solid var(--color-crimson);
-  outline-offset: 3px;
-}
 @media (max-width: 760px) {
   .my-page {
     padding-top: 0;
@@ -1010,7 +969,6 @@ function pickTab(next: 'soon' | 'past') {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .book-fab,
   .choice-mark {
     transition-duration: 1ms;
   }

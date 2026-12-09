@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // My bookings on a phone (owner pick B2, 9 Dec 2026), with every /api/v1 call answered here (no
 // real API) and long worst-case text: nothing goes sideways, the page itself is one screen (only
-// the list scrolls), long text is cut on the card, and the last card ends above Book a room.
+// the list scrolls) and long text is cut on the card.
 const me = {
   id: 5,
   name_en: 'Sok Dara',
@@ -92,13 +92,3 @@ for (const width of [390, 330]) {
     }
   })
 }
-
-test('at the end of the list the last card ends above Book a room', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 700 })
-  await open(page)
-  await page.locator('.mb-line').last().scrollIntoViewIfNeeded()
-  await page.evaluate(() => document.querySelector('.my-page')!.scrollTo(0, 99999))
-  const last = (await page.locator('.mb-line .card').last().boundingBox())!
-  const fab = (await page.locator('.book-fab').boundingBox())!
-  expect(last.y + last.height).toBeLessThanOrEqual(fab.y)
-})
