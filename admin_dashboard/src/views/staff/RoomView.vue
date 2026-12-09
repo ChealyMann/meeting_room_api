@@ -549,8 +549,8 @@ h1 {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom))
-      max(16px, env(safe-area-inset-left));
+    padding: 12px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
     border-top: 1px solid var(--color-rule);
     background: var(--color-sheet);
     box-shadow: 0 -6px 20px rgba(23, 4, 4, 0.06);

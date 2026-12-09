@@ -104,10 +104,11 @@ watch(
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
-  /* Clear of the notch (sideways) and the home bar (viewport-fit=cover in index.html). */
+  /* Clear of the notch (sideways) and the home bar (viewport-fit=cover in index.html). Thin
+     sides, 12px (owner, 9 Dec 2026), so cards get the width. */
   .page {
-    padding: 20px max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
-      max(16px, env(safe-area-inset-left));
+    padding: 20px max(12px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
   }
   /* The bottom bar keeps the home bar's room itself. */
   .shell.has-bar .page {

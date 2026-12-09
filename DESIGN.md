@@ -510,6 +510,7 @@ Ease-out-quint (`cubic-bezier(0.23, 1, 0.32, 1)`) for things that travel (toast 
 
 ### Phone
 The rules every page follows on a phone, taken from the IT pages (owner picks, 7 Dec 2026: look B "Timeline"), so the next pages look the same (first: Find a room). A computer keeps its own look; these change only the phone.
+- **Thin sides.** On a phone every page keeps 12px at the left and right (more where the notch needs it), once, from the app's frame; a page adds none of its own (owner, 9 Dec 2026: before, staff pages had 32px). The top bar and the room's book bar use the same 12px.
 - **Width.** A phone is 760px wide or less: `usePhone()` / `isPhone()` in code (`composables/usePhone.ts`), `@media (max-width: 760px)` in CSS. Below it the rail is a drawer opened from the top bar.
 - **No page title.** The top bar already names the page, so the big title is hidden (kept for screen readers). Nothing else goes above the filter row except tabs.
 - **One filter row.** Search, then one or two round buttons, then refresh, on one line: all round and 44px high (`--size-touch`). The search takes the room left (`<ListSearch pill>`); buttons are `class="btn pill"` (14px, normal weight, a scale(0.97) press; `.on` when a filter is set: crimson wash, crimson line and icon); refresh is `<RefreshButton pill>`, a 44px circle. The refresh moves into this row from the head. A button's extra choices open under the row (a 150ms fade from 4px above, no height animation), or in a bottom sheet.

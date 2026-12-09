@@ -185,7 +185,7 @@ onBeforeUnmount(() => clearInterval(timer))
   gap: 2px;
   min-width: 0;
   height: var(--size-touch);
-  margin-left: -12px;
+  margin-left: -8px;
   padding: 0 8px 0 4px;
   border: 0;
   border-radius: 12px;
@@ -210,7 +210,7 @@ onBeforeUnmount(() => clearInterval(timer))
 @media (max-width: 760px) {
   .topbar {
     gap: 8px;
-    padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
   }
   .menu {
     display: inline-grid;
