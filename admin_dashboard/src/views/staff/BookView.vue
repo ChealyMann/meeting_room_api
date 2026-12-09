@@ -391,7 +391,6 @@ function back() {
               @add="add"
               @remove="removeSession"
             />
-            <p v-if="phone" class="ph-hint">Tap an hour to pick it. Tap a picked time to take it off.</p>
           </template>
           <MeetingStep v-else-if="draft.step === 2" :draft="draft" :room="room" :errors="errors" />
           <ServicesStep v-else-if="draft.step === 3" :draft="draft" :foods="foods" :its="its" />
@@ -804,11 +803,6 @@ function back() {
   .week-nav .range {
     flex: 1;
     text-align: center;
-  }
-  .ph-hint {
-    margin: 12px 0 0;
-    color: var(--color-intaglio);
-    font-size: 12.5px;
   }
   /* The day chips scroll to the card's edges (16px inside here, 20px in the room's sheet). */
   .bf-main :deep(.tp-days) {
