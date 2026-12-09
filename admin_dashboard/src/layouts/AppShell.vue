@@ -110,9 +110,11 @@ watch(
     padding: 20px max(12px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
       max(12px, env(safe-area-inset-left));
   }
-  /* The bottom bar keeps the home bar's room itself. */
+  /* The bottom bar keeps the home bar's room itself, and the list scrolls right up to it: no
+     empty strip of page above the bar (owner, 9 Dec 2026: "fix the gap"). Each list keeps its
+     own room at its end. */
   .shell.has-bar .page {
-    padding-bottom: 20px;
+    padding-bottom: 0;
   }
   .drawer-scrim {
     display: block;
