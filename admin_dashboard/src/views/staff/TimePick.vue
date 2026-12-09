@@ -17,15 +17,20 @@ const props = defineProps<{
   holidays: PublicHolidayOut[]
   cta: string
   bare?: boolean
+  /** A time picked before (Book a room on a phone opens on it), or none. */
+  initial?: { date: string; a: number; b: number } | null
 }>()
 const emit = defineEmits<{ pick: [{ date: string; a: number; b: number }] }>()
 
 const LENGTHS = [30, 60, 90, 120, 180]
 const lengthText = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`)
 
-const day = ref(props.days[0] ?? props.today)
-const len = ref(60)
-const start = ref<number | null>(null)
+const first = props.initial && props.days.includes(props.initial.date) ? props.initial : null
+const day = ref(first?.date ?? props.days[0] ?? props.today)
+const len = ref(first ? first.b - first.a : 60)
+const start = ref<number | null>(first?.a ?? null)
+/** The lengths offered, with a picked one that is not among them (45 min from the calendar). */
+const lengths = computed(() => (LENGTHS.includes(len.value) ? LENGTHS : [...LENGTHS, len.value].sort((x, y) => x - y)))
 watch(
   () => props.days,
   (list) => {
@@ -69,7 +74,7 @@ defineExpose({ picked, go })
     </div>
     <div class="tp-row"><span class="tp-h">How long</span></div>
     <div class="st-seg tp-len" role="radiogroup" aria-label="How long">
-      <button v-for="m in LENGTHS" :key="m" type="button" role="radio" :aria-checked="len === m" :class="{ on: len === m }" @click="len = m">
+      <button v-for="m in lengths" :key="m" type="button" role="radio" :aria-checked="len === m" :class="{ on: len === m }" @click="len = m">
         {{ lengthText(m) }}
       </button>
     </div>

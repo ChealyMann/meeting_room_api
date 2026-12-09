@@ -370,6 +370,10 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
   .tiles {
     grid-template-columns: 1fr;
   }
+  /* One a row on a phone: each as tall as its words (108px was for two side by side). */
+  .t {
+    min-height: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rv-time,
