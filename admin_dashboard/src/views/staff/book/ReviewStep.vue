@@ -67,12 +67,15 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
           <span>{{ longDay(one.date) }} {{ dateNumber(one.date) }} {{ monthShort(one.date) }} · {{ lenText(one.b - one.a) }}</span>
         </span>
       </template>
-      <span v-else class="big">
+      <span v-else class="big many">
+        <small class="many-h">When · {{ sessions.length }} days · {{ lenText(total) }} in all</small>
         <b>{{ sessions.length }} sessions</b>
         <span class="chips">
-          <span v-for="s in sessions" :key="`${s.date}-${s.a}`" class="chip">{{ dayLabel(s.date) }} <span class="mono">{{ toTime(s.a) }}–{{ toTime(s.b) }}</span></span>
+          <span v-for="s in sessions" :key="`${s.date}-${s.a}`" class="chip"
+            ><span class="chip-day">{{ dayLabel(s.date) }}</span> <span class="mono">{{ toTime(s.a) }}–{{ toTime(s.b) }}</span></span
+          >
         </span>
-        <span>{{ lenText(total) }} in all</span>
+        <span class="many-total">{{ lenText(total) }} in all</span>
       </span>
       <Pencil class="pen" :size="15" aria-hidden="true" /><span class="chg" aria-hidden="true">Change</span>
     </button>
@@ -381,7 +384,8 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
     transition: none;
   }
 }
-.chg {
+.chg,
+.many-h {
   display: none;
 }
 /* A phone (owner pick, 9 Dec 2026: the demo's look): When, Meeting, Food, IT help and Notes as
@@ -400,6 +404,39 @@ const cover = computed(() => props.room.photos[0]?.url ?? null)
   }
   .rv-time .tile {
     display: none;
+  }
+  /* Several days (owner, 9 Dec 2026: the block looked messy): a small label like the other rows
+     ("When · 2 days · 5 h in all"), then one line a day, the day at the left and the time at the
+     right; no big "2 sessions", no loose total under them. */
+  .many {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+  }
+  .many-h {
+    display: block;
+    color: var(--color-ink-off);
+    font-size: 12.5px;
+  }
+  .many > b,
+  .many-total {
+    display: none;
+  }
+  .many .chips {
+    display: grid;
+    gap: 0;
+  }
+  .many .chip {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-radius: 0;
+    background: none;
+    font-size: 14.5px;
+  }
+  .many .chip .mono {
+    font-variant-numeric: tabular-nums;
   }
   .rv-time .big b {
     font-size: 17px;
