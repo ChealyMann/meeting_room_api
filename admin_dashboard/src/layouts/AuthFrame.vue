@@ -132,13 +132,12 @@ h1 {
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
 }
 
-/* A phone (DESIGN.md "Phone", from 760px down like every page): the card sits near the top,
-   flat, with the thin 12px sides (owner, 9 Dec 2026), the phone cards' 20px corners, and room
+/* A phone (DESIGN.md "Phone", from 760px down like every page): the card in the middle of the
+   screen (owner, 9 Dec 2026), flat, with the thin 12px sides (owner, 9 Dec 2026), the phone cards' 20px corners, and room
    for the notch and the home bar. Inside, 20px of padding keeps the fields' corners concentric
    (the gap is as big as the corner). */
 @media (max-width: 760px) {
   .frame {
-    place-items: start center;
     padding: max(40px, calc(env(safe-area-inset-top) + 24px)) max(12px, env(safe-area-inset-right))
       max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
