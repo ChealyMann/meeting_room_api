@@ -219,14 +219,22 @@ h2 {
    Khmer, English and the facts, and a full-width Book (or Request). No description. The whole
    card opens the room, so Details is there only for screen readers, as is the foot's live line. */
 @media (max-width: 760px) {
+  /* Concentric corners (owner, 9 Dec 2026): what sits inside the card (the photo, Book) is
+     8px in from its edge on every side, so its radius is the card's less the border and the
+     gap, 20 - 2 - 8 = 10px, and each curve runs parallel to the card's. */
   .room-card {
-    padding: 8px 8px 12px;
-    border-radius: 20px;
+    --card-radius: 20px;
+    --card-gap: 8px;
+    padding: var(--card-gap);
+    border-radius: var(--card-radius);
     background: var(--color-sheet);
+  }
+  .photo,
+  .acts :deep(.btn.primary) {
+    border-radius: calc(var(--card-radius) - 2px - var(--card-gap));
   }
   .photo {
     aspect-ratio: 16 / 9;
-    border-radius: 14px;
   }
   .tag {
     top: 10px;
@@ -278,7 +286,7 @@ h2 {
     display: none;
   }
   .foot {
-    margin: 12px 6px 0;
+    margin: 12px 0 0;
     padding-top: 0;
     border-top: 0;
   }
@@ -303,7 +311,6 @@ h2 {
     justify-content: center;
     height: 44px;
     padding: 0 20px;
-    border-radius: 22px;
     font-size: 15px;
   }
   .acts :deep(.btn.primary svg) {
