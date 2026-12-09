@@ -8,7 +8,8 @@ import { useConfirm } from '../../composables/useConfirm'
 import { noteLeaving, panelIn, panelOut, scrimIn, scrimOut, slideOutRemoved } from './panelMotion'
 
 const props = defineProps<{ open: boolean; title: string; subtitle?: string; serial?: string }>()
-const emit = defineEmits<{ close: [] }>()
+/** `opened`: the slide in has ended, so heavy content can be drawn without stopping it. */
+const emit = defineEmits<{ close: []; opened: [] }>()
 
 // A serial's prefix is crimson: "RM" in "RM·0058", "NBC" in a booking's "NBC-26-48213".
 const serialParts = computed<[string, string] | null>(() => {
@@ -54,6 +55,10 @@ watch(
       document.addEventListener('keydown', onKey)
       await nextTick()
       focusFirst(false)
+      // No slide running (no animation support, a test, a panel that took an open one's place):
+      // it is open already. Otherwise the Transition's after-enter says so when the slide ends.
+      const el = panel.value
+      if (!el || typeof el.getAnimations !== 'function' || !el.getAnimations().some((a) => a.playState === 'running')) emit('opened')
     } else {
       document.removeEventListener('keydown', onKey)
       opener?.focus()
@@ -86,7 +91,7 @@ defineExpose({ focusFirst })
     <Transition appear :css="false" @enter="scrimIn" @leave="scrimOut">
       <div v-if="open" ref="scrim" class="scrim" aria-hidden="true" @click="emit('close')" />
     </Transition>
-    <Transition appear :css="false" @enter="panelIn" @leave="panelOut">
+    <Transition appear :css="false" @enter="panelIn" @after-enter="emit('opened')" @leave="panelOut">
       <aside
         v-if="open"
         ref="panel"

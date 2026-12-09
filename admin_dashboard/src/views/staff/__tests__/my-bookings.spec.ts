@@ -471,11 +471,17 @@ describe('My bookings', () => {
 describe('Files on my booking', () => {
   const AGENDA = { id: 1, file_name: 'agenda.pdf', content_type: 'application/pdf', size_bytes: 2048, created_at: '2026-11-10T02:00:00Z', url: '/api/v1/bookings/8/attachments/1' }
   const names = () => [...panel()!.querySelectorAll('.att-name')].map((n) => n.textContent)
+  // A tab's content is built the first time it is opened (animation-performance, 9 Dec 2026).
+  async function openFiles(w: VueWrapper, title: string) {
+    await openCard(w, title)
+    panel()!.querySelector<HTMLButtonElement>('#tab-files')?.click()
+    await flushPromises()
+  }
 
   it('adds and removes files while the booking is waiting', async () => {
     detail8 = bookingDetail(WAITING, { attachments: [AGENDA] })
     const w = await open()
-    await openCard(w, 'Team sync')
+    await openFiles(w, 'Team sync')
     expect(names()).toEqual(['agenda.pdf'])
     const input = panel()!.querySelector<HTMLInputElement>('input[type="file"]')!
     Object.defineProperty(input, 'files', { value: [new File(['%PDF-1'], 'notes.pdf')], configurable: true })
@@ -492,7 +498,7 @@ describe('Files on my booking', () => {
   it('shows files read only once confirmed', async () => {
     detail8 = bookingDetail({ ...WAITING, status: 'CONFIRMED', display_status: 'CONFIRMED' }, { attachments: [AGENDA] })
     const w = await open()
-    await openCard(w, 'Team sync')
+    await openFiles(w, 'Team sync')
     expect(names()).toEqual(['agenda.pdf'])
     expect(panel()!.textContent).not.toContain('Add file')
     expect(panel()!.querySelector('[aria-label="Remove agenda.pdf"]')).toBeNull()
@@ -622,6 +628,7 @@ describe('Tabs on my booking', () => {
     detail8 = DONE_FULL()
     const w = await open()
     await openCard(w, 'Team sync')
+    await pickTab('services')
     const food = panel()!.querySelector('.svc-card[data-kind="food"]')!
     expect([...food.querySelectorAll('.svc-items li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Coffee break', 'តែ'])
     expect(food.querySelector('.pill')?.textContent?.trim()).toBe('Approved')
@@ -636,6 +643,7 @@ describe('Tabs on my booking', () => {
     detail8 = DONE_FULL()
     const w = await open()
     await openCard(w, 'Team sync')
+    await pickTab('services')
     const it = panel()!.querySelector('.svc-card[data-kind="it"]')!
     expect([...it.querySelectorAll('.svc-items li')].map((li) => li.textContent?.trim())).toEqual(['Video call', 'Projector setup'])
     expect(it.querySelector('.pill')?.textContent?.trim()).toBe('Room ready')
@@ -651,6 +659,7 @@ describe('Tabs on my booking', () => {
     const w = await open()
     await openCard(w, 'Team sync')
     expect(tabNames()).toContain('Food & IT 2')
+    await pickTab('services')
     expect(panel()!.querySelector('.svc-card[data-kind="food"] .pill')?.textContent?.trim()).toBe('Waiting')
     expect(tabPanel('services').textContent).toContain('No IT help asked.')
   })
@@ -659,6 +668,7 @@ describe('Tabs on my booking', () => {
     detail8 = bookingDetail({ ...WAITING, status: 'SETUP_IN_PROGRESS', display_status: 'SETUP_IN_PROGRESS' }, { reviews: [PROTOCOL_YES] })
     const w = await open()
     await openCard(w, 'Team sync')
+    await pickTab('history')
     const h = tabPanel('history')
     const labels = [...h.querySelectorAll('.timeline .label')].map((l) => l.textContent?.trim())
     expect(labels).toEqual(['Sent', 'Approved', 'Waiting for IT to be ready'])
@@ -678,6 +688,7 @@ describe('Tabs on my booking', () => {
     const w = await open()
     await openCard(w, 'Team sync')
     expect(tabNames()).toContain('History')
+    await pickTab('history')
     const labels = [...tabPanel('history').querySelectorAll('.timeline .label')].map((l) => l.textContent?.trim())
     expect(labels).toEqual(['Sent', 'Waiting for Protocol'])
   })
@@ -686,6 +697,7 @@ describe('Tabs on my booking', () => {
     const w = await open()
     await openCard(w, 'Team sync')
     expect(tabNames()).toEqual(['Details', 'Food & IT', 'Files', 'History'])
+    await pickTab('files')
     expect(tabPanel('files').querySelector('input[type="file"]')).not.toBeNull()
     w.unmount()
     detail8 = bookingDetail({ ...WAITING, status: 'CONFIRMED', display_status: 'CONFIRMED' })

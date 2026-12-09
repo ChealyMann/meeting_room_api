@@ -508,6 +508,8 @@ Every scroll area uses the theme scrollbar (not on a touch screen, which shows n
 ### Motion
 Ease-out-quint (`cubic-bezier(0.23, 1, 0.32, 1)`) for things that travel (toast 260ms, switch thumb 180ms); the drawer curve (`cubic-bezier(0.32, 0.72, 0, 1)`) for the sidebar fold (240ms) and the side panel (opens in 340ms, closes in 240ms, its scrim fading at the same pace; a panel that replaces another one starts where the old one was, and a panel the page removes still slides out); plain `ease` for colour (120 to 200ms). Under `prefers-reduced-motion: reduce`, all animation and transition durations collapse to 1ms.
 
+**A smooth slide (animation-performance review, 9 Dec 2026).** The side panel slides by its own width in px, measured as it starts, never `translateX(100%)`, so the browser can run it off the main thread. Heavy content waits for the slide: the panel says `opened` when its slide ends (or at once when nothing slides), and the booking panel draws the booking and its foot only then; during the slide it shows its title. A tab's content is built the first time the tab is opened, then kept. Measured at a 4x slower CPU on the production build: before, one 88ms block in the middle of the slide; after, none during it.
+
 **Page change.** A new page fades in over 160ms (ease-out), and nothing moves (owner decision, 28 Oct 2026). The rail and top bar stay still. It plays only when a page appears: opening a panel keeps the same page, so nothing fades then. It uses no fill mode, so after the fade nothing remains that could trap pop-ups under the top bar. It is off when the person asks for reduced motion.
 
 ### Phone

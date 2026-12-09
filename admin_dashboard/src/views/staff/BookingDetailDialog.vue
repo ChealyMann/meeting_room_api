@@ -142,9 +142,24 @@ const itLine = computed(() => {
 
 type Tab = 'details' | 'services' | 'files' | 'history'
 const tab = ref<Tab>('details')
+/** The tabs built so far: a tab's content is built the first time it is opened, then kept.
+ *  Building all four when the booking arrives blocked the main thread in the middle of the
+ *  panel's slide on a phone (70 and 82ms at a 4x slower CPU; animation-performance review,
+ *  9 Dec 2026). */
+const built = ref<Set<Tab>>(new Set(['details']))
+/** The panel's slide in has ended. The booking is drawn only then: drawing it when it arrives,
+ *  mid-slide, blocked the main thread for 88ms at a 4x slower CPU (production build), and the
+ *  slide stops if the browser cannot run it off that thread. It shows as the slide ends. */
+const slid = ref(false)
+watch(tab, (now) => {
+  if (!built.value.has(now)) built.value = new Set([...built.value, now])
+})
 watch(
   () => props.bookingId,
-  () => (tab.value = 'details'),
+  () => {
+    tab.value = 'details'
+    built.value = new Set(['details'])
+  },
 )
 const count = (n: number) => (n ? ` ${n}` : '')
 const showFiles = computed(() => !!booking.value && (booking.value.attachments.length > 0 || booking.value.attachments_open))
@@ -291,10 +306,11 @@ async function reload() {
     :title="booking?.meeting_title ?? 'Booking'"
     :serial="booking?.reference_code"
     @close="emit('close')"
+    @opened="slid = true"
   >
     <template v-if="booking" #lead><RoomPhoto class="room-thumb" :path="cover" :alt="booking.room.name_en" /></template>
     <p v-if="failed" class="msg" role="alert">{{ failed }}</p>
-    <div v-else-if="booking" class="bd">
+    <div v-else-if="booking && slid" class="bd">
       <div class="band" :class="tone">
         <span class="dot"><component :is="TONE_ICON[tone]" :size="13" :stroke-width="2.5" aria-hidden="true" /></span>
         <span class="say-status"
@@ -323,24 +339,24 @@ async function reload() {
       </section>
 
       <section v-show="tab === 'services'" id="tabpanel-services" class="pane" role="tabpanel" aria-labelledby="tab-services">
-        <BookingServices :booking="booking" viewer="booker" />
+        <BookingServices v-if="built.has('services')" :booking="booking" viewer="booker" />
       </section>
 
       <section v-if="showFiles" v-show="tab === 'files'" id="tabpanel-files" class="pane" role="tabpanel" aria-labelledby="tab-files">
-        <PanelSection title="Files">
+        <PanelSection v-if="built.has('files')" title="Files">
           <BookingFiles :booking-id="booking.id" :files="booking.attachments" :editable="booking.attachments_open" @update="setFiles" @locked="load" />
         </PanelSection>
       </section>
 
       <section v-show="tab === 'history'" id="tabpanel-history" class="pane" role="tabpanel" aria-labelledby="tab-history">
-        <PanelSection title="History"><BookingHistory :booking="booking" :bar="false" /></PanelSection>
+        <PanelSection v-if="built.has('history')" title="History"><BookingHistory :booking="booking" :bar="false" /></PanelSection>
       </section>
 
       <p v-if="icsError" class="msg" role="alert">{{ icsError }}</p>
       <p v-if="slip.error.value" class="msg" role="alert">{{ slip.error.value }}</p>
     </div>
 
-    <template v-if="booking && (open || slip.hasSlip.value)" #foot>
+    <template v-if="booking && slid && (open || slip.hasSlip.value)" #foot>
       <div v-if="asking" class="foot">
         <p class="ask">Cancel this booking? <span>This cannot be undone.</span></p>
         <textarea ref="reasonBox" v-model="reason" class="reason" rows="2" placeholder="Reason (optional)" aria-label="Reason to cancel (optional)" />
