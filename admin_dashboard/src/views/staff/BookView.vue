@@ -14,6 +14,7 @@ import { ApiError } from '../../api/errors'
 import { checkBooking, listActiveServices, listHolidays, sendBooking } from '../../api/staff'
 import type { BookingCheckResult, BookingStep, PublicHolidayOut, RoomDetail, ScheduleItem } from '../../api/types'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
+import { usePhone } from '../../composables/usePhone'
 import { usePhnomPenhToday } from '../../composables/usePhnomPenhToday'
 import { useToast } from '../../composables/useToast'
 import { addDays, phnomPenhClock } from '../../utils/time'
@@ -26,7 +27,8 @@ import SideCard from './book/SideCard.vue'
 import StepBar from './book/StepBar.vue'
 import { useBookingDraft } from './book/useBookingDraft'
 import WeekTable from './book/WeekTable.vue'
-import { dayLabel, roomHours, toMin, daysFrom, type PickedSession } from './rules'
+import TimePick from './TimePick.vue'
+import { dayLabel, roomHours, toMin, toTime, daysFrom, type PickedSession } from './rules'
 import './staff.css'
 
 const STEPS = ['Schedule', 'Meeting details', 'Food & IT', 'Review']
@@ -83,13 +85,50 @@ const firstPage = () => {
   return index < 0 ? 0 : Math.floor(index / perView.value)
 }
 const page = ref(firstPage())
-const days = computed(() => daysFrom(today.value, perView.value * (page.value + 1)).slice(perView.value * page.value))
+
+// A phone (owner pick B, 9 Dec 2026; DESIGN.md "Phone"): step 1 is the room page's picker (a day,
+// how long, a free start time) for one time; "Several days?" opens the week table. The picker
+// looks two weeks ahead.
+const phone = usePhone()
+const PHONE_DAYS = 14
+const phonePick = ref(picked.length <= 1)
+const picker = ref<InstanceType<typeof TimePick> | null>(null)
+const pickerDays = computed(() => daysFrom(today.value, PHONE_DAYS))
+const usePicker = computed(() => phone.value && phonePick.value)
+const days = computed(() =>
+  usePicker.value ? pickerDays.value : daysFrom(today.value, perView.value * (page.value + 1)).slice(perView.value * page.value),
+)
+// The picker's choice is the booking's one time; un-picking leaves none.
+watch(
+  () => picker.value?.picked ?? null,
+  (choice, before) => {
+    // Only while the picker is on screen: leaving step 1 removes it, which is no un-picking.
+    if (!usePicker.value || !picker.value || draft.step !== 1 || (!choice && !before)) return
+    draft.sessions.splice(0, draft.sessions.length, ...(choice ? [choice] : []))
+    if (choice) message.value = ''
+  },
+)
+const lengthText = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`)
+/** The bottom bar's two lines: what is picked so far (or what comes next), on every step. */
+const barText = computed(() => {
+  const list = draft.sessions
+  const when =
+    list.length === 0
+      ? null
+      : list.length === 1
+        ? { top: dayLabel(list[0]!.date), sum: `${toTime(list[0]!.a)}–${toTime(list[0]!.b)} · ${lengthText(list[0]!.b - list[0]!.a)}` }
+        : { top: `${list.length} times`, sum: `${dayLabel(list[0]!.date)} – ${dayLabel(list[list.length - 1]!.date)}` }
+  if (draft.step === 1) return when ?? { top: 'No time yet', sum: 'Pick a start time' }
+  if (draft.step === 4) return { top: 'Ready to send', sum: draft.title.trim() || room.value?.name_en || '' }
+  return { top: when ? `${when.top} · ${when.sum.split(' · ')[0]}` : '', sum: room.value?.name_en ?? '' }
+})
 const tableBox = ref<HTMLElement | null>(null)
 let sizer: ResizeObserver | null = null
 function fitDays(width: number) {
   if (!width) return
-  // 52px of hour labels, then columns 6px apart.
-  const fit = Math.max(3, Math.min(WEEK, Math.floor((width - 52 + 6) / (MIN_COLUMN + 6))))
+  // 52px of hour labels, then columns 6px apart. A phone shows two days at a time (owner, 9 Dec
+  // 2026), so each day's column is wide enough to read and to tap.
+  const fit = phone.value ? 2 : Math.max(3, Math.min(WEEK, Math.floor((width - 52 + 6) / (MIN_COLUMN + 6))))
   if (fit === perView.value) return
   const firstShown = perView.value * page.value
   perView.value = fit
@@ -185,7 +224,7 @@ const STEP_FIELDS: Record<string, keyof MeetingErrors> = {
 function go(step: number) {
   if (step > 1 && draft.sessions.length === 0) {
     draft.step = 1
-    message.value = 'Pick at least one time in the table.'
+    message.value = usePicker.value ? 'Pick a start time first.' : 'Pick at least one time in the table.'
     return
   }
   if (step > 2 && room.value && Object.keys(meetingErrors(draft, room.value)).length) {
@@ -296,12 +335,41 @@ function back() {
     <p v-if="failed" class="st-empty" role="alert"><b>This room could not load</b></p>
     <template v-else-if="room">
       <header class="bf-head">
-        <h1>Book {{ room.name_en }}</h1>
-        <StepBar :steps="STEPS" :current="draft.step" :reachable="(n) => n <= reached" @jump="go" />
+        <h1 :class="{ 'sr-only': phone }">Book {{ room.name_en }}</h1>
+        <StepBar v-if="!phone" :steps="STEPS" :current="draft.step" :reachable="(n) => n <= reached" @jump="go" />
+        <!-- A phone: the step's name, "Step 2 of 4", and four thin bars (done green, now crimson). -->
+        <div v-else class="ph-steps">
+          <p class="ph-step-line">
+            <b>{{ STEPS[draft.step - 1] }}</b><span>Step {{ draft.step }} of {{ STEPS.length }}</span>
+          </p>
+          <span class="ph-segs" aria-hidden="true">
+            <i v-for="n in STEPS.length" :key="n" :class="{ done: n < draft.step, now: n === draft.step }" />
+          </span>
+        </div>
       </header>
       <div class="bf">
         <main class="bf-main">
-          <template v-if="draft.step === 1">
+          <!-- A phone: one day or several, a switch like Internal / External, never a line of text
+               with a link (owner, 9 Dec 2026). -->
+          <div v-if="draft.step === 1 && phone" class="st-seg ph-days" role="radiogroup" aria-label="How many days">
+            <button type="button" role="radio" :aria-checked="phonePick" :class="{ on: phonePick }" @click="phonePick = true">One day</button>
+            <button type="button" role="radio" :aria-checked="!phonePick" :class="{ on: !phonePick }" @click="phonePick = false">Several days</button>
+          </div>
+          <template v-if="draft.step === 1 && usePicker">
+            <TimePick
+              ref="picker"
+              bare
+              :days="pickerDays"
+              :today="today"
+              :now="now()"
+              :hours="hours"
+              :busy="busy"
+              :holidays="holidays"
+              :initial="draft.sessions[0] ?? null"
+              cta="Next"
+            />
+          </template>
+          <template v-else-if="draft.step === 1">
             <div class="week-nav">
               <button type="button" class="arrow" aria-label="Earlier days" :disabled="page === 0" @click="page--">
                 <ChevronLeft :size="16" aria-hidden="true" />
@@ -337,7 +405,31 @@ function back() {
             @jump="go"
           />
         </main>
+        <!-- A phone: no side card. Its message shows here, "After you send" on step 4, and the
+             summary with Back and Next in the bar at the bottom. -->
+        <template v-if="phone">
+          <p v-if="message" class="ph-msg" role="alert">{{ message }}</p>
+          <div v-if="draft.step === 4" class="after ph-card">
+            <h3>After you send</h3>
+            <ol class="bf-path">
+              <li class="on"><i />You send it<small>Now</small></li>
+              <li v-for="s in check?.steps ?? []" :key="s"><i />{{ PATH[s] }}</li>
+              <li class="end"><i />You can cancel any time before it starts</li>
+            </ol>
+            <p v-if="checking" class="checking">Checking…</p>
+          </div>
+          <div class="ph-bar">
+            <button type="button" class="ph-back" :aria-label="draft.step === 1 ? 'Back to the room' : 'Back'" @click="back">
+              <ChevronLeft :size="20" aria-hidden="true" />
+            </button>
+            <p class="ph-sum">
+              <span>{{ barText.top }}</span><b>{{ barText.sum }}</b>
+            </p>
+            <button type="button" class="ph-next" :disabled="sendOff" @click="next">{{ draft.step === 4 ? 'Send request' : 'Next' }}</button>
+          </div>
+        </template>
         <SideCard
+          v-else
           :room="room"
           :sessions="draft.sessions"
           :holidays="holidays"
@@ -537,9 +629,194 @@ function back() {
     min-height: 520px;
   }
 }
+/* --- A phone (owner pick B, 9 Dec 2026; DESIGN.md "Phone") --------------------------------
+   No title, the step line, one white card per step with the thin 12px sides, and a white bar
+   always at the bottom (Back, what is picked, Next), above the home bar; the page keeps room for
+   it, so nothing ends under it. */
+.ph-steps {
+  flex-basis: 100%;
+}
+.ph-step-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+.ph-step-line b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.ph-step-line span {
+  margin-left: auto;
+  color: var(--color-ink-off);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.ph-segs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+.ph-segs i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-rule);
+  transition: background-color 200ms ease;
+}
+.ph-segs i.done {
+  background: var(--color-ok);
+}
+.ph-segs i.now {
+  background: var(--color-crimson-fill);
+}
+.ph-days {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 16px;
+}
+.ph-days button {
+  height: 40px;
+  font-size: 14px;
+}
+.ph-msg {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-crimson-wash);
+  color: var(--color-crimson);
+  font-size: 13.5px;
+}
+.ph-card {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--color-rule);
+  border-radius: 16px;
+  background: var(--color-sheet);
+}
+.ph-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-sheet);
+  box-shadow: 0 -6px 20px rgba(23, 4, 4, 0.06);
+}
+.ph-back {
+  display: grid;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-field-disabled);
+  color: var(--color-ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-out-quint);
+}
+.ph-sum {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.ph-sum span {
+  overflow: hidden;
+  color: var(--color-ink-off);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-sum b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-next {
+  flex: none;
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-crimson-fill);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-out-quint);
+}
+.ph-next:disabled {
+  background: var(--color-rule-strong);
+  cursor: not-allowed;
+}
+.ph-back:active,
+.ph-next:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (max-width: 760px) {
+  .book-page {
+    padding: 14px 0 calc(96px + env(safe-area-inset-bottom));
+    overflow: auto;
+    /* A pull at the top never reloads the page (the browser's pull-to-refresh lost the booking). */
+    overscroll-behavior: contain;
+    /* A field the keyboard opens for scrolls into view above the bottom bar, not under it. */
+    scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .bf-head {
+    margin-bottom: 12px;
+  }
+  /* Each part as tall as it needs, from the top: no stretching to fill the screen. */
+  .bf {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 12px;
+  }
+  .bf-main {
+    min-height: 0;
+    overflow: hidden;
+    padding: 16px;
+    border: 1px solid var(--color-rule);
+    border-radius: 16px;
+    box-shadow: none;
+  }
+  .arrow {
+    width: var(--size-touch);
+    height: var(--size-touch);
+    border-radius: 22px;
+  }
+  /* The arrows at the ends, the days in the middle (the demo's week table). */
+  .week-nav .range {
+    flex: 1;
+    text-align: center;
+  }
+  /* The day chips scroll to the card's edges (16px inside here, 20px in the room's sheet). */
+  .bf-main :deep(.tp-days) {
+    margin: 0 -16px;
+    padding: 2px 16px;
+    scroll-padding-inline: 16px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .arrow,
-  .bf-btn {
+  .bf-btn,
+  .ph-back,
+  .ph-next,
+  .ph-segs i {
     transition: none;
   }
 }

@@ -82,8 +82,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function open() {
-  const wrapper = mount(RoomView, { global: { plugins: [router] } })
+async function open(options: { attachTo?: HTMLElement } = {}) {
+  const wrapper = mount(RoomView, { global: { plugins: [router] }, ...options })
   await flushPromises()
   return wrapper
 }
@@ -179,5 +179,69 @@ describe('Room details', () => {
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('book')
     expect(router.currentRoute.value.query).toEqual({})
+  })
+})
+
+describe('A room on a phone (owner pick A, 8 Dec 2026)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+  })
+  const sheet = () => document.body.querySelector<HTMLElement>('.sheet-layer .bottom-sheet')
+  const click = async (el: Element | null | undefined) => {
+    ;(el as HTMLElement).click()
+    await flushPromises()
+  }
+
+  it('shows bars under the photo instead of the small photos, and no booking card', async () => {
+    const w = await open()
+    expect(w.find('.thumbs').exists()).toBe(false)
+    expect(w.findAll('.dots span')).toHaveLength(2)
+    expect(w.get('.dots span.on').element).toBe(w.findAll('.dots span')[0]!.element)
+    expect(w.find('aside.card').exists()).toBe(false)
+  })
+
+  it('has a book bar with the status, the hours and Book a time', async () => {
+    const w = await open()
+    expect(w.get('.book-bar .now').text()).toBe(w.get('.tags .now').text())
+    expect(w.get('.bar-open').text()).toBe('Open 08:00–17:00')
+    expect(w.get('.bar-book').text()).toBe('Book a time')
+  })
+
+  it('says Request a time for a private room, and the sheet says who checks it', async () => {
+    Object.assign(ROOM, { is_private: true })
+    try {
+      const w = await open({ attachTo: document.body })
+      expect(w.get('.bar-book').text()).toBe('Request a time')
+      await w.get('.bar-book').trigger('click')
+      await flushPromises()
+      expect(sheet()!.querySelector('h2')!.textContent).toBe('Request a time')
+      expect(sheet()!.querySelector('.private')!.textContent).toContain('Protocol and the room owner both check it')
+    } finally {
+      Object.assign(ROOM, { is_private: false })
+    }
+  })
+
+  it('picks the time in a sheet whose foot has Continue, then goes on to the booking', async () => {
+    const w = await open({ attachTo: document.body })
+    expect(sheet()).toBeNull()
+    await w.get('.bar-book').trigger('click')
+    await flushPromises()
+    expect(sheet()!.querySelector('h2')!.textContent).toBe('Book a time')
+    expect(sheet()!.querySelector('.tp-go')).toBeNull() // Continue is in the foot
+    const go = sheet()!.querySelector<HTMLButtonElement>('.sheet-foot .sheet-go')!
+    expect([go.disabled, go.textContent!.trim()]).toEqual([true, 'Pick a start time'])
+    await click(sheet()!.querySelector('.tp-days button[data-day="2026-11-13"]'))
+    await click([...sheet()!.querySelectorAll('.tp-times button')].find((b) => b.textContent!.trim() === '09:00'))
+    expect([go.disabled, go.textContent!.replace(/\s+/g, ' ').trim()]).toEqual([false, 'Continue · 09:00–10:00'])
+    await click(go)
+    expect(router.currentRoute.value).toMatchObject({ name: 'book', query: { date: '2026-11-13', start: '09:00', end: '10:00' } })
+  })
+
+  it('opens the week table from Several days?', async () => {
+    const w = await open({ attachTo: document.body })
+    await w.get('.bar-book').trigger('click')
+    await flushPromises()
+    await click(sheet()!.querySelector('.sheet-foot .more'))
+    expect(router.currentRoute.value.name).toBe('book')
   })
 })

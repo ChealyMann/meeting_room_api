@@ -8,7 +8,8 @@ import { useConfirm } from '../../composables/useConfirm'
 import { noteLeaving, panelIn, panelOut, scrimIn, scrimOut, slideOutRemoved } from './panelMotion'
 
 const props = defineProps<{ open: boolean; title: string; subtitle?: string; serial?: string }>()
-const emit = defineEmits<{ close: [] }>()
+/** `opened`: the slide in has ended, so heavy content can be drawn without stopping it. */
+const emit = defineEmits<{ close: []; opened: [] }>()
 
 // A serial's prefix is crimson: "RM" in "RM·0058", "NBC" in a booking's "NBC-26-48213".
 const serialParts = computed<[string, string] | null>(() => {
@@ -26,14 +27,17 @@ let opener: HTMLElement | null = null
 const FIELDS = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
 
 /** The first field that needs attention, else the first field, else the close button. */
-function focusFirst() {
+function focusFirst(scroll = true) {
   const root = panel.value
   if (!root) return
   const target =
     root.querySelector<HTMLElement>('.panel-body [aria-invalid="true"]') ??
     root.querySelector<HTMLElement>(`.panel-body :is(${FIELDS})`) ??
     root.querySelector<HTMLElement>('button[aria-label="Close"]')
-  target?.focus()
+  // On opening, without scrolling: the panel starts off screen and slides in, and a focus that
+  // scrolls to meet it (Safari pans the page) fights the slide (owner, 7 Dec 2026, as with the
+  // Assign sheet). A form jumping to a field with an error still scrolls to it.
+  target?.focus({ preventScroll: !scroll })
 }
 
 const { current: openQuestion } = useConfirm()
@@ -50,7 +54,11 @@ watch(
       opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
       document.addEventListener('keydown', onKey)
       await nextTick()
-      focusFirst()
+      focusFirst(false)
+      // No slide running (no animation support, a test, a panel that took an open one's place):
+      // it is open already. Otherwise the Transition's after-enter says so when the slide ends.
+      const el = panel.value
+      if (!el || typeof el.getAnimations !== 'function' || !el.getAnimations().some((a) => a.playState === 'running')) emit('opened')
     } else {
       document.removeEventListener('keydown', onKey)
       opener?.focus()
@@ -83,7 +91,7 @@ defineExpose({ focusFirst })
     <Transition appear :css="false" @enter="scrimIn" @leave="scrimOut">
       <div v-if="open" ref="scrim" class="scrim" aria-hidden="true" @click="emit('close')" />
     </Transition>
-    <Transition appear :css="false" @enter="panelIn" @leave="panelOut">
+    <Transition appear :css="false" @enter="panelIn" @after-enter="emit('opened')" @leave="panelOut">
       <aside
         v-if="open"
         ref="panel"
@@ -135,6 +143,9 @@ defineExpose({ focusFirst })
   background: var(--color-scrim);
 }
 .panel {
+  /* The side space of the head, body and foot; what reaches the panel's edges (a booking's band,
+     its tabs) uses it too. 20px; on a phone the thin 12px (DESIGN.md "Phone"). */
+  --panel-pad: 20px;
   position: fixed;
   top: 0;
   right: 0;
@@ -147,12 +158,14 @@ defineExpose({ focusFirst })
   border-left: 1px solid var(--color-rule);
   background: var(--color-sheet);
   box-shadow: var(--shadow-panel);
+  /* No will-change: transform here: it would make the pickers inside (fixed to the window) fix
+     to the panel instead, in the wrong place. */
 }
 .panel-head {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 16px 12px 16px 20px;
+  padding: 16px 12px 16px var(--panel-pad);
   border-bottom: 1px solid var(--color-rule);
 }
 .titles {
@@ -210,7 +223,7 @@ h2 {
   flex-direction: column;
   justify-content: flex-end;
   gap: 6px;
-  padding: 16px 20px;
+  padding: 16px var(--panel-pad);
   border-bottom: 0;
   color: #fff;
   pointer-events: none;
@@ -238,26 +251,60 @@ h2 {
   background: rgba(255, 255, 255, 0.9);
   color: #2a1c13;
 }
-.on-cover .head-actions .icon-btn:hover {
-  background: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .on-cover .head-actions .icon-btn:hover {
+    background: #fff;
+  }
 }
 .panel-body {
   flex: 1;
   overflow-y: auto;
-  padding: 16px 20px 24px;
+  /* Scrolling to the end of the panel does not scroll the list behind it. */
+  overscroll-behavior: contain;
+  padding: 16px var(--panel-pad) 24px;
 }
 .panel-foot {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 12px var(--panel-pad);
   border-top: 1px solid var(--color-rule);
   background: var(--color-paper);
 }
 
+/* A phone (owner, 9 Dec 2026: the same rules as the pages): the whole screen, the thin 12px
+   sides (more where the notch needs it), clear of the notch at the top and the home bar at the
+   bottom, and 44px buttons for a finger. */
 @media (max-width: 760px) {
   .panel {
+    --panel-pad: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
     width: 100%;
+    border-left: 0;
+  }
+  .panel-head {
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .panel-head.on-cover {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+  .on-cover .head-actions {
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .head-actions :deep(.icon-btn) {
+    width: var(--size-touch);
+    height: var(--size-touch);
+  }
+  .panel-foot :deep(.btn) {
+    height: var(--size-touch);
+  }
+  /* Clear of the phone's home bar. */
+  .panel-foot {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .panel-body:last-child {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }
 </style>

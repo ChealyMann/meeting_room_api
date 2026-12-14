@@ -40,26 +40,61 @@ import StepProgress from '../../components/StepProgress.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
 import { SLIP_LABEL, useRequestSlip } from '../../composables/useRequestSlip'
+
+/** "ប័ណ្ណស្នើ" and "(Word)": on a phone the button shows only the name, so the foot fits. */
+const [SLIP_NAME, SLIP_KIND] = [SLIP_LABEL.replace(/\s*\(.*\)$/, ''), SLIP_LABEL.match(/\(.*\)$/)?.[0] ?? '']
 import { useToast } from '../../composables/useToast'
 import { statusLabel } from '../../utils/bookingLabels'
 import { buildHistory, ROLE_LABELS, type HistoryEvent } from '../../utils/bookingHistory'
 import { downloadBlob } from '../../utils/download'
 import { IT_WORDS, itState, type ItState } from '../../utils/itProgress'
+import { fetchBooking, knownBooking, rememberBooking } from './bookingCache'
 import { dayLabel } from './rules'
 
-const props = defineProps<{ bookingId: number; cover: string | null }>()
+/** `preview`: what the list already knows (the title, reference, room), so the head shows the
+ *  real title and photo from the first frame instead of "Booking" and then a pop when the booking
+ *  arrives mid-slide (owner, 9 Dec 2026). */
+const props = defineProps<{
+  bookingId: number
+  cover: string | null
+  preview?: { title: string; reference: string; room: string } | null
+}>()
 const emit = defineEmits<{ close: []; changed: [BookingDetail] }>()
 const toast = useToast()
 
 const booking = ref<BookingDetail | null>(null)
 const failed = ref('')
+
+// Load first, then slide the full panel (owner pick C, 9 Dec 2026). The panel opens once the
+// booking is here (often already: asking starts when a finger touches the card), so everything is
+// drawn before the slide starts, never during it. If it takes longer than WAIT_MS, it opens anyway
+// with grey shapes, and the booking fades in when the slide ends.
+const WAIT_MS = 300
+const ready = ref(false)
+/** The booking was here when the panel opened: shown at once, with no fade. */
+const withData = ref(false)
+let loading = 0
+function openNow() {
+  if (ready.value) return
+  withData.value = !!booking.value
+  ready.value = true
+}
 async function load() {
+  const mine = ++loading
   failed.value = ''
+  const had = knownBooking(props.bookingId)
+  if (had && had.id === props.bookingId) booking.value = had
+  if (booking.value?.id === props.bookingId) openNow()
+  else setTimeout(() => mine === loading && openNow(), WAIT_MS)
   try {
-    booking.value = await getBooking(api, props.bookingId)
+    const answer = await fetchBooking(props.bookingId)
+    if (mine !== loading) return
+    booking.value = answer
   } catch (error) {
+    if (mine !== loading) return
     failed.value = error instanceof ApiError ? error.message : 'This booking could not load.'
   }
+  openNow()
 }
 watch(() => props.bookingId, load, { immediate: true })
 // Quiet refresh: a decision by Protocol, the owner or IT shows here with no click. Not while a
@@ -67,7 +102,10 @@ watch(() => props.bookingId, load, { immediate: true })
 useLiveRefresh(async () => {
   if (busy.value || !booking.value) return
   const fresh = await getBooking(api, props.bookingId)
-  if (!busy.value && fresh.id === props.bookingId) booking.value = fresh
+  if (!busy.value && fresh.id === props.bookingId) {
+    booking.value = fresh
+    rememberBooking(fresh)
+  }
 })
 
 // Files (owner, 16 Nov 2026): the booker adds or removes them until the booking is confirmed.
@@ -139,9 +177,24 @@ const itLine = computed(() => {
 
 type Tab = 'details' | 'services' | 'files' | 'history'
 const tab = ref<Tab>('details')
+/** The tabs built so far: a tab's content is built the first time it is opened, then kept.
+ *  Building all four when the booking arrives blocked the main thread in the middle of the
+ *  panel's slide on a phone (70 and 82ms at a 4x slower CPU; animation-performance review,
+ *  9 Dec 2026). */
+const built = ref<Set<Tab>>(new Set(['details']))
+/** The panel's slide in has ended. The booking is drawn only then: drawing it when it arrives,
+ *  mid-slide, blocked the main thread for 88ms at a 4x slower CPU (production build), and the
+ *  slide stops if the browser cannot run it off that thread. It shows as the slide ends. */
+const slid = ref(false)
+watch(tab, (now) => {
+  if (!built.value.has(now)) built.value = new Set([...built.value, now])
+})
 watch(
   () => props.bookingId,
-  () => (tab.value = 'details'),
+  () => {
+    tab.value = 'details'
+    built.value = new Set(['details'])
+  },
 )
 const count = (n: number) => (n ? ` ${n}` : '')
 const showFiles = computed(() => !!booking.value && (booking.value.attachments.length > 0 || booking.value.attachments_open))
@@ -264,6 +317,7 @@ async function cancel() {
   try {
     const updated = await cancelMyBooking(api, booking.value.id, booking.value.version, reason.value.trim() || undefined)
     booking.value = updated
+    rememberBooking(updated)
     keep()
     emit('changed', updated)
     toast.show('Booking cancelled', updated.reference_code)
@@ -284,14 +338,15 @@ async function reload() {
 
 <template>
   <SidePanel
-    :open="true"
-    :title="booking?.meeting_title ?? 'Booking'"
-    :serial="booking?.reference_code"
+    :open="ready"
+    :title="booking?.meeting_title ?? preview?.title ?? ''"
+    :serial="booking?.reference_code ?? preview?.reference"
     @close="emit('close')"
+    @opened="slid = true"
   >
-    <template v-if="booking" #lead><RoomPhoto class="room-thumb" :path="cover" :alt="booking.room.name_en" /></template>
+    <template v-if="booking || preview" #lead><RoomPhoto class="room-thumb" :path="cover" :alt="booking?.room.name_en ?? preview?.room ?? ''" eager /></template>
     <p v-if="failed" class="msg" role="alert">{{ failed }}</p>
-    <div v-else-if="booking" class="bd">
+    <div v-else-if="booking && (withData || slid)" class="bd" :class="{ late: !withData }">
       <div class="band" :class="tone">
         <span class="dot"><component :is="TONE_ICON[tone]" :size="13" :stroke-width="2.5" aria-hidden="true" /></span>
         <span class="say-status"
@@ -320,25 +375,31 @@ async function reload() {
       </section>
 
       <section v-show="tab === 'services'" id="tabpanel-services" class="pane" role="tabpanel" aria-labelledby="tab-services">
-        <BookingServices :booking="booking" viewer="booker" />
+        <BookingServices v-if="built.has('services')" :booking="booking" viewer="booker" />
       </section>
 
       <section v-if="showFiles" v-show="tab === 'files'" id="tabpanel-files" class="pane" role="tabpanel" aria-labelledby="tab-files">
-        <PanelSection title="Files">
+        <PanelSection v-if="built.has('files')" title="Files">
           <BookingFiles :booking-id="booking.id" :files="booking.attachments" :editable="booking.attachments_open" @update="setFiles" @locked="load" />
         </PanelSection>
       </section>
 
       <section v-show="tab === 'history'" id="tabpanel-history" class="pane" role="tabpanel" aria-labelledby="tab-history">
-        <PanelSection title="History"><BookingHistory :booking="booking" :bar="false" /></PanelSection>
+        <PanelSection v-if="built.has('history')" title="History"><BookingHistory :booking="booking" :bar="false" /></PanelSection>
       </section>
 
       <p v-if="icsError" class="msg" role="alert">{{ icsError }}</p>
       <p v-if="slip.error.value" class="msg" role="alert">{{ slip.error.value }}</p>
     </div>
+    <div v-else class="bd-wait" aria-hidden="true">
+      <span style="height: 48px" />
+      <span style="height: 30px; width: 60%" />
+      <span style="height: 140px" />
+      <span style="height: 200px" />
+    </div>
 
-    <template v-if="booking && (open || slip.hasSlip.value)" #foot>
-      <div v-if="asking" class="foot">
+    <template v-if="booking && (withData || slid) && (open || slip.hasSlip.value)" #foot>
+      <div v-if="asking" class="foot" :class="{ late: !withData }">
         <p class="ask">Cancel this booking? <span>This cannot be undone.</span></p>
         <textarea ref="reasonBox" v-model="reason" class="reason" rows="2" placeholder="Reason (optional)" aria-label="Reason to cancel (optional)" />
         <p v-if="cancelError" class="msg" role="alert">{{ cancelError }}<button v-if="stale" type="button" class="reload" @click="reload">Reload</button></p>
@@ -347,7 +408,7 @@ async function reload() {
           <button type="button" class="danger" :disabled="busy" @click="cancel">Yes, cancel booking</button>
         </div>
       </div>
-      <div v-else class="foot">
+      <div v-else class="foot" :class="{ late: !withData }">
         <div v-if="doorPass" class="pass">
           <KeyRound :size="16" aria-hidden="true" />
           <span class="pass-label">Door pass</span>
@@ -363,8 +424,16 @@ async function reload() {
         <p v-if="passError" class="msg" role="alert">{{ passError }}</p>
         <div class="bar">
           <button v-if="open" type="button" class="main" @click="addToCalendar"><CalendarPlus :size="16" aria-hidden="true" />Add to calendar</button>
-          <button v-if="slip.hasSlip.value" type="button" class="kh" :class="open ? 'cal' : 'main'" :disabled="slip.busy.value" @click="slip.download">
-            <FileText :size="16" aria-hidden="true" />{{ SLIP_LABEL }}
+          <button
+            v-if="slip.hasSlip.value"
+            type="button"
+            class="kh"
+            :class="open ? 'cal' : 'main'"
+            :aria-label="SLIP_LABEL"
+            :disabled="slip.busy.value"
+            @click="slip.download"
+          >
+            <FileText :size="16" aria-hidden="true" />{{ SLIP_NAME }}<span class="slip-kind">{{ ` ${SLIP_KIND}` }}</span>
           </button>
           <div ref="moreBox" class="more" @keydown.esc.prevent="closeMenu(true)">
             <button
@@ -414,8 +483,8 @@ async function reload() {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: -16px -20px 0;
-  padding: 12px 20px;
+  margin: -16px calc(-1 * var(--panel-pad, 20px)) 0;
+  padding: 12px var(--panel-pad, 20px);
   background: color-mix(in srgb, var(--tone) 11%, var(--color-sheet));
   color: var(--tone);
   font-size: 13.5px;
@@ -640,7 +709,7 @@ async function reload() {
   height: 38px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 5px; /* concentric with the menu: 12 - 1 - 6 */
   background: none;
   color: var(--color-ink);
   font: inherit;
@@ -761,6 +830,47 @@ async function reload() {
   .menu-enter-active,
   .menu-leave-active {
     transition: none;
+  }
+}
+/* A phone (owner, 9 Dec 2026: the same rules as the pages): 44px buttons for a finger, and the
+   foot fits the width: the slip button says only its name ("(Word)" stays in its spoken name),
+   and nothing in the foot pushes past the screen's edge. */
+@media (max-width: 760px) {
+  .foot {
+    min-width: 0;
+  }
+  .cal,
+  .main,
+  .danger {
+    height: var(--size-touch);
+  }
+  .sq {
+    width: var(--size-touch);
+  }
+  .slip-kind {
+    display: none;
+  }
+}
+/* A booking that took longer than the wait shows as the slide ends: a short fade, not a pop
+   (owner, 9 Dec 2026). Opacity only; reduced motion makes it instant (the app's rule). One that was
+   here before the slide is simply there, with no fade. */
+.bd.late,
+.foot.late {
+  animation: bd-in 160ms var(--ease-out-quint);
+}
+/* While a slow booking loads: grey shapes where the band, the steps and the first card go. */
+.bd-wait {
+  display: grid;
+  gap: 14px;
+}
+.bd-wait span {
+  display: block;
+  border-radius: 12px;
+  background: var(--color-field-disabled);
+}
+@keyframes bd-in {
+  from {
+    opacity: 0;
   }
 }
 </style>

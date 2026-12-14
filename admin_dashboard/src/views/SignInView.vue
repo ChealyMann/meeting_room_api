@@ -134,10 +134,27 @@ async function submit() {
   color: var(--color-intaglio);
   cursor: pointer;
 }
-.forgot:hover {
-  color: var(--color-crimson);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+/* Hover only with a mouse: a finger's tap leaves no hover behind (DESIGN.md "Phone"). */
+@media (hover: hover) and (pointer: fine) {
+  .forgot:hover {
+    color: var(--color-crimson);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.forgot:focus-visible {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* A finger needs a 44px target: the link keeps its look and place on the label row, its tap
+   area grows around it. */
+@media (pointer: coarse) {
+  .forgot {
+    top: -12px;
+    padding: 12px 0 12px 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 .forgot-note {
   margin: 8px 0 0;

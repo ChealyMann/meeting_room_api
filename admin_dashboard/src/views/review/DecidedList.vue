@@ -273,6 +273,7 @@ watch(
 }
 .mono {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .load-error {
   display: flex;

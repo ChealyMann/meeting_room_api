@@ -1,23 +1,35 @@
 <script setup lang="ts">
-import { ChevronRight, Menu, Moon, Sun } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Menu, Moon, Sun } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { useSessionStore } from '../stores/session'
 import { useUiStore } from '../stores/ui'
 import { pageLabel, parentItem } from './nav'
 import { formatDay, phnomPenhClock, phnomPenhDate } from '../utils/time'
 
-defineProps<{ menuOpen: boolean }>()
+/** `noMenu`: a phone with the bottom bar (one role) has no menu drawer, so no menu button. */
+defineProps<{ menuOpen: boolean; noMenu?: boolean }>()
 const emit = defineEmits<{ 'toggle-menu': [] }>()
 
 const route = useRoute()
+const router = useRouter()
 const ui = useUiStore()
 const session = useSessionStore()
 // The menu's name for the page when it has one ("My rooms"), else the route's title.
 /** The menu page this one sits under (Find a room › Book a room), shown first as a link back. */
 const parent = computed(() => parentItem(route.name, session.roleCodes))
 const title = computed(() => pageLabel(route.name, session.roleCodes) ?? route.meta.title ?? '')
+/** On a phone a page under a menu page shows "‹ Find a room" in place of the menu button (owner
+ *  pick A, 8 Dec 2026). When the last page was that one, it goes back, so it stays as it was
+ *  (its filters); else (a link, or the room before Book) it opens that page. */
+function back() {
+  const to = parent.value?.route
+  if (!to) return
+  const last = router.options.history.state.back
+  if (typeof last === 'string' && router.resolve(last).name === to) router.back()
+  else router.push({ name: to })
+}
 
 // Today and the time in Phnom Penh ("Fri 6 Nov 2026", "07:48"), checked every 30s.
 const today = ref('')
@@ -36,8 +48,12 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <header class="topbar">
+  <header class="topbar" :class="{ 'has-back': parent?.route }">
+    <button v-if="parent?.route" type="button" class="back" :aria-label="`Back to ${parent.label}`" @click="back">
+      <ChevronLeft aria-hidden="true" />{{ parent.label }}
+    </button>
     <button
+      v-if="!noMenu"
       type="button"
       class="icon-btn menu"
       aria-label="Menu"
@@ -75,7 +91,7 @@ onBeforeUnmount(() => clearInterval(timer))
     </div>
     <button
       type="button"
-      class="icon-btn"
+      class="icon-btn theme"
       :aria-label="ui.theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode'"
       :title="ui.theme === 'dark' ? 'Day mode' : 'Night mode'"
       @click="ui.toggleTheme()"
@@ -123,10 +139,12 @@ onBeforeUnmount(() => clearInterval(timer))
   text-decoration: none;
   transition: color 120ms ease;
 }
-.path a:hover {
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .path a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .path b {
   overflow: hidden;
@@ -160,21 +178,69 @@ onBeforeUnmount(() => clearInterval(timer))
     display: none;
   }
 }
+/* The phone's way back (shown only there). */
+.back {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: var(--size-touch);
+  margin-left: -8px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.back svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--color-intaglio);
+}
+.back:active {
+  background: var(--color-field-disabled);
+}
 @media (max-width: 760px) {
   .topbar {
     gap: 8px;
-    padding: 0 16px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
   }
   .menu {
     display: inline-grid;
   }
-}
-@media (max-width: 480px) {
-  .today,
-  .clock .bar,
+  .has-back .back {
+    display: inline-flex;
+  }
+  /* Only the page's name, the same size as "‹ Find a room" on a page under it (owner, 9 Dec
+     2026: one font size in the top bar), on every phone width, not the small path. */
   .path > span,
   .path > a,
   .path > svg {
+    display: none;
+  }
+  .path b {
+    font-size: 15px;
+  }
+  /* Night mode is in Me (the bottom bar) or the menu's account card on a phone (owner, 9 Dec
+     2026), so not in the top bar too. */
+  .theme {
+    display: none;
+  }
+  .has-back .menu,
+  .has-back .path {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .today,
+  .clock .bar {
     display: none;
   }
 }

@@ -60,6 +60,25 @@ export function countLine(when: When, days: string[], today: string, total: numb
   return { count: free ? `${rooms} free` : rooms, rest, free }
 }
 
+/** A phone's day button (owner pick A, 8 Dec 2026): short, as the row has little room.
+ *  "Today" · "Tue 9 Dec" · "Today 14:00" · "Mon 16 – Wed 18". */
+export function whenShort(when: When, today: string): string {
+  const day = isRange(when) ? `${short(when.first)} – ${short(when.last)}` : dayName(when.first, today)
+  return hasTime(when) ? `${day} ${toTime(when.start!)}` : day
+}
+
+/** A phone's day head over the list (owner pick A, 8 Dec 2026), like the IT pages' "Today · 1":
+ *  the day ("Today" in crimson), then "4 rooms" or "3 rooms free, 14:00–16:00". */
+export function phoneHead(when: When, days: string[], today: string, total: number): { day: string; rest: string; today: boolean } {
+  const { count } = countLine(when, days, today, total)
+  const time = hasTime(when) ? `, ${toTime(when.start!)}–${toTime(when.end!)}` : ''
+  if (isRange(when)) {
+    const month = dayLabel(when.last).split(' ')[2]
+    return { day: `${short(when.first)} – ${short(when.last)} ${month}`, rest: `${count}${time}`, today: false }
+  }
+  return { day: dayName(when.first, today), rest: `${count}${time}`, today: when.first === today }
+}
+
 /** The query the rooms list takes: only with a time (the API needs all three). */
 export function freeQuery(when: When, days: string[]) {
   if (!hasTime(when)) return {}

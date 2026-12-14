@@ -292,6 +292,7 @@ const ROLE_ICON: Record<RoleKey, Component> = {
   margin-left: auto;
   padding-left: 12px;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--color-intaglio);
   white-space: nowrap;

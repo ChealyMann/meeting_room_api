@@ -103,6 +103,17 @@ describe('Booking step 1: the week table', () => {
     expect(sessions(w)).toEqual(['Wed 18 Nov 13:00–16:00 · 3 h'])
   })
 
+  // A finger that lands on a cell and then scrolls the table: the browser takes the touch
+  // (pointercancel, no pointerup). The next lift of a finger anywhere must not add a time there.
+  it('adds nothing when a touch turns into a scroll', async () => {
+    const w = await open()
+    await press(cell(w, '2026-11-16', '09:00'))
+    window.dispatchEvent(new Event('pointercancel'))
+    window.dispatchEvent(new Event('pointerup'))
+    await flushPromises()
+    expect(sessions(w)).toEqual([])
+  })
+
   it('removes a picked block when clicked again, not in the click that added it', async () => {
     const w = await open()
     await click(w, '2026-11-16', '09:00')

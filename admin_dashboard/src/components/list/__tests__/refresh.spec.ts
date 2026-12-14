@@ -58,7 +58,7 @@ describe('RefreshButton', () => {
     const button = w.get('button')
     await button.trigger('click')
     expect(button.classes()).toContain('turning') // the refresh is already done; the turn still plays
-    await w.get('svg').trigger('animationiteration') // the end of a full turn
+    await w.get('svg').trigger('animationend') // the end of the one full turn
     expect(button.classes()).not.toContain('turning')
   })
 
@@ -67,6 +67,8 @@ describe('RefreshButton', () => {
     const w = mount(RefreshButton, { props: { live } })
     await w.get('button').trigger('click')
     live.refreshing.value = true
+    await w.get('svg').trigger('animationend') // the first turn ends: steady turns follow
+    expect(w.get('button').classes()).toEqual(expect.arrayContaining(['turning', 'looping']))
     await w.get('svg').trigger('animationiteration')
     expect(w.get('button').classes()).toContain('turning')
     live.refreshing.value = false
@@ -74,6 +76,20 @@ describe('RefreshButton', () => {
     expect(w.get('button').classes()).toContain('turning') // never stops mid-turn
     await w.get('svg').trigger('animationiteration')
     expect(w.get('button').classes()).not.toContain('turning')
+  })
+
+  it('stops when a slow refresh ends with reduced motion, where no turn ends after the first', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }))
+    const live = fakeLive()
+    const w = mount(RefreshButton, { props: { live } })
+    await w.get('button').trigger('click')
+    live.refreshing.value = true
+    await w.get('svg').trigger('animationend')
+    expect(w.get('button').classes()).toContain('looping')
+    live.refreshing.value = false
+    await w.vm.$nextTick()
+    expect(w.get('button').classes()).not.toContain('turning')
+    vi.unstubAllGlobals()
   })
 
   it('says when the server cannot be reached', () => {

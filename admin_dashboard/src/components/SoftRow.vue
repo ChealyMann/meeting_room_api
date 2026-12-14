@@ -210,7 +210,8 @@ const role = computed(() => (props.booker ? bookerRole(props.booker) : ''))
   bottom: 7px;
   left: 7px;
   padding: 2px 7px;
-  border-radius: 7px;
+  /* Concentric with the photo's corner: 12 - 7 = 5px. */
+  border-radius: 5px;
   background: rgba(20, 8, 8, 0.58);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -378,9 +379,10 @@ h3 {
   align-items: center;
   gap: 6px 12px;
   min-width: 0;
-  margin: 2px 12px 12px;
+  /* Concentric with the card (DESIGN.md "Concentric corners"): 8px in, so 18 - 1 - 8 = 9px. */
+  margin: 2px 8px 8px;
   padding: 8px 14px 8px 10px;
-  border-radius: 14px;
+  border-radius: 9px;
   background: var(--color-paper);
   font-size: 13px;
   color: var(--color-intaglio);
@@ -503,7 +505,7 @@ h3 {
   .foot {
     flex-wrap: wrap;
     row-gap: 6px;
-    margin: 0 10px 10px;
+    margin: 0 8px 8px;
   }
   .role {
     flex-basis: 100%;

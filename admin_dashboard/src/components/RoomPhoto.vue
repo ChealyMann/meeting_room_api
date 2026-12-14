@@ -6,7 +6,9 @@ import { ref, watch } from 'vue'
 
 import { apiBaseUrl } from '../api'
 
-const props = defineProps<{ path: string | null; alt: string }>()
+/** `eager`: load at once, not when it scrolls into view (a side panel that slides in from off
+ *  screen loaded its photo in the middle of the slide). */
+const props = defineProps<{ path: string | null; alt: string; eager?: boolean }>()
 
 const failed = ref(false)
 watch(
@@ -17,7 +19,14 @@ watch(
 
 <template>
   <div class="room-photo" :class="{ none: !path || failed }">
-    <img v-if="path && !failed" :src="`${apiBaseUrl}${path}`" :alt="alt" loading="lazy" @error="failed = true" />
+    <img
+      v-if="path && !failed"
+      :src="`${apiBaseUrl}${path}`"
+      :alt="alt"
+      :loading="eager ? 'eager' : 'lazy'"
+      decoding="async"
+      @error="failed = true"
+    />
     <DoorOpen v-else aria-hidden="true" />
   </div>
 </template>

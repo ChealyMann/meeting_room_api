@@ -5,10 +5,18 @@
 // - A panel that replaces another one in the same Vue update carries on the old one's slide
 //   (or stays put when the old one was already open).
 // - A panel removed by its page is put back for one slide out, then dropped.
+// - Reduced motion: no slide; the panel and its scrim fade (150ms) instead of appearing in one
+//   frame: less motion, not none (animation review, 7 Dec 2026).
+// - The slide moves by the panel's width in px, measured as it starts, not translateX(100%):
+//   browsers may not run a percentage transform on the compositor, and then the slide waits for a
+//   busy main thread (the booking panel builds its content mid-slide on a phone; animation-
+//   performance review, 9 Dec 2026). The look is the same.
 
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)' // --ease-drawer, the same as the sidebar fold
 const OPEN_MS = 340
 const CLOSE_MS = 240
+const FADE_MS = 150
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)' // --ease-out-quint
 
 /** Where an animation was, so a new element can carry it on from the same point. */
 interface Progress {
@@ -30,8 +38,14 @@ interface Handoff {
 let handoff: Handoff | null = null
 
 function canAnimate(el: Element): boolean {
-  if (typeof el.animate !== 'function') return false
-  return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  return typeof el.animate === 'function'
+}
+function reduced(): boolean {
+  return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+}
+/** Reduced motion's stand-in for a slide: a short fade, no movement. */
+function fade(el: Element, from: number | string, to: number, done: () => void) {
+  el.animate([{ opacity: from }, { opacity: to }], { duration: FADE_MS, easing: EASE_OUT, fill: 'forwards' }).onfinish = () => done()
 }
 
 /** The element's running slide or fade, if any (null when it is at rest). */
@@ -65,6 +79,7 @@ export function scrimIn(el: Element, done: () => void) {
   if (!canAnimate(el)) return done()
   const from = takeHandoff()
   if (from && !from.scrim) return done() // the old scrim was already fully shown
+  if (reduced()) return from ? done() : fade(el, 0, 1, done)
   play(el, [{ opacity: 0 }, { opacity: 1 }], OPEN_MS, from?.scrim ?? null, done)
 }
 
@@ -76,7 +91,9 @@ export function panelIn(el: Element, done: () => void) {
     from.drop()
     if (!from.panel) return done() // the old panel was already open: stay put
   }
-  play(el, [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }], OPEN_MS, from?.panel ?? null, done)
+  if (reduced()) return from ? done() : fade(el, 0, 1, done)
+  const width = (el as HTMLElement).offsetWidth || window.innerWidth
+  play(el, [{ transform: `translateX(${width}px)` }, { transform: 'translateX(0)' }], OPEN_MS, from?.panel ?? null, done)
 }
 
 /** How far right of its open place the panel is now, in px. */
@@ -86,11 +103,16 @@ function offsetX(el: HTMLElement): number {
 }
 
 function slideOut(panel: HTMLElement, scrim: HTMLElement | null, onEnd: () => void) {
+  if (reduced()) {
+    fade(panel, getComputedStyle(panel).opacity, 0, onEnd)
+    if (scrim) fade(scrim, getComputedStyle(scrim).opacity, 0, () => {})
+    return
+  }
   const width = panel.offsetWidth || 1
   const x = offsetX(panel)
   const duration = Math.max(120, CLOSE_MS * (1 - x / width))
   const options: KeyframeAnimationOptions = { duration, easing: EASE, fill: 'forwards' }
-  panel.animate([{ transform: `translateX(${x}px)` }, { transform: 'translateX(100%)' }], options).onfinish = onEnd
+  panel.animate([{ transform: `translateX(${x}px)` }, { transform: `translateX(${width}px)` }], options).onfinish = onEnd
   scrim?.animate([{ opacity: getComputedStyle(scrim).opacity }, { opacity: 0 }], options)
 }
 
@@ -102,6 +124,7 @@ export function panelOut(el: Element, done: () => void) {
 
 export function scrimOut(el: Element, done: () => void) {
   if (!canAnimate(el)) return done()
+  if (reduced()) return fade(el, getComputedStyle(el).opacity, 0, done)
   el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], {
     duration: CLOSE_MS,
     easing: EASE,
