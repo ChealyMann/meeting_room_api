@@ -39,7 +39,7 @@ from app.services.slip_settings import get_slip_settings
 DOTS = "...................."
 PASS_UP = "មេត្តាពិនិត្យ និងសម្រេចដោយអនុគ្រោះ។"
 DIRECTOR = "នាយកខុទ្ទកាល័យ"
-FOOD_LINE = "- នំ ផ្លែឈើ និងភេសជ្ជៈ។"
+FOOD_LINE = "- អាហារសម្រន់។"  # snack, whatever food was ordered (owner, 16 Dec 2026)
 IT_LINE = "- អ្នកជំនួយបច្ចេកទេសពត៌មានវិទ្យា និងសម្ភារៈប្រើប្រាស់ផ្សេងៗ។"
 NOTHING_LINE = "- មិនមាន។"
 

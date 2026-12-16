@@ -49,7 +49,7 @@ def test_one_afternoon_like_the_signed_paper(slip, org):
         "សមាជិកចូលរួមចំនួន ៣០ រូប។"
     )
     assert (data.timetable, data.people_line) == ([], None)
-    assert data.requests == ["- នំ ផ្លែឈើ និងភេសជ្ជៈ។"]
+    assert data.requests == ["- អាហារសម្រន់។"]
     assert data.director_title == "លោក"
     assert data.department_line == "លោកប្រធាននាយកដ្ឋានប្រព័ន្ធទូទាត់"
     assert data.office_line == "លោកស្រីប្រធានការិយាល័យគោលនយោបាយ"
@@ -126,7 +126,7 @@ def test_different_times_make_a_timetable(slip):
     [
         ({}, ["- មិនមាន។"]),
         ({"it": True}, [IT_LINE]),
-        ({"catering": True, "it": True}, ["- នំ ផ្លែឈើ និងភេសជ្ជៈ។", IT_LINE]),
+        ({"catering": True, "it": True}, ["- អាហារសម្រន់។", IT_LINE]),
     ],
 )
 def test_requests_list_only_what_was_asked(slip, asked, lines):
