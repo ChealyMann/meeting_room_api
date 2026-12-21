@@ -344,9 +344,29 @@ h3 {
 /* A phone: the stub reads like a receipt, one row each, the label at the left and the value at
    the right, so "Every session (2 times)" and two staff names keep their line. */
 @media (max-width: 760px) {
+  /* 16px inside, like the ticket and the Details cards, so every tab's text starts on one line. */
+  header {
+    padding: 16px 16px 6px;
+  }
+  .items {
+    padding: 2px 16px 14px;
+  }
+  .perf {
+    margin: 0 16px;
+  }
+  .perf::before {
+    left: -26px;
+  }
+  .perf::after {
+    right: -26px;
+  }
+  .slip .notes {
+    padding: 0 16px 16px;
+  }
   .stub {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+    padding: 12px 16px;
   }
   .stub div {
     display: flex;

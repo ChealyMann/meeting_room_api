@@ -267,4 +267,25 @@ const folded = computed(() =>
     gap: 2px;
   }
 }
+/* A phone (owner, 21 Dec 2026: "fix the padding"): each section is a card like the ticket and the
+   Food & IT slips (paper, a hairline, 16px corners, 16px inside, 12px apart), so the rows do not
+   sit on the screen's edge and the text lines up with the ticket's. */
+@media (max-width: 760px) {
+  .panel-section {
+    padding: 14px 16px 4px;
+    border: 1px solid var(--color-rule);
+    border-radius: 16px;
+    background: var(--color-paper);
+  }
+  .booking-details .panel-section + .panel-section {
+    margin-top: 12px;
+  }
+  .folded {
+    margin-top: 12px;
+    padding-inline: 17px;
+  }
+  .sessions li:last-child {
+    border-bottom: 0;
+  }
+}
 </style>

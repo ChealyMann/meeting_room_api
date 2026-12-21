@@ -255,8 +255,15 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
 .ticket.stopped {
   opacity: 0.7;
 }
-/* A phone: Maps is a 44px tap target that takes no more room than its words. */
+/* A phone: 16px inside, like the Details cards and the Food & IT slips; Maps is a 44px tap target
+   that takes no more room than its words. */
 @media (max-width: 760px) {
+  .when {
+    padding: 16px;
+  }
+  .room {
+    padding: 12px 16px;
+  }
   .map {
     min-height: var(--size-touch);
     margin: -11px -8px -11px 0;
