@@ -828,15 +828,17 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
     return bookingItem(id, title, status, '2026-11-12', { first_session: s, next_session: s })
   }
 
-  it('has no title or folders: the tabs and one row of round controls, and no floating Book a room', async () => {
+  it('has no title or folders: the tabs and round buttons on one row, and no floating Book a room', async () => {
     const w = await open()
     expect(w.get('header.head').classes()).toContain('sr-only') // the top bar names the page
     expect(w.find('.folders').exists()).toBe(false)
     expect(w.findAll('.ph-tabs [role="tab"]').map((t) => t.text())).toEqual(['Coming up2', 'Past2'])
     expect(w.get('.ph-tabs [aria-selected="true"]').text()).toContain('Coming up')
-    expect(w.find('.phone-bar .search.pill').exists()).toBe(true)
-    expect(w.get('.status-btn').text()).toContain('All')
-    expect(w.find('.phone-bar .refresh.pill').exists()).toBe(true)
+    expect(w.get('.ph-top .search-btn').attributes('aria-label')).toBe('Search my bookings')
+    expect(w.get('.ph-top .status-btn').attributes('aria-label')).toBe('Status: All')
+    expect(w.find('.ph-top .status-btn .badge').exists()).toBe(false)
+    expect(w.find('.ph-top .refresh.pill').exists()).toBe(true)
+    expect(w.find('.ph-top input[type="search"]').exists()).toBe(false) // a tap on search opens it
     expect(w.findAll('.soft-row')).toHaveLength(0)
     expect(w.find('.book-fab').exists()).toBe(false) // owner, 9 Dec 2026: Find a room is a tab
   })
@@ -928,7 +930,8 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
     expect(cardTitles(w)).toEqual([])
     expect(sheet()!.querySelector('.sheet-show')!.textContent).toBe('Show 1 booking')
     expect(w.get('.status-btn').classes()).toContain('on')
-    expect(w.get('.status-btn').text()).toContain('Waiting')
+    expect(w.get('.status-btn').attributes('aria-label')).toBe('Status: Waiting')
+    expect(w.get('.status-btn .badge').text()).toBe('1')
     sheet()!.querySelector<HTMLButtonElement>('.sheet-clear')!.click()
     await flushPromises()
     expect(next(w).get('.next-title').text()).toBe('Budget review')
@@ -953,11 +956,21 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
     expect(w.findAll('.ph-date.today')).toHaveLength(0)
   })
 
-  it('searches from the round search box', async () => {
+  it('the search button opens the search box in the tabs’ row; Cancel clears it and brings the tabs back', async () => {
     const w = await open()
-    await w.get('.phone-bar input[type="search"]').setValue('team')
+    await w.get('.search-btn').trigger('click')
+    await flushPromises()
+    expect(w.find('.ph-tabs').exists()).toBe(false)
+    const input = w.get('.ph-search input[type="search"]')
+    expect(document.activeElement).toBe(input.element)
+    await input.setValue('team')
     await typed()
     expect(next(w).get('.next-title').text()).toBe('Team sync')
     expect(cardTitles(w)).toEqual([])
+    await w.get('.ph-cancel').trigger('click')
+    await flushPromises()
+    expect(w.find('.ph-search').exists()).toBe(false)
+    expect(w.find('.ph-tabs').exists()).toBe(true)
+    expect(next(w).get('.next-title').text()).toBe('Budget review')
   })
 })

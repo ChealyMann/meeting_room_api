@@ -5,8 +5,9 @@
 // (look E) grouped by day; only the rows scroll on a laptop. The row's cream footer says where the
 // booking is and what happens next. A row opens its details; ?booking=<id> opens them too.
 // Status always has an icon, never a dot.
-// On a phone (owner picks, 21 Dec 2026; DESIGN.md "Phone"): no title, the tabs Coming up and Past,
-// one row (search, a Status button that opens a sheet, refresh). Coming up: a "Next meeting" card
+// On a phone (owner picks, 21 Dec 2026; DESIGN.md "Phone"): no title; one row with the tabs Coming
+// up and Past and, at their right, round buttons (search, Status on Coming up, refresh); a tap on
+// search turns the row into the search box with Cancel. Coming up: a "Next meeting" card
 // with the room's photo, then "After that" with a calendar date column on the left (today in a
 // crimson circle) and one MyBookingCard per booking. Past: newest first under month heads. Every
 // card says its status with its icon (owner, 21 Dec 2026). No floating Book a room (owner, 9 Dec
@@ -31,7 +32,7 @@ import {
   Utensils,
   Wrench,
 } from 'lucide-vue-next'
-import { computed, onMounted, ref, type Component } from 'vue'
+import { computed, nextTick, onMounted, ref, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { api } from '../../api'
@@ -215,6 +216,19 @@ const statusChoices = computed(() => {
     { key: 'ok' as const, label: 'Confirmed', help: 'The room is yours', icon: CircleCheck, n: soon.value.length - waiting },
   ]
 })
+/** The search box takes the tabs' row while it is open, and stays open while a search is set. */
+const searchOpen = ref(false)
+const topRow = ref<HTMLElement | null>(null)
+async function openSearch() {
+  searchOpen.value = true
+  await nextTick()
+  // preventScroll: focus must not scroll the page under the row (DESIGN.md "Phone").
+  topRow.value?.querySelector<HTMLInputElement>('input[type="search"]')?.focus({ preventScroll: true })
+}
+function closeSearch() {
+  query.value = ''
+  searchOpen.value = false
+}
 const showLabel = computed(() => (shownSoon.value.length === 1 ? 'Show 1 booking' : `Show ${shownSoon.value.length} bookings`))
 /** The card's status line (owner, 21 Dec 2026: every card says its status, so a new user never has
  *  to open a booking to know it): Confirmed in green, Waiting in amber, Completed and Cancelled in
@@ -306,27 +320,36 @@ function pickTab(next: 'soon' | 'past') {
 
     <!-- A phone: the tabs, then one row of round controls (DESIGN.md "Phone"). -->
     <template v-if="phone">
-      <div class="ph-tabs" role="tablist" aria-label="My bookings">
-        <button type="button" role="tab" :aria-selected="tab === 'soon'" :class="{ on: tab === 'soon' }" @click="pickTab('soon')">
-          Coming up<em>{{ soon.length }}</em>
-        </button>
-        <button type="button" role="tab" :aria-selected="tab === 'past'" :class="{ on: tab === 'past' }" @click="pickTab('past')">
-          Past<em>{{ past.length }}</em>
-        </button>
-      </div>
-      <div class="phone-bar" role="search">
-        <ListSearch pill :value="query" label="Search my bookings by title, room or reference" placeholder="Search" @search="query = $event" />
-        <button
-          v-if="tab === 'soon'"
-          type="button"
-          class="btn pill status-btn"
-          :class="{ on: status !== 'all' }"
-          aria-haspopup="dialog"
-          @click="sheet = true"
-        >
-          <ListFilter aria-hidden="true" /><span class="sr-only">Status: </span>{{ STATUS_WORD[status] }}
-        </button>
-        <RefreshButton :live="live" pill />
+      <div ref="topRow" class="ph-top">
+        <div v-if="searchOpen" class="ph-search" role="search">
+          <ListSearch pill :value="query" label="Search my bookings by title, room or reference" placeholder="Title, room or reference" @search="query = $event" />
+          <button type="button" class="ph-cancel" @click="closeSearch">Cancel</button>
+        </div>
+        <template v-else>
+          <div class="ph-tabs" role="tablist" aria-label="My bookings">
+            <button type="button" role="tab" :aria-selected="tab === 'soon'" :class="{ on: tab === 'soon' }" @click="pickTab('soon')">
+              Coming up<em>{{ soon.length }}</em>
+            </button>
+            <button type="button" role="tab" :aria-selected="tab === 'past'" :class="{ on: tab === 'past' }" @click="pickTab('past')">
+              Past<em>{{ past.length }}</em>
+            </button>
+          </div>
+          <div class="ph-tools">
+            <button type="button" class="btn pill round search-btn" aria-label="Search my bookings" @click="openSearch"><Search aria-hidden="true" /></button>
+            <button
+              v-if="tab === 'soon'"
+              type="button"
+              class="btn pill round status-btn"
+              :class="{ on: status !== 'all' }"
+              :aria-label="`Status: ${STATUS_WORD[status]}`"
+              aria-haspopup="dialog"
+              @click="sheet = true"
+            >
+              <ListFilter aria-hidden="true" /><span v-if="status !== 'all'" class="badge" aria-hidden="true">1</span>
+            </button>
+            <RefreshButton :live="live" pill />
+          </div>
+        </template>
       </div>
       <BottomSheet :open="sheet" title="Status" @close="sheet = false">
         <div class="choices" role="radiogroup" aria-label="Show">
@@ -862,14 +885,22 @@ function pickTab(next: 'soon' | 'past') {
   }
 }
 /* --- A phone (owner pick B2, 9 Dec 2026; DESIGN.md "Phone") ------------------------------ */
-/* The tabs: words with a crimson line under the open one, as the IT pages. */
-.ph-tabs {
+/* One row (owner, 21 Dec 2026): the tabs (words with a crimson line under the open one, as the IT
+   pages) and, at their right, round 44px buttons. */
+.ph-top {
   display: flex;
-  gap: 22px;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
   border-bottom: 1px solid var(--color-rule);
 }
+.ph-tabs {
+  display: flex;
+  align-self: stretch;
+  gap: 22px;
+  min-width: 0;
+}
 .ph-tabs button {
-  height: 40px;
   margin-bottom: -1px;
   padding: 0;
   border: 0;
@@ -878,7 +909,9 @@ function pickTab(next: 'soon' | 'past') {
   color: var(--color-intaglio);
   font: inherit;
   font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 .ph-tabs button.on {
@@ -895,18 +928,81 @@ function pickTab(next: 'soon' | 'past') {
   font-style: normal;
   font-variant-numeric: tabular-nums;
 }
-.phone-bar {
+.ph-tools {
   display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.round {
+  position: relative;
+  flex: none;
+  width: var(--size-touch);
+  padding: 0;
+}
+.round svg {
+  width: 18px;
+  height: 18px;
+}
+.badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--color-crimson-fill);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+/* Search open: the box takes the whole row, Cancel at its right clears it and brings the tabs back. */
+.ph-search {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 8px;
-  margin: 14px 0 0;
+  min-width: 0;
+  padding: 6px 0;
 }
-.status-btn {
-  padding: 0 16px;
+.ph-cancel {
+  flex: none;
+  height: var(--size-touch);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-crimson);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
-.status-btn svg {
-  width: 16px;
-  height: 16px;
+.ph-cancel:focus-visible {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: 2px;
+}
+/* A narrow phone (under 360px): the tabs and buttons sit closer, so they fit on one row. */
+@media (max-width: 359px) {
+  .ph-tabs {
+    gap: 14px;
+  }
+  .ph-tabs button {
+    font-size: 13.5px;
+  }
+  .ph-tools {
+    gap: 4px;
+  }
+  .round,
+  .ph-tools :deep(.refresh.pill) {
+    width: 40px;
+    height: 40px;
+  }
 }
 /* The Status sheet: three choices as rows, a ring at the right of each. */
 .choices {
@@ -1213,12 +1309,6 @@ function pickTab(next: 'soon' | 'past') {
   }
   .frame {
     margin-top: 0;
-  }
-}
-/* A narrow phone (under 360px): the search shows only its magnifier, not a cut word. */
-@media (max-width: 359px) {
-  .phone-bar :deep(.input::placeholder) {
-    color: transparent;
   }
 }
 @media (prefers-reduced-motion: reduce) {
