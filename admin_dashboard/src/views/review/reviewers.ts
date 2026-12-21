@@ -35,8 +35,6 @@ type DecidedFilters = Omit<BookingFilters, 'status' | 'province'> & { decision: 
 export interface Reviewer {
   key: ReviewerKey
   waitingStatus: 'PENDING_PROTOCOL' | 'PENDING_OWNER'
-  /** The panel's subtitle while the booking waits. */
-  waitingLabel: string
   /** The empty queue's line. */
   emptyText: string
   /** A team's queue: the Protocols of a province share it and see each other's decisions, with
@@ -63,7 +61,6 @@ export const REVIEWERS: Record<ReviewerKey, Reviewer> = {
   protocol: {
     key: 'protocol',
     waitingStatus: 'PENDING_PROTOCOL',
-    waitingLabel: 'Waiting for Protocol',
     emptyText: 'New bookings in your province/city show here.',
     team: true,
     list: (f) => listProtocolBookingPage(api, f),
@@ -84,7 +81,6 @@ export const REVIEWERS: Record<ReviewerKey, Reviewer> = {
   owner: {
     key: 'owner',
     waitingStatus: 'PENDING_OWNER',
-    waitingLabel: 'Waiting for room owner',
     emptyText: 'Bookings of your rooms show here once the Protocol approves them.',
     team: false,
     list: (f) => listOwnerBookingPage(api, f),

@@ -182,8 +182,8 @@ for (const width of [1366, 900, 390]) {
     await page.locator('.soft-row').first().click()
     const panel = page.getByRole('dialog')
     await expect(panel).toContainText('Plan the budget')
-    const foot = panel.locator('.panel-foot')
-    await expect(foot.getByRole('button')).toHaveText(['Close'])
+    // Read only: no decisions.
+    for (const name of ['Approve', 'Reject']) await expect(panel.getByRole('button', { name, exact: true })).toHaveCount(0)
     expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
     expect(await sideways(page)).toBe(0)
   })

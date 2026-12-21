@@ -292,7 +292,7 @@ describe('Review panel and decisions', () => {
     await flushPromises()
   }
 
-  it('opens a booking with a small photo by the title, a thin step bar, and what to check', async () => {
+  it('opens a booking with a small photo by the title, the ticket and its steps, and what to check', async () => {
     const { wrapper } = await mountReview()
     await row(wrapper, 21).trigger('click')
     await flushPromises()
@@ -301,11 +301,11 @@ describe('Review panel and decisions', () => {
     expect(p.querySelector('.panel-head .room-thumb img')?.getAttribute('src')).toBe('http://localhost:8000/uploads/rooms/12/a.jpg')
     expect(p.querySelector('.panel-cover')).toBeNull()
     expect(p.textContent).toContain('Payment systems workshop')
-    expect(p.textContent).toContain('Waiting for Protocol')
-    expect(p.querySelector('.step-progress .line span')?.textContent).toBe('Step 2 of 4')
-    expect(p.querySelector('.step-progress .line b')?.textContent).toBe('Waiting for Protocol')
-    expect(p.querySelectorAll('.step-progress .seg.done')).toHaveLength(1)
-    expect(p.querySelector('.step-progress .seg.now')).not.toBeNull()
+    // The status in the Protocol's own words.
+    expect(p.querySelector('.stat.wait b')?.textContent).toBe('Waiting for you')
+    expect(p.querySelectorAll('.step-progress li')).toHaveLength(4)
+    expect(p.querySelectorAll('.step-progress li.done')).toHaveLength(1)
+    expect(p.querySelector('.step-progress li.now')).not.toBeNull()
     // No "Starts in … decide before, or it is rejected" line (owner, 19 Nov 2026: removed); the
     // row's "Starts in" pill stays.
     expect(p.textContent).not.toContain('Starts in')
@@ -365,13 +365,12 @@ describe('Review panel and decisions', () => {
       const { wrapper } = await mountReview()
       await row(wrapper, 22).trigger('click')
       await flushPromises()
-      const food = panel()!.querySelector('#tabpanel-services .svc-card[data-kind="food"]')!
-      expect([...food.querySelectorAll('.svc-items li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Coffee break'])
-      expect(food.textContent).toContain('Booker’s note')
-      expect(food.textContent).toContain('“Less sugar.”')
-      const it = panel()!.querySelector('#tabpanel-services .svc-card[data-kind="it"]')!
-      expect([...it.querySelectorAll('.svc-items li')].map((li) => li.textContent?.trim())).toEqual(['Video call'])
-      expect(it.textContent).toContain('“Two microphones.”')
+      const food = panel()!.querySelector('#tabpanel-services .slip[data-kind="food"]')!
+      expect([...food.querySelectorAll('.items li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Coffee break'])
+      expect(food.querySelector('.notes')?.textContent).toBe('Booker: Less sugar.')
+      const it = panel()!.querySelector('#tabpanel-services .slip[data-kind="it"]')!
+      expect([...it.querySelectorAll('.items li')].map((li) => li.textContent?.trim())).toEqual(['Video call'])
+      expect(it.querySelector('.notes')?.textContent).toBe('Booker: Two microphones.')
       expect(food.classList).toContain('lead')
       expect(it.classList).not.toContain('lead')
       delete DETAILS[22]
@@ -461,9 +460,10 @@ describe('Review panel and decisions', () => {
     const sessions = [...p.querySelectorAll('.sessions li')].map((li) => [...li.children].map((c) => c.textContent).join(' '))
     expect(sessions).toEqual(['Thu 5 Nov 2026 14:00–15:30', 'Fri 6 Nov 2026 09:00–10:30', 'Sat 7 Nov 2026 09:00–10:30'])
     expect(p.querySelector('.sessions-head')?.textContent).toContain('3 sessions')
-    expect(p.querySelector('.delivery')?.textContent?.trim()).toBe('The start of every session (3 times)')
+    const bring = p.querySelector('#tabpanel-services .slip[data-kind="food"] .stub dd')
+    expect(bring?.textContent).toBe('Every session (3 times)')
     const facts = [...p.querySelectorAll('#tabpanel-details .details dt')].map((d) => d.textContent?.trim())
-    expect(facts).toEqual(['Room', 'Where', 'Site', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
+    expect(facts).toEqual(['Meeting type', 'Attendees', 'Route', 'Sent', 'Site', 'Seats', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
   })
 
   it('tells the Protocol on an owner’s own room that only the food and IT are theirs to check', async () => {

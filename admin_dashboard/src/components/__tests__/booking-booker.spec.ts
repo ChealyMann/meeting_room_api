@@ -60,9 +60,9 @@ describe('When section, with holidays', () => {
     expect(section(w, 'When').get('.holiday-flag').text()).toBe('Holiday')
   })
 
-  it('marks nothing without holidays', () => {
+  it('marks nothing without holidays, and one plain session has no When (it is on the ticket)', () => {
     const w = details({}, ['2026-11-24'])
-    expect(section(w, 'When').find('.holiday-flag').exists()).toBe(false)
-    expect(w.find('.sessions li.holiday').exists()).toBe(false)
+    expect(w.find('.holiday-flag').exists()).toBe(false)
+    expect(w.find('.sessions').exists()).toBe(false)
   })
 })

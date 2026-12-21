@@ -286,6 +286,37 @@
       border-color: var(--color-crimson);
     }
   }
+  /* Ink: the one main action at the foot of a booking panel (owner pick, 21 Dec 2026, look A),
+     the same dark button as the booker's "Add to calendar": Approve, Mark ready, the slip. */
+  .btn.ink {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-sheet);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn.ink:hover {
+      background: color-mix(in srgb, var(--color-ink) 86%, var(--color-sheet));
+      border-color: color-mix(in srgb, var(--color-ink) 86%, var(--color-sheet));
+    }
+  }
+  /* The foot of a booking panel: big buttons that share the row (look A). */
+  .panel-foot-row {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+  }
+  .panel-foot-row > .btn {
+    flex: 1;
+    height: 42px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  @media (max-width: 760px) {
+    .panel-foot-row > .btn {
+      height: var(--size-touch);
+    }
+  }
   .btn[disabled] {
     opacity: 0.45;
     cursor: not-allowed;

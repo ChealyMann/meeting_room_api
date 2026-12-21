@@ -9,8 +9,9 @@ import BookingServices from '../BookingServices.vue'
 
 enableAutoUnmount(afterEach)
 
-// The Room section of the booking pop-ups (owner pick, 17 Nov 2026, look A "Rows"), and the
-// "Set up at" line on IT's card.
+// The Room section of the booking pop-ups (owner pick, 17 Nov 2026, look A "Rows"; look A "Ticket",
+// 21 Dec 2026: the room's name and place are on the ticket, so the section keeps the office, the
+// seats and the owner), and the "Set up at" line on IT's card.
 const ROOM = {
   id: 16,
   name_en: 'Chinit River',
@@ -37,12 +38,10 @@ const roomRows = (w: ReturnType<typeof details>) =>
   w.findAll('.panel-section').find((s) => s.find('h3').text() === 'Room')!.findAll('.details > div').map((d) => [d.find('dt').text(), d.find('dd').text().replace(/\s+/g, ' ').trim()])
 
 describe('Room section', () => {
-  it('comes right after When, with the room, where, office, seats and type', () => {
+  it('comes after Meeting, with the office, seats and type; one session has no When', () => {
     const w = details({})
-    expect(w.findAll('.panel-section > h3').map((h) => h.text().replace(/\s+/g, ' '))).toEqual(['When · 1 session', 'Room', 'Meeting', 'Booker'])
+    expect(w.findAll('.panel-section > h3').map((h) => h.text().replace(/\s+/g, ' '))).toEqual(['Meeting', 'Room', 'Booker'])
     expect(roomRows(w)).toEqual([
-      ['Room', 'Chinit Riverស្ទឹងជីនិត'],
-      ['Where', 'Floor 18 - Executive Suite Headquarters Building'],
       ['Site', 'Head Office, Phnom Penh Open in Maps'],
       ['Seats', '60 · Grand Hall'],
     ])
@@ -59,9 +58,8 @@ describe('Room section', () => {
     expect(details({ map_query: null }).find('a.map').exists()).toBe(false)
   })
 
-  it('marks a private room and names its owner', () => {
+  it('names the owner of a private room', () => {
     const rows = roomRows(details({ is_private: true, owner: OWNER }))
-    expect(rows[0]).toEqual(['Room', 'Chinit RiverPrivateស្ទឹងជីនិត'])
     expect(rows.at(-1)).toEqual(['Owner', 'Jonathan Vance ចូណាថាន វ៉ាន់'])
   })
 

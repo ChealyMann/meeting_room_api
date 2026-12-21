@@ -146,11 +146,13 @@ describe('Owner To review', () => {
     expect(row(wrapper).find('.next').exists()).toBe(false)
   })
 
-  it('opens the panel with my waiting label and the Protocol notes', async () => {
+  it('opens the panel with the status in my words and the Protocol notes', async () => {
     const { wrapper } = await mountOwner()
     await row(wrapper).trigger('click')
     await flushPromises()
-    expect(panel()?.textContent).toContain('Waiting for room owner')
+    // The status in the owner's own words (look A, 21 Dec 2026).
+    expect(panel()?.querySelector('.stat b')?.textContent).toBe('Waiting for you')
+    expect(panel()?.querySelector('.stat .line')?.textContent).toBe('Protocol said yes')
     expect(panel()?.textContent).toContain('The Protocol wrote: “Check the projector”')
   })
 
@@ -160,9 +162,9 @@ describe('Owner To review', () => {
     await flushPromises()
     const p = panel()!
     expect([...p.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim())).toEqual(['Details', 'Food & IT 2', 'History'])
-    const food = p.querySelector('#tabpanel-services .svc-card[data-kind="food"]')!
-    expect([...food.querySelectorAll('.svc-items li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Lunch box'])
-    expect(p.querySelector('#tabpanel-services .svc-card[data-kind="it"] .svc-items')?.textContent?.trim()).toBe('Projector setup')
+    const food = p.querySelector('#tabpanel-services .slip[data-kind="food"]')!
+    expect([...food.querySelectorAll('.items li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Lunch box'])
+    expect(p.querySelector('#tabpanel-services .slip[data-kind="it"] .items')?.textContent?.trim()).toBe('Projector setup')
     expect(p.querySelector('#tabpanel-services .lead')).toBeNull()
     const labels = [...p.querySelectorAll('#tabpanel-history .timeline .label')].map((l) => l.textContent?.trim())
     expect(labels).toEqual(['Sent', 'Approved', 'Waiting for the room owner'])

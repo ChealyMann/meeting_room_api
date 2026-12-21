@@ -191,7 +191,7 @@ describe('DecidedList', () => {
     expect(router.currentRoute.value.fullPath).toBe('/review?tab=approved')
   })
 
-  it('opens a card read only: where it is now, and only Close', async () => {
+  it('opens a card read only: where it is now, and no decisions', async () => {
     const { wrapper, router } = await mountList('APPROVED')
 
     await card(wrapper, 32).trigger('keydown', { key: 'Enter' })
@@ -204,7 +204,8 @@ describe('DecidedList', () => {
     const buttons = [...(panel()?.querySelectorAll('button') ?? [])].map((b) => b.textContent?.trim())
     expect(buttons).not.toContain('Approve')
     expect(buttons).not.toContain('Reject')
-    expect(buttons).toContain('Close')
+    // No Close (look A, 21 Dec 2026): the X in the head closes it.
+    expect(buttons).not.toContain('Close')
   })
 
   it('shows the booking opened last, even when an earlier one answers later', async () => {

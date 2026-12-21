@@ -1,12 +1,13 @@
 <script setup lang="ts">
-// The Details tab of a booking pop-up (owner pick, 16 Nov 2026: "the same info as Protocol"), in To
-// review (Protocol and the room owner), IT setup and My bookings: every session, the meeting, and who
-// asks (ID, name, position and department, as kept when sent). Only meeting times, never IT's
-// setup times. The Room section (owner pick, 17 Nov 2026, look A "Rows") comes right after When:
-// the room, floor and building, the office with a map link, seats and type, and the owner of a
-// private room ("You" when the reader owns it). It replaces the room line at the panel's top.
-// The Booker card ends with the booker's current phone and email, each copied with a click; with
-// `holidays` (To review), a session on a public holiday is marked in When (owner, 19 Nov 2026).
+// The Details tab of a booking panel (owner pick, 16 Nov 2026: "the same info as Protocol"), in To
+// review (Protocol and the room owner), IT setup, the Admin's Bookings and My bookings. Look A
+// "Ticket" (owner pick, 21 Dec 2026): the day, the time and the room are on the ticket above the
+// tabs, so this tab starts with the meeting; When comes first only for a booking over several days
+// or with a session on a public holiday (`holidays`, To review). Room keeps the office with a map
+// link, the seats and the owner of a private room ("You" when the reader owns it). Empty rows are
+// not shown: they fold into one quiet line at the end ("No purpose written · No one invited").
+// The Booker card ends with the booker's current phone and email, each copied with a click; the
+// booker reading their own booking (`viewer` "booker") sees "Booked by you" instead.
 import { CalendarHeart, ExternalLink } from 'lucide-vue-next'
 import { computed } from 'vue'
 
@@ -23,6 +24,8 @@ const props = defineProps<{
   booking: BookingDetail
   /** Public holidays by day: the sessions on one are marked (To review). */
   holidays?: HolidayMap
+  /** "booker": the booker reads their own booking, so there is no Booker card. */
+  viewer?: 'booker' | 'staff'
 }>()
 const session = useSessionStore()
 
@@ -48,11 +51,21 @@ const invited = computed(() => {
   const n = props.booking.participant_emails.length
   return n ? `${n} by email` : null
 })
+/** When is shown for several sessions or a holiday; one plain session is on the ticket. */
+const showWhen = computed(() => sessions.value.length > 1 || !!holidayFlag.value)
+/** The empty rows, said once at the end. */
+const folded = computed(() =>
+  [
+    !props.booking.meeting_purpose && 'No purpose written',
+    !invited.value && 'No one invited',
+    props.viewer === 'booker' && 'Booked by you',
+  ].filter(Boolean).join(' · '),
+)
 </script>
 
 <template>
   <div class="booking-details">
-    <PanelSection class="sessions-head" :title="`When · ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}`">
+    <PanelSection v-if="showWhen" class="sessions-head" :title="`When · ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}`">
       <template v-if="holidayFlag" #extra>
         <span class="holiday-flag"><CalendarHeart aria-hidden="true" />{{ holidayFlag }}</span>
       </template>
@@ -68,19 +81,23 @@ const invited = computed(() => {
       </ul>
     </PanelSection>
 
+    <PanelSection title="Meeting">
+      <dl class="details">
+        <div><dt>Meeting type</dt><dd>{{ MEETING_TYPE_LABELS[booking.meeting_type] ?? booking.meeting_type }}</dd></div>
+        <div><dt>Attendees</dt><dd class="mono">{{ booking.attendees }}</dd></div>
+        <div v-if="booking.meeting_purpose"><dt>Purpose</dt><dd class="wrap">{{ booking.meeting_purpose }}</dd></div>
+        <div><dt>Route</dt><dd>{{ ROUTE_LABELS[booking.route] ?? booking.route }}</dd></div>
+        <div v-if="booking.route === 'R2'">
+          <dt>Why private</dt>
+          <dd class="wrap" :class="{ none: !booking.private_justification }">{{ booking.private_justification || 'No reason given' }}</dd>
+        </div>
+        <div v-if="invited"><dt>Invited</dt><dd>{{ invited }}</dd></div>
+        <div><dt>Sent</dt><dd class="mono">{{ formatPhnomPenh(booking.created_at) }}</dd></div>
+      </dl>
+    </PanelSection>
+
     <PanelSection title="Room">
       <dl class="details">
-        <div>
-          <dt>Room</dt>
-          <dd>
-            {{ room.name_en }}<span v-if="room.is_private" class="private">Private</span>
-            <span class="sub kh">{{ room.name_kh }}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Where</dt>
-          <dd>{{ room.floor.floor_label }} <span class="sub">{{ room.building.name_en }}</span></dd>
-        </div>
         <div>
           <dt>Site</dt>
           <dd>
@@ -104,22 +121,7 @@ const invited = computed(() => {
       </dl>
     </PanelSection>
 
-    <PanelSection title="Meeting">
-      <dl class="details">
-        <div><dt>Meeting type</dt><dd>{{ MEETING_TYPE_LABELS[booking.meeting_type] ?? booking.meeting_type }}</dd></div>
-        <div><dt>Attendees</dt><dd class="mono">{{ booking.attendees }}</dd></div>
-        <div><dt>Purpose</dt><dd class="wrap" :class="{ none: !booking.meeting_purpose }">{{ booking.meeting_purpose || 'None' }}</dd></div>
-        <div><dt>Route</dt><dd>{{ ROUTE_LABELS[booking.route] ?? booking.route }}</dd></div>
-        <div v-if="booking.route === 'R2'">
-          <dt>Why private</dt>
-          <dd class="wrap" :class="{ none: !booking.private_justification }">{{ booking.private_justification || 'No reason given' }}</dd>
-        </div>
-        <div><dt>Invited</dt><dd :class="{ none: !invited }">{{ invited ?? 'No one' }}</dd></div>
-        <div><dt>Sent</dt><dd class="mono">{{ formatPhnomPenh(booking.created_at) }}</dd></div>
-      </dl>
-    </PanelSection>
-
-    <PanelSection title="Booker">
+    <PanelSection v-if="viewer !== 'booker'" title="Booker">
       <dl class="details booker">
         <div><dt>Staff ID</dt><dd class="mono" :class="{ none: !info('staff_id') }">{{ info('staff_id') ?? 'None' }}</dd></div>
         <div>
@@ -144,10 +146,17 @@ const invited = computed(() => {
         </div>
       </dl>
     </PanelSection>
+    <p v-if="folded" class="folded">{{ folded }}</p>
   </div>
 </template>
 
 <style scoped>
+/* The empty rows, said once (owner pick, 21 Dec 2026). */
+.folded {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  color: var(--color-ink-off);
+}
 /* Every session on its own line: the day, then the times at the end. */
 .sessions {
   margin: 0;
@@ -215,9 +224,9 @@ const invited = computed(() => {
 }
 .details > div {
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-columns: 112px minmax(0, 1fr);
   gap: 12px;
-  padding: 8px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--color-rule);
 }
 .details dt {
@@ -226,7 +235,7 @@ const invited = computed(() => {
 }
 .details dd {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .wrap {
@@ -239,17 +248,6 @@ const invited = computed(() => {
   display: block;
   font-size: 12.5px;
   color: var(--color-intaglio);
-}
-/* "Private" after the room name: a quiet tag, not a status. */
-.private {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--color-field-disabled);
-  color: var(--color-intaglio);
-  font-size: 11.5px;
-  vertical-align: 1px;
 }
 .map {
   display: inline-flex;

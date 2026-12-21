@@ -142,33 +142,32 @@ for (const width of [1366, 390]) {
   test(`the door pass shows in full on one row at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await signedIn(page, '/bookings?id=100')
-    const row = page.locator('.door-pass .secret')
-    await expect(row).toBeVisible()
-    const hiddenHeight = (await row.boundingBox())!.height
+    const panel = page.getByRole('dialog')
 
-    await page.getByRole('button', { name: 'Show door pass' }).click()
-    await expect(page.locator('.door-pass .secret-code')).toHaveText('NBC-54248')
-    await expect(page.locator('.door-pass')).toContainText('Expired')
+    await panel.getByRole('button', { name: 'More actions' }).click()
+    await panel.getByRole('menuitem', { name: 'Show door pass' }).click()
+    const row = panel.locator('.pass')
+    await expect(row.locator('.pass-code')).toHaveText('NBC-54248')
+    await expect(row).toContainText('Expired')
 
-    expect((await row.boundingBox())!.height).toBe(hiddenHeight)
     expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
-    const code = page.locator('.door-pass .secret-code')
-    expect(await code.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    const tops = await row.locator(':scope > *').evaluateAll((all) => all.map((el) => Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2)))
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
   })
 }
 
 for (const width of [1366, 900]) {
-  test(`the panel foot keeps Close and the decisions in one row, with Calendar file in the head, at ${width}px`, async ({ page }) => {
+  test(`the panel foot is one row: Reject, Approve and the ⋯ menu, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
     await signedIn(page, '/bookings?id=100')
     const panel = page.getByRole('dialog')
     await expect(panel).toContainText('NBC0042')
     await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
 
-    const tops = await panel.locator('.panel-foot button').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)))
-    expect(tops).toHaveLength(4)
+    const tops = await panel.locator('.panel-foot-row button').evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)))
+    expect(tops).toHaveLength(3)
     expect(new Set(tops).size).toBe(1)
-    await expect(panel.locator('.panel-head').getByRole('button', { name: 'Calendar file' })).toBeVisible()
+    await page.screenshot({ path: `test-results/booking-panel-${width}.png` })
   })
 }
 
@@ -182,7 +181,7 @@ for (const width of [1366, 900, 390]) {
     await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     const box = (await panel.boundingBox())!
     // Buttons pushed out to the left add no page scroll, so check each one against the panel.
-    for (const name of ['Close', 'Cancel booking', 'Reject', 'Approve']) {
+    for (const name of ['Reject', 'Approve', 'More actions']) {
       const button = panel.locator('.panel-foot').getByRole('button', { name, exact: true })
       await expect(button).toBeVisible()
       const b = (await button.boundingBox())!
@@ -190,7 +189,14 @@ for (const width of [1366, 900, 390]) {
       expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width)
     }
 
-    await panel.locator('.panel-foot').getByRole('button', { name: 'Cancel booking' }).click()
+    await panel.getByRole('button', { name: 'More actions' }).click()
+    const menu = panel.getByRole('menu')
+    await expect(menu).toHaveCSS('opacity', '1')
+    const m = (await menu.boundingBox())!
+    expect(m.x).toBeGreaterThanOrEqual(box.x)
+    expect(m.y).toBeGreaterThanOrEqual(0)
+    await page.screenshot({ path: `test-results/booking-panel-menu-${width}.png` })
+    await panel.getByRole('menuitem', { name: 'Cancel booking' }).click()
     const dialog = page.getByRole('alertdialog')
     await expect(dialog).toContainText('Cancel this booking?')
     await expect(dialog).toContainText('NBC-26-10000')
@@ -234,7 +240,7 @@ for (const width of [1366, 390]) {
     const panel = page.getByRole('dialog')
     await panel.getByRole('tab', { name: 'History' }).click()
 
-    await expect(panel.locator('.steps li')).toHaveCount(5)
+    await expect(panel.locator('.step-progress li')).toHaveCount(5)
     await expect(panel.locator('.timeline li')).toHaveCount(5)
     expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0)

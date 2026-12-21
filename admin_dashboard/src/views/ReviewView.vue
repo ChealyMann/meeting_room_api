@@ -409,7 +409,6 @@ async function decide() {
       :key="`review-${openItem.id}`"
       :booking="openDetail"
       :photo-path="covers[openItem.room.id]?.url ?? null"
-      :waiting-label="R.waitingLabel"
       :lead-card="R.leadCard"
       :note="R.panelNote(openDetail)"
       :holidays="holidays"

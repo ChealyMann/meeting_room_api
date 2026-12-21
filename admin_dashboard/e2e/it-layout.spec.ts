@@ -185,7 +185,7 @@ for (const width of [1366, 900, 390]) {
     await page.locator('[data-ticket="4"]').click()
     const panel = page.getByRole('dialog')
     await expect(panel).toContainText('Two wireless microphones')
-    await expect(panel.locator('.panel-foot').getByRole('button')).toHaveText(['Close', 'Change staff', 'Mark ready'])
+    await expect(panel.locator('.panel-foot').getByRole('button')).toHaveText(['Change staff', 'Mark ready'])
     expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   })
 }

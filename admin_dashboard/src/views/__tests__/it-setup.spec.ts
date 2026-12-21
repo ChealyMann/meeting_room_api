@@ -284,7 +284,8 @@ describe('IT setup', () => {
     expect(panel()?.textContent).toContain('Two wireless microphones')
     expect(panel()?.textContent).toContain('Meeting')
     const foot = [...(panel()?.querySelectorAll('.panel-foot button') ?? [])].map((b) => b.textContent?.trim())
-    expect(foot).toEqual(['Close', 'Change staff', 'Mark ready'])
+    // No Close (look A, 21 Dec 2026): the X in the head closes it.
+    expect(foot).toEqual(['Change staff', 'Mark ready'])
   })
 
   it('uses the same tabs and Food & IT card as the other pop-ups, opening on Food & IT', async () => {
@@ -296,18 +297,14 @@ describe('IT setup', () => {
     const tabs = [...panel()!.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim())
     expect(tabs).toEqual(['Details', 'Food & IT 2', 'History'])
     expect(panel()!.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Food & IT 2')
-    const cards = [...panel()!.querySelectorAll('#tabpanel-services .panel-section > h3 > span:first-child')].map((h) => h.textContent)
-    expect(cards).toEqual(['IT help', 'Food & drinks'])
-    expect(panel()!.querySelector('#tabpanel-services .svc-card[data-kind="it"]')!.classList).toContain('lead')
-    expect(panel()!.querySelector('#tabpanel-services .panel-section.lead[data-kind="food"]')).toBeNull()
-    const it = panel()!.querySelector('#tabpanel-services .svc-card[data-kind="it"]')!
-    expect([...it.querySelectorAll('.svc-items li')].map((li) => li.textContent?.trim())).toEqual(['Projector setup', 'Microphones'])
+    // IT's slip first and lit; no food here, so the food line is a quiet one.
+    const it = panel()!.querySelector('#tabpanel-services .slip[data-kind="it"]')!
+    expect(it.classList).toContain('lead')
+    expect(it.querySelector('h3')?.textContent).toBe('IT help')
+    expect([...it.querySelectorAll('.items li')].map((li) => li.textContent?.trim())).toEqual(['Projector setup', 'Microphones'])
     expect(it.querySelector('.pill')?.textContent?.trim()).toBe('Setting up')
-    expect(it.textContent).toContain('Booker’s note')
-    expect(it.textContent).toContain('“Two wireless microphones”')
-    expect(it.textContent).toContain('Sok Pisey')
-    expect(it.textContent).toContain('IT note')
-    expect(it.textContent).toContain('“Bring the long cable.”')
+    expect(it.querySelector('.stub')?.textContent).toContain('Sok Pisey')
+    expect([...it.querySelectorAll('.notes p')].map((p) => p.textContent)).toEqual(['Booker: Two wireless microphones', 'Sok Pisey: Bring the long cable.'])
     expect(panel()!.querySelector('#tabpanel-services')!.textContent).toContain('No food ordered.')
     expect(panel()!.querySelector('#tabpanel-history')!.textContent).toContain('Waiting for IT to be ready')
   })
@@ -430,7 +427,7 @@ describe('IT setup', () => {
     await rows[0]!.trigger('click')
     await flushPromises()
     const foot = [...(panel()?.querySelectorAll('.panel-foot button') ?? [])].map((b) => b.textContent?.trim())
-    expect(foot).toEqual(['Close', 'Change staff'])
+    expect(foot).toEqual(['Change staff'])
   })
 
   it('offers Assign staff for the later sessions when nobody was assigned in time', async () => {
@@ -466,7 +463,7 @@ describe('IT setup', () => {
     expect(panel()!.querySelector('#tabpanel-details')!.textContent).not.toMatch(/set up/i)
     expect(panel()!.textContent).not.toContain('07:30')
     const facts = [...panel()!.querySelectorAll('#tabpanel-details .details dt')].map((d) => d.textContent?.trim())
-    expect(facts).toEqual(['Room', 'Where', 'Site', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
+    expect(facts).toEqual(['Meeting type', 'Attendees', 'Route', 'Sent', 'Site', 'Seats', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
   })
 })
 

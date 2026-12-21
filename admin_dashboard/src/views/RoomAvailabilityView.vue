@@ -465,7 +465,6 @@ async function decide() {
       :key="`review-${openBooking.id}`"
       :booking="openBooking"
       :photo-path="coverOf(openBooking.room.id)"
-      :waiting-label="REVIEWERS.protocol.waitingLabel"
       :lead-card="REVIEWERS.protocol.leadCard"
       :note="REVIEWERS.protocol.panelNote(openBooking)"
       @close="panel.close"
@@ -477,6 +476,7 @@ async function decide() {
       :key="`booking-${openBooking.id}`"
       :booking="openBooking"
       :admin-actions="session.isAdmin"
+      :photo-path="coverOf(openBooking.room.id)"
       @close="panel.close"
       @changed="onChanged"
     />

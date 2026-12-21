@@ -1,18 +1,17 @@
 <script setup lang="ts">
 // One of my bookings, in the side panel: a small room photo by the title and the code (look B,
-// owner pick 16 Nov 2026; the room line moved to the Room section in Details, 17 Nov); the status band; a thin step bar; a note saying why it stopped
-// (not approved, expired, cancelled);
+// owner pick 16 Nov 2026); then the ticket (owner pick, 21 Dec 2026, look A "Ticket": the status
+// line, the day, time and room, the steps with their names); a note saying why it stopped (not
+// approved, expired, cancelled);
 // then tabs (owner pick, 16 Nov 2026): Details, Food & IT, Files, History. Foot (owner pick, 13 Nov 2026: look C "one main button +
 // menu"): Add to calendar as the main button, the slip beside it, and a ⋯ menu with the door pass, Copy reference
 // and Cancel booking. Cancel asks right there (reason optional) and sends the version that was
 // read; if someone saved first it says so and offers Reload.
 import {
-  Ban,
   CalendarPlus,
   Check,
   CircleCheck,
   CircleX,
-  Clock,
   Copy,
   Ellipsis,
   FileText,
@@ -34,9 +33,9 @@ import BookingFiles from '../../components/BookingFiles.vue'
 import BookingHistory from '../../components/BookingHistory.vue'
 import BookingServices from '../../components/BookingServices.vue'
 import BookingTabs from '../../components/BookingTabs.vue'
+import BookingTicket from '../../components/BookingTicket.vue'
 import PanelSection from '../../components/PanelSection.vue'
 import RoomPhoto from '../../components/RoomPhoto.vue'
-import StepProgress from '../../components/StepProgress.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
 import { SLIP_LABEL, useRequestSlip } from '../../composables/useRequestSlip'
@@ -44,12 +43,10 @@ import { SLIP_LABEL, useRequestSlip } from '../../composables/useRequestSlip'
 /** "ប័ណ្ណស្នើ" and "(Word)": on a phone the button shows only the name, so the foot fits. */
 const [SLIP_NAME, SLIP_KIND] = [SLIP_LABEL.replace(/\s*\(.*\)$/, ''), SLIP_LABEL.match(/\(.*\)$/)?.[0] ?? '']
 import { useToast } from '../../composables/useToast'
-import { statusLabel } from '../../utils/bookingLabels'
 import { buildHistory, ROLE_LABELS, type HistoryEvent } from '../../utils/bookingHistory'
 import { downloadBlob } from '../../utils/download'
 import { IT_WORDS, itState, type ItState } from '../../utils/itProgress'
 import { fetchBooking, knownBooking, rememberBooking } from './bookingCache'
-import { dayLabel } from './rules'
 
 /** `preview`: what the list already knows (the title, reference, room), so the head shows the
  *  real title and photo from the first frame instead of "Booking" and then a pop when the booking
@@ -116,21 +113,6 @@ function setFiles(files: AttachmentOut[]) {
 const history = computed(() => (booking.value ? buildHistory(booking.value) : { steps: [], events: [] }))
 const open = computed(() => !!booking.value && ['PENDING_PROTOCOL', 'PENDING_OWNER', 'SETUP_IN_PROGRESS', 'CONFIRMED'].includes(booking.value.display_status))
 
-// The status band under the photo (owner pick, 13 Nov 2026): "Confirmed · the room is yours" on a
-// soft tone colour, with the day (or the number of sessions) at the end.
-type Tone = 'ok' | 'bad' | 'off' | 'wait'
-const tone = computed<Tone>(() => {
-  const s = booking.value?.display_status
-  return s === 'CONFIRMED' || s === 'COMPLETED' ? 'ok' : s === 'REJECTED' ? 'bad' : s === 'CANCELLED' ? 'off' : 'wait'
-})
-const TONE_ICON = { ok: Check, bad: X, off: Ban, wait: Clock } as const
-const STATUS_LINES: Record<string, string> = {
-  CONFIRMED: 'the room is yours',
-  COMPLETED: 'the meeting is over',
-  SETUP_IN_PROGRESS: 'IT is getting the room ready',
-}
-const statusLine = computed(() => STATUS_LINES[booking.value?.display_status ?? ''] ?? '')
-
 // Why it stopped: the last rejection, expiry or cancel in the history, with who and when.
 const STOPS = ['rejected', 'expired', 'cancelled']
 function roleOf(e: HistoryEvent): string | null {
@@ -153,9 +135,6 @@ const stopNote = computed(() => {
     who: [e.name, roleOf(e), e.at].filter(Boolean).join(' · '),
   }
 })
-
-// The days of the booking, for the status band ("Mon 16 Nov", or "3 sessions").
-const sessions = computed(() => (booking.value?.sessions ?? []).map((s) => ({ id: s.id, day: dayLabel(s.date) })))
 
 // Tabs (owner pick, 16 Nov 2026, like To review): the status, the steps and the buttons stay; the
 // rest is split into Details, Food & IT, Files and History. Files shows while files can still be
@@ -347,20 +326,13 @@ async function reload() {
     <template v-if="booking || preview" #lead><RoomPhoto class="room-thumb" :path="cover" :alt="booking?.room.name_en ?? preview?.room ?? ''" eager /></template>
     <p v-if="failed" class="msg" role="alert">{{ failed }}</p>
     <div v-else-if="booking && (withData || slid)" class="bd" :class="{ late: !withData }">
-      <div class="band" :class="tone">
-        <span class="dot"><component :is="TONE_ICON[tone]" :size="13" :stroke-width="2.5" aria-hidden="true" /></span>
-        <span class="say-status"
-          >{{ statusLabel(booking.display_status) }}<template v-if="statusLine"> · {{ statusLine }}</template></span
-        >
-        <small v-if="sessions.length">{{ sessions.length > 1 ? `${sessions.length} sessions` : sessions[0]!.day }}</small>
-      </div>
-      <StepProgress :steps="history.steps" label="">
+      <BookingTicket :booking="booking" viewer="booker" :steps="history.steps">
         <template v-if="itLine" #right>
           <button type="button" class="it-line" :class="itLine.tone" title="See the IT help" @click="tab = 'services'">
             <component :is="itLine.icon" :size="14" aria-hidden="true" />{{ itLine.text }}
           </button>
         </template>
-      </StepProgress>
+      </BookingTicket>
 
       <div v-if="stopNote" class="callout" :class="stopNote.tone">
         <span class="h">{{ stopNote.head }}</span>
@@ -371,7 +343,7 @@ async function reload() {
       <BookingTabs v-model="tab" :tabs="tabs" class="tab-bar" />
 
       <section v-show="tab === 'details'" id="tabpanel-details" class="pane" role="tabpanel" aria-labelledby="tab-details">
-        <BookingDetails :booking="booking" />
+        <BookingDetails :booking="booking" viewer="booker" />
       </section>
 
       <section v-show="tab === 'services'" id="tabpanel-services" class="pane" role="tabpanel" aria-labelledby="tab-services">
@@ -476,59 +448,17 @@ async function reload() {
   display: grid;
   gap: 18px;
 }
-/* Full width right under the photo (it cancels the body's padding): a soft wash of the tone,
-   a filled dot with the icon, the status, and the day at the end. */
-.band {
-  --tone: var(--color-ok);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: -16px calc(-1 * var(--panel-pad, 20px)) 0;
-  padding: 12px var(--panel-pad, 20px);
-  background: color-mix(in srgb, var(--tone) 11%, var(--color-sheet));
-  color: var(--tone);
-  font-size: 13.5px;
-  font-weight: 500;
-}
-.band.bad {
-  --tone: var(--color-crimson);
-}
-.band.wait {
-  --tone: var(--color-warn);
-}
-.band.off {
-  --tone: var(--color-intaglio);
-}
-.band .dot {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--tone);
-  color: var(--color-sheet);
-}
-.band .say-status {
-  min-width: 0;
-}
-.band small {
-  flex: none;
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--color-intaglio);
-}
-/* The IT setup words on the step line's right (owner pick F): a quiet button to Food & IT. */
+/* The IT setup words at the status line's right (owner pick F): a soft button to Food & IT. */
 .it-line {
+  --tone: var(--color-warn);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: -2px -6px;
-  padding: 2px 6px;
+  height: 30px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 6px;
-  background: none;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tone) 10%, var(--color-sheet));
   font: inherit;
   font-size: 12.5px;
   font-weight: 500;
@@ -539,9 +469,11 @@ async function reload() {
   color: var(--color-warn);
 }
 .it-line.ok {
+  --tone: var(--color-ok);
   color: var(--color-ok);
 }
 .it-line.stop {
+  --tone: var(--color-crimson);
   color: var(--color-crimson);
 }
 .it-line:focus-visible {
@@ -550,7 +482,7 @@ async function reload() {
 }
 @media (hover: hover) and (pointer: fine) {
   .it-line:hover {
-    background: var(--color-field-disabled);
+    background: color-mix(in srgb, var(--tone) 16%, var(--color-sheet));
   }
 }
 .callout {
@@ -584,7 +516,7 @@ async function reload() {
   color: var(--color-intaglio);
 }
 .tab-bar {
-  margin-block: -16px -4px;
+  margin-block: 0 -4px;
 }
 .pane {
   display: grid;

@@ -1,67 +1,81 @@
 <script setup lang="ts">
-// One booking (DSH-B02 to B04): details, sessions, services and history. There is no form; the
-// Admin's only changes are the actions the API allows (cancel, and approve or reject as backup
-// reviewer). The door pass shows only when the Admin asks, and only for a confirmed booking.
-import { CalendarArrowDown, CircleAlert, FileText } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+// One booking (DSH-B02 to B04), in the Admin's Bookings, the Food list and Room availability.
+// Look A "Ticket" (owner pick, 21 Dec 2026), the same as My bookings, To review and IT setup: a
+// small room photo by the title, the status and the ticket, then tabs (Details, Food & IT, Files,
+// History). There is no form; the Admin's only changes are the actions the API allows (cancel, and
+// approve or reject as backup reviewer). The foot has one row: Reject and Approve while the Admin
+// can decide, else the calendar file and the slip; the rest is in the ⋯ menu (door pass, copy
+// reference, cancel). The door pass shows only when asked, and only for a confirmed booking.
+import { CalendarArrowDown, Check, CircleX, Copy, FileText, KeyRound, X } from 'lucide-vue-next'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import { api } from '../../api'
 import { adminApprove, adminCancel, adminReject, getAdminActions, getBooking, getBookingIcs, getDoorPass } from '../../api/bookings'
 import { ApiError } from '../../api/errors'
-import { useRequestSlip } from '../../composables/useRequestSlip'
+import { SLIP_LABEL, useRequestSlip } from '../../composables/useRequestSlip'
 import { downloadBlob } from '../../utils/download'
 import type { AdminActionsOut, BookingDetail, DoorPassOut } from '../../api/types'
 import BaseButton from '../../components/base/BaseButton.vue'
+import BookingDetails from '../../components/BookingDetails.vue'
 import BookingFiles from '../../components/BookingFiles.vue'
-import SidePanel from '../../components/base/SidePanel.vue'
-import SecretReveal from '../../components/SecretReveal.vue'
-import BookingActionDialog, { type BookingAction } from './BookingActionDialog.vue'
 import BookingHistory from '../../components/BookingHistory.vue'
+import BookingServices from '../../components/BookingServices.vue'
+import BookingTabs from '../../components/BookingTabs.vue'
+import BookingTicket from '../../components/BookingTicket.vue'
+import PanelMoreMenu, { type MenuItem } from '../../components/PanelMoreMenu.vue'
+import PanelSection from '../../components/PanelSection.vue'
+import RoomPhoto from '../../components/RoomPhoto.vue'
+import SidePanel from '../../components/base/SidePanel.vue'
+import BookingActionDialog, { type BookingAction } from './BookingActionDialog.vue'
 import { useToast } from '../../composables/useToast'
-import { MEETING_TYPE_LABELS, ROUTE_LABELS, statusLabel } from '../../utils/bookingLabels'
+import { buildHistory } from '../../utils/bookingHistory'
+import { statusLabel } from '../../utils/bookingLabels'
 import { confirmText } from '../../utils/reviewQueue'
-import { formatDay, formatPhnomPenh } from '../../utils/time'
+import { formatDay } from '../../utils/time'
 
 // `adminActions` false (a Protocol): no Admin actions are asked for or shown.
-const props = withDefaults(defineProps<{ booking: BookingDetail; adminActions?: boolean }>(), { adminActions: true })
+// `photoPath`: the room's cover, when the page has it (Room availability); else the door tile.
+const props = withDefaults(defineProps<{ booking: BookingDetail; adminActions?: boolean; photoPath?: string | null }>(), {
+  adminActions: true,
+  photoPath: null,
+})
 const emit = defineEmits<{ close: []; changed: [booking: BookingDetail] }>()
 
-type Tab = 'details' | 'sessions' | 'services' | 'history'
+const history = computed(() => buildHistory(props.booking))
+
+type Tab = 'details' | 'services' | 'files' | 'history'
 const tab = ref<Tab>('details')
-const TABS: Array<{ id: Tab; label: () => string }> = [
-  { id: 'details', label: () => 'Details' },
-  { id: 'sessions', label: () => `Sessions ${props.booking.sessions.length}` },
-  { id: 'services', label: () => 'Services' },
-  { id: 'history', label: () => 'History' },
-]
+/** A tab's content is built the first time it is opened, then kept (like My bookings). */
+const built = ref<Set<Tab>>(new Set(['details']))
+watch(tab, (now) => {
+  if (!built.value.has(now)) built.value = new Set([...built.value, now])
+})
+const count = (n: number) => (n ? ` ${n}` : '')
+const hasFiles = computed(() => (props.booking.attachments?.length ?? 0) > 0)
+const tabs = computed(() => {
+  const b = props.booking
+  const services = (b.catering?.packages.length ?? 0) + (b.it?.items.length ?? 0)
+  const list: Array<{ id: Tab; label: string }> = [
+    { id: 'details', label: 'Details' },
+    { id: 'services', label: `Food & IT${count(services)}` },
+  ]
+  if (hasFiles.value) list.push({ id: 'files', label: `Files${count(b.attachments.length)}` })
+  list.push({ id: 'history', label: 'History' })
+  return list
+})
 
 const hhmm = (time: string) => time.slice(0, 5)
-const names = (list: Array<Record<string, unknown>>) => list.map((x) => String(x.name)).join(', ')
 
-/** The booker as copied when the booking was sent (BR-FRM-06). */
-const INFO_LABELS: Array<[string, string]> = [
-  ['name_en', 'Name'],
-  ['name_kh', 'Khmer name'],
-  ['staff_id', 'Staff ID'],
-  ['position', 'Position'],
-  ['division', 'Division'],
-  ['department', 'Department'],
-  ['office', 'Site'],
-  ['email', 'Email'],
-  ['phone', 'Phone'],
-]
-const booker = computed(() =>
-  INFO_LABELS.map(([key, label]) => ({ label, value: props.booking.requester_info[key] as string | null | undefined })),
-)
-
-const IT_STATUS: Record<string, string> = { RECEIVED: 'Received', ASSIGNED: 'Staff assigned', READY: 'Ready' }
-
-// The door pass, fetched only when the eye is pressed; an expired one gets a small tag. Its end
-// time is on the Sessions tab ("Ends …"), so the row stays one line.
+// The door pass, fetched only when asked from the ⋯ menu; an expired one gets a small word.
 const doorPass = ref<DoorPassOut | undefined>(undefined)
-async function revealDoorPass(): Promise<string> {
-  doorPass.value = await getDoorPass(api, props.booking.id)
-  return doorPass.value.passcode
+const passError = ref('')
+async function showDoorPass() {
+  passError.value = ''
+  try {
+    doorPass.value = await getDoorPass(api, props.booking.id)
+  } catch (err) {
+    passError.value = err instanceof ApiError ? err.message : 'Something went wrong.'
+  }
 }
 
 // The Admin's actions (B-33, B-34): the buttons follow what the API allows now, and each
@@ -174,175 +188,86 @@ async function downloadIcs() {
     icsBusy.value = false
   }
 }
+
+async function copyRef() {
+  try {
+    await navigator.clipboard.writeText(props.booking.reference_code)
+    toast.show('Reference copied', props.booking.reference_code)
+  } catch {
+    toast.show('Could not copy', props.booking.reference_code)
+  }
+}
+
+/** The Admin can approve or reject now: those two take the foot, the rest goes in the menu. */
+const deciding = computed(() => !!actions.value && (actions.value.approve || actions.value.reject))
+const menu = computed<MenuItem[]>(() => {
+  const list: MenuItem[] = []
+  if (props.booking.status === 'CONFIRMED' && !doorPass.value) list.push({ label: 'Show door pass', icon: KeyRound, run: showDoorPass })
+  if (deciding.value) list.push({ label: 'Calendar file', icon: CalendarArrowDown, run: downloadIcs })
+  if (deciding.value && slip.hasSlip.value) list.push({ label: SLIP_LABEL, icon: FileText, run: slip.download })
+  list.push({ label: 'Copy reference', icon: Copy, run: copyRef })
+  if (actions.value?.cancel) list.push({ label: 'Cancel booking', icon: CircleX, danger: true, run: () => openStep('cancel') })
+  return list
+})
+const footError = computed(() => icsError.value || slip.error.value || passError.value)
 </script>
 
 <template>
   <SidePanel
     :open="true"
     :title="booking.meeting_title"
-    :subtitle="statusLabel(booking.display_status)"
     :serial="booking.reference_code"
     @close="emit('close')"
   >
-    <div class="tabs" role="tablist" aria-label="Booking">
-      <button
-        v-for="t in TABS"
-        :id="`tab-${t.id}`"
-        :key="t.id"
-        type="button"
-        role="tab"
-        :aria-selected="tab === t.id"
-        :aria-controls="`tabpanel-${t.id}`"
-        @click="tab = t.id"
-      >
-        {{ t.label() }}
-      </button>
+    <template #lead><RoomPhoto class="room-thumb" :path="photoPath ?? null" :alt="booking.room.name_en" /></template>
+    <div class="booking-panel">
+      <BookingTicket :booking="booking" :viewer="adminActions ? 'admin' : 'staff'" :steps="history.steps" />
+
+      <BookingTabs v-model="tab" :tabs="tabs" class="tab-bar" />
+
+      <section v-show="tab === 'details'" id="tabpanel-details" role="tabpanel" aria-labelledby="tab-details">
+        <BookingDetails :booking="booking" viewer="staff" />
+      </section>
+
+      <section v-show="tab === 'services'" id="tabpanel-services" role="tabpanel" aria-labelledby="tab-services">
+        <BookingServices v-if="built.has('services')" :booking="booking" viewer="staff" />
+      </section>
+
+      <section v-if="hasFiles" v-show="tab === 'files'" id="tabpanel-files" role="tabpanel" aria-labelledby="tab-files">
+        <PanelSection v-if="built.has('files')" title="Files">
+          <BookingFiles :booking-id="booking.id" :files="booking.attachments" />
+        </PanelSection>
+      </section>
+
+      <section v-show="tab === 'history'" id="tabpanel-history" role="tabpanel" aria-labelledby="tab-history">
+        <PanelSection v-if="built.has('history')" title="History"><BookingHistory :booking="booking" :bar="false" /></PanelSection>
+      </section>
     </div>
-
-    <section v-show="tab === 'details'" id="tabpanel-details" role="tabpanel" aria-labelledby="tab-details">
-      <dl class="details">
-        <div>
-          <dt>Room</dt>
-          <dd>
-            <RouterLink class="room" :to="{ name: 'home', query: { room: String(booking.room.id) } }">
-              <span class="kh">{{ booking.room.name_kh }}</span>
-              <span class="en">{{ booking.room.name_en }} · {{ booking.room.location.name_en }}</span>
-            </RouterLink>
-          </dd>
-        </div>
-        <div><dt>Route</dt><dd>{{ ROUTE_LABELS[booking.route] ?? booking.route }}</dd></div>
-        <div><dt>Meeting type</dt><dd>{{ MEETING_TYPE_LABELS[booking.meeting_type] ?? booking.meeting_type }}</dd></div>
-        <div><dt>Purpose</dt><dd class="wrap" :class="{ none: !booking.meeting_purpose }">{{ booking.meeting_purpose || 'None' }}</dd></div>
-        <div><dt>Attendees</dt><dd class="mono">{{ booking.attendees }}</dd></div>
-        <div v-if="booking.private_justification"><dt>Why private</dt><dd class="wrap">{{ booking.private_justification }}</dd></div>
-        <div>
-          <dt>Participants</dt>
-          <dd :class="{ none: !booking.participant_emails.length }">
-            <template v-if="booking.participant_emails.length">
-              <span v-for="email in booking.participant_emails" :key="email" class="line">{{ email }}</span>
-            </template>
-            <template v-else>None</template>
-          </dd>
-        </div>
-        <div v-if="booking.status === 'CONFIRMED'" class="secret-row">
-          <dt>Door pass</dt>
-          <dd class="door-pass">
-            <SecretReveal label="door pass" :reveal="revealDoorPass" @hide="doorPass = undefined">
-              <template #extra>
-                <span v-if="doorPass?.expired" class="expired">Expired</span>
-              </template>
-            </SecretReveal>
-          </dd>
-        </div>
-      </dl>
-
-      <h3>Booker</h3>
-      <dl class="details">
-        <div v-for="row in booker" :key="row.label">
-          <dt>{{ row.label }}</dt>
-          <dd :class="{ none: !row.value, kh: row.label === 'Khmer name' }">{{ row.value || 'None' }}</dd>
-        </div>
-        <div><dt>Sent</dt><dd class="mono">{{ formatPhnomPenh(booking.created_at) }}</dd></div>
-      </dl>
-
-      <template v-if="booking.attachments?.length">
-        <h3>Files</h3>
-        <BookingFiles :booking-id="booking.id" :files="booking.attachments" />
-      </template>
-    </section>
-
-    <section v-show="tab === 'sessions'" id="tabpanel-sessions" role="tabpanel" aria-labelledby="tab-sessions">
-      <ul class="sessions">
-        <li v-for="s in booking.sessions" :key="s.id">
-          <span>{{ formatDay(s.date) }}</span>
-          <span class="mono">{{ hhmm(s.start_time) }}–{{ hhmm(s.end_time) }}</span>
-        </li>
-      </ul>
-      <p class="ends">Ends {{ formatDay(booking.last_end.date) }} {{ hhmm(booking.last_end.time) }}</p>
-    </section>
-
-    <section v-show="tab === 'services'" id="tabpanel-services" role="tabpanel" aria-labelledby="tab-services">
-      <h3>Food</h3>
-      <p v-if="!booking.catering" class="none">No food ordered.</p>
-      <dl v-else class="details">
-        <div><dt>Packages</dt><dd>{{ names(booking.catering.packages) }}</dd></div>
-        <div>
-          <dt>Delivery</dt>
-          <dd v-if="booking.session_count > 1" class="delivery">At the start of every session ({{ booking.session_count }} times)</dd>
-          <dd v-else>{{ formatDay(booking.catering.delivery_date) }} {{ hhmm(booking.catering.delivery_time) }}</dd>
-        </div>
-        <div><dt>Remarks</dt><dd class="wrap" :class="{ none: !booking.catering.remarks }">{{ booking.catering.remarks || 'None' }}</dd></div>
-        <div><dt>Protocol notes</dt><dd class="wrap" :class="{ none: !booking.catering.approver_notes }">{{ booking.catering.approver_notes || 'None' }}</dd></div>
-        <div v-if="booking.catering.decided_at">
-          <dt>Approved</dt>
-          <dd>{{ booking.catering.decided_by?.name_en ?? 'Unknown' }} · <span class="mono">{{ formatPhnomPenh(booking.catering.decided_at) }}</span></dd>
-        </div>
-      </dl>
-
-      <h3>IT help</h3>
-      <p v-if="!booking.it" class="none">No IT help asked.</p>
-      <dl v-else class="details">
-        <div><dt>Items</dt><dd>{{ names(booking.it.items) }}</dd></div>
-        <div><dt>Special needs</dt><dd class="wrap" :class="{ none: !booking.it.special_requirements }">{{ booking.it.special_requirements || 'None' }}</dd></div>
-        <div><dt>Status</dt><dd>{{ IT_STATUS[booking.it.status] ?? booking.it.status }}</dd></div>
-        <div>
-          <dt>Staff</dt>
-          <dd :class="{ none: !booking.it.staff.length }">{{ booking.it.staff.map((s) => s.name_en).join(', ') || 'None yet' }}</dd>
-        </div>
-        <div><dt>Technician notes</dt><dd class="wrap" :class="{ none: !booking.it.technician_notes }">{{ booking.it.technician_notes || 'None' }}</dd></div>
-        <div v-if="booking.it.forwarded_at"><dt>Sent to IT</dt><dd class="mono">{{ formatPhnomPenh(booking.it.forwarded_at) }}</dd></div>
-        <div v-if="booking.it.assigned_at"><dt>Assigned</dt><dd class="mono">{{ formatPhnomPenh(booking.it.assigned_at) }}</dd></div>
-        <div v-if="booking.it.ready_at"><dt>Ready</dt><dd class="mono">{{ formatPhnomPenh(booking.it.ready_at) }}</dd></div>
-      </dl>
-    </section>
-
-    <section v-show="tab === 'history'" id="tabpanel-history" role="tabpanel" aria-labelledby="tab-history">
-      <BookingHistory :booking="booking" />
-    </section>
-
-    <div v-if="icsError || slip.error.value" class="summary" role="alert">
-      <CircleAlert aria-hidden="true" />
-      <b>{{ icsError || slip.error.value }}</b>
-    </div>
-
-    <template #actions>
-      <!-- Not a decision, so it sits by the X and the foot keeps one row (owner, 5 Nov 2026). -->
-      <button
-        type="button"
-        class="icon-btn"
-        aria-label="Calendar file"
-        title="Download the calendar file"
-        :disabled="icsBusy"
-        :aria-busy="icsBusy ? 'true' : undefined"
-        @click="downloadIcs"
-      >
-        <CalendarArrowDown aria-hidden="true" />
-      </button>
-      <button
-        v-if="slip.hasSlip.value"
-        type="button"
-        class="icon-btn"
-        aria-label="Request slip"
-        title="Download the request slip (Word)"
-        :disabled="slip.busy.value"
-        :aria-busy="slip.busy.value ? 'true' : undefined"
-        @click="slip.download"
-      >
-        <FileText aria-hidden="true" />
-      </button>
-    </template>
 
     <template #foot>
-      <!-- Two groups that share one row when they fit; on a narrow panel the decisions move
-           to their own row above, so no button is ever pushed out of the panel. -->
-      <div class="booking-foot">
-        <div class="foot-group">
-          <BaseButton variant="quiet" @click="emit('close')">Close</BaseButton>
+      <div class="foot">
+        <p v-if="footError" class="foot-error" role="alert">{{ footError }}</p>
+        <div v-if="doorPass" class="pass">
+          <KeyRound :size="16" aria-hidden="true" />
+          <span class="pass-label">Door pass</span>
+          <span class="pass-code">{{ doorPass.passcode }}</span>
+          <span v-if="doorPass.expired" class="expired">Expired</span>
+          <button type="button" class="round" aria-label="Hide door pass" title="Hide" @click="doorPass = undefined">
+            <X :size="15" aria-hidden="true" />
+          </button>
         </div>
-        <div v-if="actions && (actions.cancel || actions.reject || actions.approve)" class="foot-group decide">
-          <BaseButton v-if="actions.cancel" variant="quiet" class="danger" @click="openStep('cancel')">Cancel booking</BaseButton>
-          <BaseButton v-if="actions.reject" @click="openStep('reject')">Reject</BaseButton>
-          <BaseButton v-if="actions.approve" variant="primary" @click="openStep('approve')">Approve</BaseButton>
+        <div class="panel-foot-row">
+          <template v-if="deciding">
+            <BaseButton v-if="actions?.reject" variant="danger" @click="openStep('reject')">Reject</BaseButton>
+            <BaseButton v-if="actions?.approve" variant="ink" @click="openStep('approve')"><Check aria-hidden="true" />Approve</BaseButton>
+          </template>
+          <template v-else>
+            <BaseButton variant="ink" :busy="icsBusy" @click="downloadIcs"><CalendarArrowDown aria-hidden="true" />Calendar file</BaseButton>
+            <BaseButton v-if="slip.hasSlip.value" class="kh" :busy="slip.busy.value" :aria-label="SLIP_LABEL" @click="slip.download">
+              <FileText aria-hidden="true" />{{ SLIP_LABEL }}
+            </BaseButton>
+          </template>
+          <PanelMoreMenu :items="menu" />
         </div>
       </div>
     </template>
@@ -372,130 +297,73 @@ async function downloadIcs() {
 </template>
 
 <style scoped>
-.tabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--color-rule);
-}
-.tabs button {
-  margin-bottom: -1px;
-  padding: 8px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--color-intaglio);
-  font-size: 13px;
-  cursor: pointer;
-}
-.tabs button[aria-selected='true'] {
-  border-bottom-color: var(--color-crimson);
-  color: var(--color-ink);
-  font-weight: 500;
-}
-h3 {
-  margin: 20px 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-}
-section > h3:first-child {
-  margin-top: 0;
-}
-.details {
-  margin: 0;
-}
-.details > div {
-  display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--color-rule);
-}
-.details dt {
-  font-size: 12.5px;
-  color: var(--color-intaglio);
-}
-.details dd {
-  margin: 0;
-  font-size: 13.5px;
-  overflow-wrap: anywhere;
-}
-.room {
-  color: inherit;
-  text-decoration: none;
-}
-.room:hover .en {
-  text-decoration: underline;
-}
-.kh {
-  display: block;
-  font-family: var(--font-kh);
-  font-weight: 500;
-}
-.en {
-  display: block;
-  font-size: 12.5px;
-  color: var(--color-intaglio);
-}
-.line {
-  display: block;
-}
-.wrap {
-  white-space: pre-line;
-}
-.none {
-  margin: 0;
-  color: var(--color-ink-off);
-  font-size: 13px;
-}
-.details > .secret-row {
-  align-items: center;
-  padding: 4px 0;
-}
-.expired {
+/* Look A "Ticket" (owner pick, 21 Dec 2026): the same as My bookings, To review and IT setup. */
+.room-thumb {
   flex: none;
-  padding: 0 5px;
-  line-height: 18px;
-  border: 1px solid var(--color-crimson);
-  border-radius: 6px;
-  color: var(--color-crimson);
-  font-size: 11px;
-  font-weight: 500;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
 }
-.sessions {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--color-rule);
+.booking-panel {
+  display: grid;
+  gap: 18px;
 }
-.sessions li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--color-rule);
-  font-size: 13.5px;
+.tab-bar {
+  margin-block: 0 -4px;
 }
-.ends {
-  margin: 12px 0 0;
-  font-size: 12.5px;
-  color: var(--color-intaglio);
-}
-.booking-foot {
-  display: flex;
+.foot {
+  display: grid;
   flex: 1;
-  flex-wrap: wrap-reverse;
   gap: 8px;
   min-width: 0;
 }
-.foot-group {
-  display: flex;
-  gap: 8px;
-}
-.foot-group.decide {
-  margin-left: auto;
-}
-.danger {
+.foot-error {
+  margin: 0;
+  font-size: 13px;
   color: var(--color-crimson);
+}
+/* The door pass, asked from the ⋯ menu: one quiet row over the buttons. */
+.pass {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: var(--color-paper);
+  color: var(--color-intaglio);
+  font-size: 13px;
+}
+.pass-label {
+  white-space: nowrap;
+}
+.pass-code {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.expired {
+  color: var(--color-crimson);
+  font-size: 12.5px;
+}
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.round:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 </style>

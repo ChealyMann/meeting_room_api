@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'quiet' | 'danger'
+    variant?: 'primary' | 'secondary' | 'quiet' | 'danger' | 'ink'
     busy?: boolean
     disabled?: boolean
     type?: 'button' | 'submit' | 'reset'
