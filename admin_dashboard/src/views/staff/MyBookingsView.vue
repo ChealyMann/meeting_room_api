@@ -426,8 +426,8 @@ function pickTab(next: 'soon' | 'past') {
                   <li><MapPin aria-hidden="true" /><span class="cut">{{ roomLine(nextOne) }}</span></li>
                 </ul>
                 <div class="next-actions">
-                  <button type="button" class="btn primary pill" @pointerdown.passive="prefetchBooking(nextOne.id)" @click="openBooking(nextOne.id)">Open booking</button>
-                  <a v-if="mapSearchUrl(nextOne.room.map_query)" class="btn pill" :href="mapSearchUrl(nextOne.room.map_query)!" target="_blank" rel="noopener"
+                  <button type="button" class="btn primary pill next-open" @pointerdown.passive="prefetchBooking(nextOne.id)" @click="openBooking(nextOne.id)">Open booking</button>
+                  <a v-if="mapSearchUrl(nextOne.room.map_query)" class="btn pill next-map" :href="mapSearchUrl(nextOne.room.map_query)!" target="_blank" rel="noopener"
                     ><Navigation aria-hidden="true" />Get directions</a
                   >
                 </div>
@@ -891,7 +891,7 @@ function pickTab(next: 'soon' | 'past') {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 56px;
+  min-height: 50px;
   border-bottom: 1px solid var(--color-rule);
 }
 .ph-tabs {
@@ -1152,8 +1152,16 @@ function pickTab(next: 'soon' | 'past') {
 }
 /* The next meeting: the room's photo inset 8px (radius 18 - 8 = 10, concentric), then the
    meeting, then Open booking and Get directions (stacked under 360px). */
+/* The whole card opens the booking (owner, 21 Dec 2026): Open booking's tap area covers the card,
+   Get directions sits above it. The card presses in as one piece, and lifts only under a mouse. */
 .next-card {
+  position: relative;
   overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
   border: 1px solid var(--color-rule);
   border-radius: 18px;
   background: var(--color-sheet);
@@ -1241,6 +1249,31 @@ function pickTab(next: 'soon' | 'past') {
 }
 .next-actions .btn:only-child {
   grid-column: 1 / -1;
+}
+.next-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+/* The button itself never moves (a moved button would take its tap area with it): the card does. */
+.next-actions .next-open:active {
+  transform: none;
+}
+.next-card:has(.next-open:active) {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
+}
+.next-map {
+  position: relative;
+  z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .next-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-rule-strong);
+    transition-duration: 180ms;
+  }
 }
 /* A day: the date on the left (as a calendar app; today in a crimson circle), its cards on the right. */
 .ph-day {

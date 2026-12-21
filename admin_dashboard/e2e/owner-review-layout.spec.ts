@@ -102,7 +102,8 @@ test('a Room owner lands on To review, sees only their menu, with the waiting co
   await signedIn(page, '/')
 
   await expect(page).toHaveURL(/\/owner-review$/)
-  await expect(page.locator('nav a .label')).toHaveText(['Find a room', 'My bookings', 'To review', 'Bookings'])
+  // Every Staff user, a room owner too, sees Room availability (owner, 21 Dec 2026).
+  await expect(page.locator('nav a .label')).toHaveText(['Find a room', 'My bookings', 'To review', 'Bookings', 'Room availability'])
   await expect(page.locator('nav a[href="/owner-review"] .wait')).toHaveText('3')
   await expect(page.locator('.rail .brand-text span')).toHaveText('Room owner')
 })

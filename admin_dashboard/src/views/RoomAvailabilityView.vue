@@ -1180,7 +1180,7 @@ async function decide() {
     gap: 8px;
   }
   .phone-bar {
-    margin: 14px 0 8px;
+    margin: 0 0 8px;
   }
   .filters-btn,
   .round {

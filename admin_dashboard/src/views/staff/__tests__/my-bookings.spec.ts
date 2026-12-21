@@ -872,6 +872,8 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
   it('Open booking opens the next meeting; Get directions shows only when the office has a map', async () => {
     let w = await open()
     expect(next(w).find('a.btn').exists()).toBe(false)
+    // Open booking's tap area covers the whole card (the CSS), so a tap anywhere on it opens the booking.
+    expect(next(w).get('button.btn').classes()).toContain('next-open')
     await next(w).get('button.btn').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query.booking).toBe('7')
