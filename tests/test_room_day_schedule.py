@@ -61,6 +61,44 @@ def test_private_booking_is_masked_like_the_room_schedule(
     assert same.json()["items"][0] == item
 
 
+def test_says_who_may_open_each_booking(
+    client, frozen, make_user, make_bookable_room, make_booking, auth_headers
+):
+    """Room availability for Staff (owner, 21 Dec 2026): a shared booking shows to every Staff
+    user, but only those who may open it (GET /bookings/{id}) get `can_open`; the booker also
+    gets `is_mine`."""
+    owner = make_user(roles=["ROOM_OWNER"])
+    room = make_bookable_room(owner=owner)
+    booker = make_user(roles=["STAFF"])
+    make_booking(room, booker, status=BookingStatus.CONFIRMED, sessions=one_hour(1))
+
+    def item(user):
+        query = f"{URL}?date={day(1)}&room_ids={room.id}"
+        return by_room(client.get(query, headers=auth_headers(user)))[room.id][0]
+
+    seen = {
+        name: (item(user)["can_open"], item(user)["is_mine"], item(user)["is_masked"])
+        for name, user in (
+            ("booker", booker),
+            ("other staff", make_user(roles=["STAFF"])),
+            ("room owner", owner),
+            ("admin", make_user(roles=["ADMIN"])),
+        )
+    }
+    assert seen == {
+        "booker": (True, True, False),
+        "other staff": (False, False, False),
+        "room owner": (True, False, False),
+        "admin": (True, False, False),
+    }
+    # What it promises: the booking opens for the booker, not for another Staff user.
+    booking_id = item(booker)["booking_id"]
+    other = make_user(roles=["STAFF"])
+    opened = client.get(f"/api/v1/bookings/{booking_id}", headers=auth_headers(booker))
+    refused = client.get(f"/api/v1/bookings/{booking_id}", headers=auth_headers(other))
+    assert (opened.status_code, refused.status_code) == (200, 404)
+
+
 def test_cancelled_booking_does_not_block(
     client, frozen, make_user, make_bookable_room, make_booking, auth_headers
 ):

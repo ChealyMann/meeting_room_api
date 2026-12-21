@@ -152,6 +152,8 @@ def test_item_shape_in_shared_room(
         "requester_name": booker.name_en,
         "status": "CONFIRMED",
         "is_masked": False,
+        "can_open": False,
+        "is_mine": False,
     }
 
 
@@ -173,6 +175,8 @@ def test_private_masked_for_staff(
         "requester_name": None,
         "status": "CONFIRMED",
         "is_masked": True,
+        "can_open": False,
+        "is_mine": False,
     }
 
 

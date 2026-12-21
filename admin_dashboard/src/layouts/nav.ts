@@ -60,7 +60,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'My tasks', icon: 'list-checks', route: 'my-tasks', roles: ['IT_STAFF'] },
       { label: 'Bookings', icon: 'calendar-check', route: 'bookings', roles: ['ADMIN', 'PROTOCOL', 'ROOM_OWNER'] },
       { label: 'Food list', icon: 'utensils-crossed', route: 'food-list', roles: ['ADMIN', 'PROTOCOL'] },
-      { label: 'Room availability', icon: 'calendar-range', route: 'room-availability', roles: ['ADMIN', 'PROTOCOL'] },
+      // Staff too since 21 Dec 2026 (owner): every room's day, to see what is free now or later.
+      { label: 'Room availability', icon: 'calendar-range', route: 'room-availability', roles: ['ADMIN', 'PROTOCOL', 'STAFF'] },
       { label: 'Rooms', icon: 'door-open', route: 'home' },
     ],
   },
@@ -178,8 +179,10 @@ export function navIcon(route: unknown, roles: string[] = []): Component | undef
   return item ? NAV_ICONS[item.icon] : undefined
 }
 
-/** The short words of the phone's bottom bar, so five tabs fit (owner pick A, 9 Dec 2026). */
+/** The short words of the phone's bottom bar, so five tabs fit (owner pick A, 9 Dec 2026). A Staff
+ *  user's bar says "Free rooms", so it is not read as Find a room (owner, 21 Dec 2026). */
 const TAB_WORDS: Record<string, string> = { 'food-list': 'Food', 'room-availability': 'Rooms' }
+const STAFF_TAB_WORDS: Record<string, string> = { 'room-availability': 'Free rooms' }
 
 /** The tabs of the phone's bottom bar, or null when this person keeps the menu drawer: only
  *  someone with one role gets the bar (owner, 9 Dec 2026), and never the Admin, whose many pages
@@ -188,5 +191,6 @@ export function bottomTabsFor(roles: string[]): NavItem[] | null {
   if (roles.length !== 1 || roles[0] === 'ADMIN') return null
   const items = navFor(roles).flatMap((group) => group.items.filter((item) => item.route))
   if (!items.length) return null
-  return items.map((item) => ({ ...item, label: TAB_WORDS[item.route!] ?? item.label }))
+  const words = roles[0] === 'STAFF' ? { ...TAB_WORDS, ...STAFF_TAB_WORDS } : TAB_WORDS
+  return items.map((item) => ({ ...item, label: words[item.route!] ?? item.label }))
 }

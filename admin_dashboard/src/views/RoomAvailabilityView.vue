@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // Room availability (spec 2026-11-17-room-availability-design, owner pick 17 Nov 2026): every
-// room's day on one page for the Protocol (their province) and the Admin (every room). Calm look A
+// room's day on one page for the Protocol (their province) and the Admin (every room); since 21 Dec
+// 2026 also for every Staff user, to see which rooms are free now or later (owner). Calm look A
 // (owner, 17 Nov 2026: "clean and minimal", photos kept, no note or guide on top): the Food list's
 // day buttons, one filter row (Free at, search, building), then one row per room: photo and name,
 // one status said once, and its day bar (white open hours, grey past, blank closed, a red Now line). No summary numbers above the table (owner,
 // twice). The day lives in the address (?date=2026-11-04; none = today).
 // Hover a booking for its title, times and booker; click it for its drawer (?booking=ID): a booking
 // waiting for Protocol opens the To review panel with Approve and Reject, anything else the Bookings
-// drawer, like the Food list.
+// drawer, like the Food list. Only a booking the reader may open opens (the API says so per block,
+// `can_open`); a tap on any other shows its title, times and booker, as a hover does. A Staff
+// user's own booking opens in My bookings, where they can cancel it and see the door pass.
 import { ChevronLeft, ChevronRight, CircleAlert, UserLock } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -95,11 +98,13 @@ const loading = ref(false)
 const error = ref('')
 let latest = 0
 
-/** Active rooms the reader looks after: the Protocol's province, or every room for the Admin. */
-const myRooms = computed(() => {
-  const province = session.user?.province?.code ?? null
-  return (rooms.value ?? []).filter((r) => r.is_active && (session.isAdmin || r.province.code === province))
-})
+/** The Admin and the Protocol look after the rooms here; everyone else (Staff, and a room owner or
+ *  IT user who is also Staff) comes to find a free room. */
+const looksAfter = computed(() => session.isAdmin || session.roleCodes.includes('PROTOCOL'))
+/** The rooms to show. The API already gives only the rooms the reader may see (their province, a
+ *  room owner's own rooms, every room for the Admin). The Admin and the Protocol see every active
+ *  room; the others only rooms they can book (owner, 21 Dec 2026), as on Find a room. */
+const myRooms = computed(() => (rooms.value ?? []).filter((r) => r.is_active && (looksAfter.value || r.is_bookable)))
 
 /** `quiet` (only a real `true`): the live refresh — no spinner, a failure keeps what is shown. */
 async function load(quietRefresh?: unknown) {
@@ -235,6 +240,9 @@ const WAITING_FOR: Record<string, string> = { PENDING_PROTOCOL: 'Waiting for Pro
 const tip = ref<{ item: Item; left: number; top: number; below: boolean } | null>(null)
 function showTip(item: Item, event: Event) {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  tipFor(item, box)
+}
+function tipFor(item: Item, box: DOMRect) {
   const below = box.top < 90
   tip.value = { item, left: Math.max(8, Math.min(box.left, window.innerWidth - 268)), top: below ? box.bottom + 8 : box.top - 8, below }
 }
@@ -242,11 +250,31 @@ const hideTip = () => (tip.value = null)
 
 // --- The drawer (?booking=ID) -------------------------------------------------------------
 const panel = usePanelParam('booking')
-const { record: openBooking, load: loadOpen } = usePanelRecord(panel.id, (id) => getBooking(api, id))
-function open(item: Item) {
+const { record: openBooking, error: openError, load: loadOpen } = usePanelRecord(panel.id, (id) => getBooking(api, id))
+function open(item: Item, event: Event) {
+  // A phone has no hover: a booking that does not open shows its card on a tap instead.
+  if (item.booking_id === null || !item.can_open) {
+    tipFor(item, (event.currentTarget as HTMLElement).getBoundingClientRect())
+    // A phone does not move focus on a tap, so blur never hides it: the next tap or scroll does.
+    setTimeout(() => {
+      document.addEventListener('pointerdown', hideTip, { once: true, capture: true })
+      document.addEventListener('scroll', hideTip, { once: true, capture: true })
+    })
+    return
+  }
   hideTip()
-  if (item.booking_id !== null && !item.is_masked) panel.open(item.booking_id)
+  if (item.is_mine && !looksAfter.value) {
+    void router.push({ name: 'my-bookings', query: { booking: String(item.booking_id) } })
+    return
+  }
+  panel.open(item.booking_id)
 }
+// A link to a booking the reader may not open (or one that is gone): say so, and close it.
+watch(openError, (message) => {
+  if (!message) return
+  toast.show("You can't open this booking", 'It is not yours, or it was removed.')
+  panel.close()
+})
 /** A Protocol decides a booking waiting for Protocol right here; anything else is read in the drawer. */
 const canDecide = computed(() => openBooking.value?.display_status === 'PENDING_PROTOCOL' && session.roleCodes.includes('PROTOCOL'))
 const coverOf = (roomId: number) => rooms.value?.find((r) => r.id === roomId)?.cover_photo?.url ?? null
@@ -411,13 +439,13 @@ async function decide() {
                 :class="[blockKind(it), { done: ended(it) }]"
                 :style="span(it)"
                 :data-booking="it.booking_id ?? undefined"
-                :aria-disabled="it.is_masked || undefined"
+                :aria-disabled="!it.can_open || undefined"
                 :aria-describedby="tip && tip.item === it ? 'room-tip' : undefined"
                 @mouseenter="showTip(it, $event)"
                 @mouseleave="hideTip"
                 @focus="showTip(it, $event)"
                 @blur="hideTip"
-                @click="open(it)"
+                @click="open(it, $event)"
               >
                 <b>{{ it.is_masked ? 'Private booking' : it.title }}</b>
                 <span class="when mono">{{ hhmm(it.start_time) }}–{{ hhmm(it.end_time) }}</span>
@@ -805,7 +833,11 @@ async function decide() {
     transform 160ms var(--ease-out-quint),
     box-shadow 160ms ease;
 }
-.block:not(.masked):hover,
+/* A booking the reader may not open does not lift: a tap only shows its card. */
+.block[aria-disabled='true'] {
+  cursor: default;
+}
+.block:not([aria-disabled='true']):hover,
 .block:focus-visible {
   z-index: 3;
   transform: translateY(-1px);

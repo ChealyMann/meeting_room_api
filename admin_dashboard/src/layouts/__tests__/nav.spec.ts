@@ -28,7 +28,9 @@ describe('navFor', () => {
   })
 
   it('gives a Room owner To review and Bookings', () => {
-    expect(shape(['ROOM_OWNER', 'STAFF'])).toEqual([{ title: 'Daily', items: ['find-room', 'my-bookings', 'owner-review', 'bookings'] }])
+    expect(shape(['ROOM_OWNER', 'STAFF'])).toEqual([
+      { title: 'Daily', items: ['find-room', 'my-bookings', 'owner-review', 'bookings', 'room-availability'] },
+    ])
     expect(navFor(['ROOM_OWNER'])[0]!.items[0]).toMatchObject({ label: 'To review', icon: 'inbox' })
   })
 
@@ -45,10 +47,17 @@ describe('navFor', () => {
     for (const item of navFor(['IT_LEAD', 'IT_STAFF'])[0]!.items) expect(NAV_ICONS[item.icon]).toBeDefined()
   })
 
-  it('gives Staff Find a room and My bookings, with icons', () => {
-    expect(shape(['STAFF'])).toEqual([{ title: 'Daily', items: ['find-room', 'my-bookings'] }])
+  it('gives Staff Find a room, My bookings and Room availability, with icons', () => {
+    expect(shape(['STAFF'])).toEqual([{ title: 'Daily', items: ['find-room', 'my-bookings', 'room-availability'] }])
     for (const item of navFor(['STAFF'])[0]!.items) expect(NAV_ICONS[item.icon]).toBeDefined()
-    expect(navFor(['STAFF'])[0]!.items.map((item) => item.label)).toEqual(['Find a room', 'My bookings'])
+    expect(navFor(['STAFF'])[0]!.items.map((item) => item.label)).toEqual(['Find a room', 'My bookings', 'Room availability'])
+  })
+
+  it('shows Room availability once to someone with several roles that see it (owner, 21 Dec 2026)', () => {
+    for (const roles of [['PROTOCOL', 'STAFF'], ['ADMIN', 'STAFF'], ['PROTOCOL', 'ROOM_OWNER', 'STAFF'], ['IT_LEAD', 'STAFF']]) {
+      const routes = navFor(roles).flatMap((group) => group.items.map((item) => item.route))
+      expect(routes.filter((route) => route === 'room-availability'), roles.join('+')).toHaveLength(1)
+    }
   })
 
   it('gives anyone else nothing', () => {
@@ -96,7 +105,8 @@ describe('parentItem', () => {
 describe('the phone’s bottom bar (owner pick A, 9 Dec 2026)', () => {
   const words = (roles: string[]) => bottomTabsFor(roles)?.map((t) => t.label) ?? null
   it('gives each one-role person their menu pages as tabs, in the menu’s order', () => {
-    expect(words(['STAFF'])).toEqual(['Find a room', 'My bookings'])
+    // Staff read "Free rooms", so it is not taken for Find a room; Protocol keeps "Rooms".
+    expect(words(['STAFF'])).toEqual(['Find a room', 'My bookings', 'Free rooms'])
     expect(words(['PROTOCOL'])).toEqual(['To review', 'Bookings', 'Food', 'Rooms'])
     expect(words(['ROOM_OWNER'])).toEqual(['To review', 'Bookings'])
     expect(words(['IT_LEAD'])).toEqual(['IT setup'])

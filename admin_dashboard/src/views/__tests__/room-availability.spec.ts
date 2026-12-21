@@ -28,6 +28,8 @@ const item = (booking: number, start: string, end: string, title: string, status
   requester_name: 'Sok Dara',
   status,
   is_masked: false,
+  can_open: true,
+  is_mine: false,
   ...extra,
 })
 let day: Record<number, unknown[]>
@@ -64,8 +66,14 @@ beforeEach(() => {
       if (init?.body) bodies.push(String(init.body))
       const one = /^\/api\/v1\/bookings\/(\d+)$/.exec(url.pathname)
       if (one && DETAILS[Number(one[1])]) return json(DETAILS[Number(one[1])])
+      if (one) return json({ error: { code: 'NOT_FOUND', message: 'Booking not found.', fields: {} } }, 404)
       if (/^\/api\/v1\/protocol\/bookings\/71\/(approve|reject)$/.test(url.pathname)) return json({ ...(DETAILS[71] as object), status: 'CONFIRMED' })
-      if (url.pathname === '/api/v1/rooms') return json({ items: ROOMS, page: 1, size: 100, total: ROOMS.length })
+      if (url.pathname === '/api/v1/rooms') {
+        // As the API does: the Admin gets every room, anyone else the rooms of their province.
+        const me = useSessionStore()
+        const mine = me.isAdmin ? ROOMS : ROOMS.filter((r) => r.province.code === me.user?.province?.code)
+        return json({ items: mine, page: 1, size: 100, total: mine.length })
+      }
       if (url.pathname === '/api/v1/room-schedule') {
         const ids = (url.searchParams.get('room_ids') ?? '').split(',').map(Number)
         const items = ids.map((id) => ({ room_id: id, items: day[id] ?? [] }))
@@ -326,7 +334,7 @@ describe('RoomAvailabilityView', () => {
   })
 
   it('a masked booking shows Private booking and does not open', async () => {
-    day[13] = [item(0, '14:00', '16:00', 'Private booking', 'CONFIRMED', { booking_id: null, reference_code: null, requester_name: null, is_masked: true })]
+    day[13] = [item(0, '14:00', '16:00', 'Private booking', 'CONFIRMED', { booking_id: null, reference_code: null, requester_name: null, is_masked: true, can_open: false })]
     const { wrapper, router } = await mountAt('/room-availability')
     const block = wrapper.get('[data-room="13"] .block')
 
@@ -475,11 +483,96 @@ describe('RoomAvailabilityView', () => {
     expect(pickerText('free-at')).toBe('10:30')
   })
 
-  it('is in the Daily group of the sidebar after Food list, for Admin and Protocol', () => {
+  it('is in the Daily group of the sidebar after Food list, for Admin, Protocol and Staff', () => {
     const daily = NAV_GROUPS.find((g) => g.title === 'Daily')!
     const routes = daily.items.map((i) => i.route)
     expect(routes.indexOf('room-availability')).toBe(routes.indexOf('food-list') + 1)
     const entry = daily.items.find((i) => i.route === 'room-availability')!
-    expect([entry.label, entry.roles]).toEqual(['Room availability', ['ADMIN', 'PROTOCOL']])
+    expect([entry.label, entry.roles]).toEqual(['Room availability', ['ADMIN', 'PROTOCOL', 'STAFF']])
+  })
+})
+
+// Staff see the page too (owner, 21 Dec 2026), to find a room free now or later.
+describe('RoomAvailabilityView for Staff', () => {
+  function asStaff(roles = ['STAFF']) {
+    useSessionStore().user = { id: 8, name_en: 'Keo Dara', roles: roles.map((code) => ({ code })), province: { code: 'PHNOM_PENH', name_en: 'Phnom Penh', name_kh: 'x' } } as never
+  }
+  async function mountStaffAt(path: string) {
+    const router: Router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/room-availability', name: 'room-availability', component: RoomAvailabilityView },
+        { path: '/my-bookings', name: 'my-bookings', component: { template: '<div />' } },
+        { path: '/', name: 'home', component: { template: '<div />' } },
+      ],
+    })
+    await router.push(path)
+    const wrapper = mount(RoomAvailabilityView, { global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+    return { wrapper, router }
+  }
+  const bookingReads = () => calls.filter((c) => /^\/api\/v1\/bookings\/\d+$/.test(c))
+
+  it('shows Staff only the rooms they can book; the Protocol still sees every active room', async () => {
+    ROOMS[1] = { ...ROOMS[1]!, is_bookable: false } // its building is closed
+    try {
+      asStaff()
+      const staff = await mountStaffAt('/room-availability?date=2026-11-04')
+      expect(rowIds(staff.wrapper)).toEqual([12])
+      staff.wrapper.unmount()
+
+      asStaff(['PROTOCOL', 'STAFF'])
+      const protocol = await mountStaffAt('/room-availability?date=2026-11-04')
+      expect(rowIds(protocol.wrapper).sort()).toEqual([12, 13])
+    } finally {
+      ROOMS[1] = { ...ROOMS[1]!, is_bookable: true }
+    }
+  })
+
+  it("a tap on someone else's booking shows its card and opens nothing", async () => {
+    asStaff()
+    day[12] = [item(70, '11:00', '12:30', 'Budget review', 'CONFIRMED', { can_open: false })]
+    const { wrapper, router } = await mountStaffAt('/room-availability?date=2026-11-04')
+
+    const block = wrapper.get('[data-room="12"] .block')
+    expect(block.attributes('aria-disabled')).toBe('true')
+    await block.trigger('click')
+    await flushPromises()
+    expect(document.getElementById('room-tip')?.textContent).toContain('Budget review')
+    expect(document.getElementById('room-tip')?.textContent).toContain('Sok Dara')
+    expect(router.currentRoute.value.query.booking).toBeUndefined()
+    expect(bookingReads()).toEqual([])
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('a tap on my own booking opens it in My bookings', async () => {
+    asStaff()
+    day[12] = [item(70, '11:00', '12:30', 'Budget review', 'CONFIRMED', { is_mine: true })]
+    const { wrapper, router } = await mountStaffAt('/room-availability?date=2026-11-04')
+
+    await wrapper.get('[data-room="12"] .block').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('my-bookings')
+    expect(router.currentRoute.value.query.booking).toBe('70')
+  })
+
+  it('a room owner who is also Staff opens a booking of their room here, read only', async () => {
+    asStaff(['ROOM_OWNER', 'STAFF'])
+    const { wrapper } = await mountStaffAt('/room-availability?date=2026-11-04')
+
+    await wrapper.get('[data-room="12"] .block').trigger('click')
+    await flushPromises()
+    expect(bookingReads()).toEqual(['/api/v1/bookings/70'])
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Budget review')
+    expect([...document.querySelectorAll('[role="dialog"] button')].map((b) => b.textContent?.trim())).not.toContain('Approve')
+  })
+
+  it("a link to a booking I may not open says so, and closes", async () => {
+    asStaff()
+    const { router } = await mountStaffAt('/room-availability?date=2026-11-04&booking=555')
+
+    expect(useToast().toasts.value.map((t) => t.title)).toContain("You can't open this booking")
+    expect(router.currentRoute.value.query.booking).toBeUndefined()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 })
