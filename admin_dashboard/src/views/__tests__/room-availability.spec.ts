@@ -576,3 +576,52 @@ describe('RoomAvailabilityView for Staff', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 })
+
+describe('RoomAvailabilityView on a phone (DESIGN.md "Phone")', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
+  })
+  const radio = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.bottom-sheet [role="radio"]')].find((b) => b.textContent?.trim() === name)!
+
+  it('has one row of round controls, the day row and a day line, like Find a room', async () => {
+    const { wrapper } = await mountAt('/room-availability?date=2026-11-05')
+
+    expect(wrapper.find('.row-filters').exists()).toBe(false)
+    expect(wrapper.find('.phone-bar [aria-label="Filters"]').exists()).toBe(true)
+    expect(wrapper.find('.phone-bar .refresh').exists()).toBe(true)
+    expect(wrapper.find('.page-head .refresh').exists()).toBe(false)
+    expect(wrapper.get('.day-head').text()).toContain('Thu 5 Nov · 2 rooms')
+
+    await wrapper.get('.back-today').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.day-head').text()).toMatch(/^Today · \d of 2 free now/)
+    expect(wrapper.find('.back-today').exists()).toBe(false)
+  })
+
+  it('each room card has its own hours, and its status an icon, never a dot', async () => {
+    const { wrapper } = await mountAt('/room-availability?date=2026-11-05')
+
+    expect(wrapper.findAll('[data-room] .row-hours')).toHaveLength(2)
+    expect(wrapper.find('[data-room] .status svg').exists()).toBe(true)
+    expect(wrapper.find('[data-room] .status i').exists()).toBe(false)
+  })
+
+  it('Free at is in the Filters sheet; the button counts it, and Clear sets it back', async () => {
+    const { wrapper } = await mountAt('/room-availability')
+
+    await wrapper.get('.phone-bar [aria-label="Filters"]').trigger('click')
+    await flushPromises()
+    expect(radio('Now').getAttribute('aria-checked')).toBe('true')
+    radio('14:00').click()
+    await flushPromises()
+    expect(rowIds(wrapper)).toEqual([12]) // Board Room waits for approval 14:00–16:00
+    expect(wrapper.get('.day-head').text()).toContain('1 of 2 free at 14:00')
+    expect(wrapper.find('.phone-bar [aria-label="Filters, 1 set"]').exists()).toBe(true)
+    expect(document.querySelector('.sheet-show')?.textContent).toBe('Show 1 room')
+
+    ;(document.querySelector('.sheet-clear') as HTMLButtonElement).click()
+    await flushPromises()
+    expect(radio('Now').getAttribute('aria-checked')).toBe('true')
+    expect(wrapper.find('.phone-bar [aria-label="Filters"]').exists()).toBe(true)
+  })
+})

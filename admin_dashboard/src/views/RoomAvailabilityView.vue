@@ -11,7 +11,7 @@
 // drawer, like the Food list. Only a booking the reader may open opens (the API says so per block,
 // `can_open`); a tap on any other shows its title, times and booker, as a hover does. A Staff
 // user's own booking opens in My bookings, where they can cancel it and see the door pass.
-import { ChevronLeft, ChevronRight, CircleAlert, UserLock } from 'lucide-vue-next'
+import { Ban, CalendarClock, CalendarX, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Hourglass, SlidersHorizontal, UserLock } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -22,6 +22,7 @@ import { listAllRooms } from '../api/references'
 import { getDaySchedule } from '../api/staff'
 import type { BookingDetail, RoomDaySchedule, RoomListItem } from '../api/types'
 import BaseButton from '../components/base/BaseButton.vue'
+import BottomSheet from '../components/base/BottomSheet.vue'
 import DatePicker from '../components/base/DatePicker.vue'
 import EmptyState from '../components/list/EmptyState.vue'
 import ListSearch from '../components/list/ListSearch.vue'
@@ -196,6 +197,30 @@ const shown = computed(() => (at.value === null || showAll.value ? rows.value : 
 const whenWords = computed(() => (freeAt.value === 'now' ? 'now' : at.value === null ? '' : `at ${clockLabel(at.value)}`))
 const notFreeLine = computed(() => `${notFree.value} ${notFree.value === 1 ? 'room is' : 'rooms are'} not free ${whenWords.value}`)
 
+/** Each status with its icon, never a coloured dot (owner rule). */
+const STATUS_ICONS = { free: CircleCheck, booked: CalendarX, waiting: Hourglass, closed: Ban, some: CalendarClock }
+
+// --- A phone (DESIGN.md "Phone"): one row of round controls (search, Filters, refresh), the day
+// row under it, Free at and the building in a Filters sheet, then a day line over the room cards.
+const sheet = ref(false)
+/** How many filters differ from the day's own (Free at, the building): the Filters badge. */
+const filterCount = computed(() => Number(freeAt.value !== defaultFreeAt.value) + Number(!!buildingName.value))
+function clearSheet() {
+  freeAt.value = defaultFreeAt.value
+  buildingName.value = null
+}
+const showLabel = computed(() => `Show ${shown.value.length} room${shown.value.length === 1 ? '' : 's'}`)
+/** "Today · 2 of 3 free now", like Find a room's day line. */
+const dayHead = computed(() => {
+  const all = rows.value.length
+  const free = rows.value.filter((r) => r.until !== null).length
+  return {
+    today: isToday.value,
+    day: isToday.value ? 'Today' : formatDay(day.value).replace(/ \d{4}$/, ''),
+    rest: at.value === null ? `${all} room${all === 1 ? '' : 's'}` : `${free} of ${all} free ${whenWords.value}`,
+  }
+})
+
 /** All buildings: a heading per building with how many of its rooms are free then (or how many
  * rooms on Any time), its rooms below. One building: no heading (the picker says which). */
 const grouped = computed(() => !buildingName.value && buildingItems.value.length > 1)
@@ -350,7 +375,81 @@ async function decide() {
       <RefreshButton v-if="!phone" class="new" :live="live" />
     </div>
 
-    <div class="filters row-filters">
+    <!-- A phone: one row of round controls; Free at and the building open in a sheet. -->
+    <template v-if="phone">
+      <div class="phone-bar" role="search">
+        <ListSearch pill :value="q" label="Search rooms" placeholder="Search" @search="q = $event" />
+        <button
+          type="button"
+          class="btn pill filters-btn"
+          :class="{ on: filterCount > 0 }"
+          :aria-label="filterCount ? `Filters, ${filterCount} set` : 'Filters'"
+          aria-haspopup="dialog"
+          @click="sheet = true"
+        >
+          <SlidersHorizontal aria-hidden="true" /><span v-if="filterCount" class="badge" aria-hidden="true">{{ filterCount }}</span>
+        </button>
+        <RefreshButton pill :live="live" />
+      </div>
+      <div class="day-row" role="group" aria-label="Day">
+        <button type="button" class="btn pill round" aria-label="Previous day" @click="go(addDays(day, -1))">
+          <ChevronLeft aria-hidden="true" />
+        </button>
+        <DatePicker id="rooms-day" label="Day" :model-value="day" @update:model-value="$event && go($event)" />
+        <button type="button" class="btn pill round" aria-label="Next day" @click="go(addDays(day, 1))">
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </div>
+      <BottomSheet :open="sheet" title="Filters" @close="sheet = false">
+        <div class="sheet-groups">
+          <div class="sheet-group">
+            <span id="free-at-pills" class="box-lbl">Free at</span>
+            <div class="pills" role="radiogroup" aria-labelledby="free-at-pills">
+              <button type="button" role="radio" class="btn pill" :class="{ on: freeAt === null }" :aria-checked="freeAt === null" @click="freeAt = null">
+                Any time
+              </button>
+              <button
+                v-for="o in freeAtItems"
+                :key="o.value"
+                type="button"
+                role="radio"
+                class="btn pill"
+                :class="{ on: freeAt === o.value }"
+                :aria-checked="freeAt === o.value"
+                @click="freeAt = String(o.value)"
+              >
+                {{ o.label }}
+              </button>
+            </div>
+          </div>
+          <div v-if="buildingItems.length > 1" class="sheet-group">
+            <span id="building-pills" class="box-lbl">Building</span>
+            <div class="pills" role="radiogroup" aria-labelledby="building-pills">
+              <button type="button" role="radio" class="btn pill" :class="{ on: !buildingName }" :aria-checked="!buildingName" @click="buildingName = null">
+                All buildings
+              </button>
+              <button
+                v-for="b in buildingItems"
+                :key="b.value"
+                type="button"
+                role="radio"
+                class="btn pill"
+                :class="{ on: buildingName === b.value }"
+                :aria-checked="buildingName === b.value"
+                @click="buildingName = String(b.value)"
+              >
+                {{ b.label }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <template #foot>
+          <button type="button" class="sheet-clear" :disabled="!filterCount" @click="clearSheet">Clear</button>
+          <button type="button" class="btn primary sheet-show" @click="sheet = false">{{ showLabel }}</button>
+        </template>
+      </BottomSheet>
+    </template>
+    <div v-else class="filters row-filters">
       <span id="free-at-label" class="free-at-label">Free at</span>
       <SearchPicker
         id="free-at"
@@ -361,8 +460,7 @@ async function decide() {
         :words="FILTER_WORDS.freeAt"
         described-by="free-at-label"
       />
-      <ListSearch :value="q" :pill="phone" label="Search rooms" placeholder="Search room or floor" @search="q = $event" />
-      <RefreshButton v-if="phone" pill class="phone-refresh" :live="live" />
+      <ListSearch :value="q" label="Search rooms" placeholder="Search room or floor" @search="q = $event" />
       <SearchPicker id="room-building" v-model="buildingName" class="narrow" :items="buildingItems" :words="FILTER_WORDS.building" />
       <BaseButton v-if="filtered" variant="quiet" class="clear-filters" @click="clearFilters">Clear filters</BaseButton>
       <!-- The day: one small group on the right instead of a row of buttons (owner, 17 Nov 2026). -->
@@ -379,6 +477,10 @@ async function decide() {
     </div>
 
     <OfflineNote :live="live" />
+    <h2 v-if="phone && rooms && !error && myRooms.length" class="day-head" :class="{ today: dayHead.today }">
+      {{ dayHead.day }}<span> · {{ dayHead.rest }}</span>
+      <button v-if="!isToday" type="button" class="back-today" @click="go(today)">Back to today</button>
+    </h2>
     <div class="sheet">
       <div v-if="error" class="summary load-error" role="alert">
         <CircleAlert aria-hidden="true" />
@@ -432,7 +534,7 @@ async function decide() {
               </div>
             </div>
             <div class="status-cell" role="cell">
-              <span class="status" :class="`s-${row.status.kind}`"><i aria-hidden="true" />{{ row.status.text }}</span>
+              <span class="status" :class="`s-${row.status.kind}`"><component :is="STATUS_ICONS[row.status.kind]" aria-hidden="true" />{{ row.status.text }}</span>
             </div>
             <div class="lane" role="cell" :title="`Open ${hhmm(row.room.start_time)}–${hhmm(row.room.end_time)}`">
               <span v-if="isToday" class="past" :style="{ width: `${lanePct(now)}%` }" />
@@ -458,6 +560,10 @@ async function decide() {
               </button>
               <span v-if="isToday" class="now-line" :style="{ left: `${lanePct(now)}%` }" />
               <span v-if="at !== null && freeAt !== 'now'" class="at-line" :style="{ left: `${lanePct(at)}%` }" />
+            </div>
+            <!-- A phone: each card has its own hours under its bar (the table's head is hidden). -->
+            <div v-if="phone" class="row-hours" aria-hidden="true">
+              <span v-for="(h, i) in HOURS" :key="i">{{ h }}</span>
             </div>
           </div>
           </template>
@@ -660,8 +766,10 @@ async function decide() {
 .trow.head > .hcell {
   padding: 10px 16px 10px 0;
 }
-.trow:not(.head):hover {
-  background: var(--color-row-hover);
+@media (hover: hover) and (pointer: fine) {
+  .trow:not(.head):hover {
+    background: var(--color-row-hover);
+  }
 }
 .hours {
   position: relative;
@@ -738,7 +846,7 @@ async function decide() {
   margin-right: 3px;
   vertical-align: -1px;
 }
-/* One status per row, said once: a dot and its words. */
+/* One status per row, said once: an icon and its words (never a coloured dot). */
 .status-cell {
   padding: 12px;
   min-width: 0;
@@ -746,43 +854,26 @@ async function decide() {
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-size: 13px;
   color: var(--color-intaglio);
 }
-.status i {
+.status svg {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-rule-strong);
+  width: 15px;
+  height: 15px;
 }
 .status.s-free {
   color: var(--color-ok);
 }
-.status.s-free i {
-  background: var(--color-ok);
-}
 .status.s-booked {
   color: var(--color-crimson);
-}
-.status.s-booked i {
-  background: var(--color-crimson);
 }
 .status.s-waiting {
   color: var(--color-warn);
 }
-.status.s-waiting i {
-  width: 6px;
-  height: 6px;
-  border: 1.5px dashed var(--color-warn);
-  background: none;
-}
 .status.s-closed {
   color: var(--color-ink-off);
-}
-.status.s-some i {
-  background: var(--color-intaglio);
 }
 /* The day bar, in the old colors (owner, 17 Nov 2026): green = free, hatched = past, grey = closed. */
 .lane {
@@ -835,15 +926,28 @@ async function decide() {
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
   transition:
     transform 160ms var(--ease-out-quint),
     box-shadow 160ms ease;
 }
-/* A booking the reader may not open does not lift: a tap only shows its card. */
+/* A booking the reader may not open does not lift: a tap only shows its card. The lift is only
+ * for a mouse; a finger gets the press (DESIGN.md "Phone", Touch). */
+@media (hover: hover) and (pointer: fine) {
+  .block:not([aria-disabled='true']):hover {
+    z-index: 3;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(42, 28, 19, 0.12);
+  }
+}
+.block:not([aria-disabled='true']):active {
+  transform: scale(0.98);
+}
 .block[aria-disabled='true'] {
   cursor: default;
 }
-.block:not([aria-disabled='true']):hover,
 .block:focus-visible {
   z-index: 3;
   transform: translateY(-1px);
@@ -999,9 +1103,13 @@ async function decide() {
     grid-row: 1;
   }
 }
-/* A phone (DESIGN.md "Phone"): everything on the page's 12px sides, nothing cut at the right. */
+.row-hours {
+  display: none;
+}
+/* A phone (DESIGN.md "Phone"), like Find a room and My bookings: the page's 12px sides, one row of
+ * round 44px controls, the day row, a day line, then one white card per room. */
 @media (max-width: 760px) {
-  /* No big title (the top bar names the page; screen readers keep it); the day is in the day row. */
+  /* No big title (the top bar names the page; screen readers keep it). */
   .page-head {
     display: contents;
   }
@@ -1016,92 +1124,221 @@ async function decide() {
   .page-head .count {
     display: none;
   }
-  /* Search + refresh, then Free at + building, then the day: each row the full width. */
-  .row-filters {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) var(--size-touch);
+  .phone-bar,
+  .day-row {
+    display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 0;
   }
-  .row-filters > :deep(.search) {
-    grid-column: 1 / 4;
-    grid-row: 1;
+  .phone-bar {
+    margin: 14px 0 8px;
   }
-  .phone-refresh {
-    grid-column: 4;
-    grid-row: 1;
+  .filters-btn,
+  .round {
+    position: relative;
+    flex: none;
+    width: var(--size-touch);
+    padding: 0;
   }
-  .row-filters > .free-at,
-  .row-filters > .narrow {
-    width: auto;
+  .filters-btn svg,
+  .round svg {
+    width: 18px;
+    height: 18px;
+  }
+  .badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: var(--color-crimson-fill);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+  }
+  /* Another day: a way back to today at the end of the day line (44px tall for a finger). */
+  .back-today {
+    margin: -14px -4px -14px auto;
+    min-height: var(--size-touch);
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--color-crimson);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  /* The day: a round pill like the buttons beside it. */
+  .day-row .date-picker {
+    flex: 1;
     min-width: 0;
   }
-  .row-filters > .narrow {
-    grid-column: 3 / 5;
-  }
-  /* Every control one height: the 44px a finger needs. */
-  .row-filters :deep(.trigger) {
+  .day-row :deep(.trigger) {
+    justify-content: center;
+    gap: 8px;
     height: var(--size-touch);
-    min-height: var(--size-touch);
+    padding: 0 16px;
+    border-radius: calc(var(--size-touch) / 2);
+    font-size: 14px;
   }
-  .row-filters > .clear-filters,
-  .day-nav {
-    grid-column: 1 / -1;
-  }
-  .day-nav {
+  .day-head {
     display: flex;
-    margin-left: 0;
+    align-items: baseline;
+    gap: 4px;
+    margin: 0;
+    padding: 20px 4px 10px;
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 600;
   }
-  .day-nav .date-picker {
-    flex: 1;
-    width: auto;
+  .day-head.today {
+    color: var(--color-crimson);
   }
-  .day-nav .icon-btn {
-    width: var(--size-touch);
-    height: var(--size-touch);
+  .day-head span {
+    color: var(--color-ink-off);
+    font-weight: 400;
   }
-  /* The rooms: no sideways scroll. The room and its status on one line, its day bar under it
-   * at the full width, so the room's name starts on the same line as the filters. */
+  /* The rooms: cards, no table lines and no sideways scroll. */
+  /* The page scrolls, not the list: the list grows with its cards, so nothing lies on them. */
+  .sheet {
+    flex: none;
+    border-top: 0;
+  }
+  .table-scroll {
+    flex: none;
+    overflow: visible;
+  }
   .timeline {
     min-width: 0;
   }
-  .trow {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .trow.head > div:not(.hcell) {
+  .trow.head {
     display: none;
   }
-  .trow.head > .hcell {
-    grid-column: 1 / -1;
-    padding: 10px 0;
+  .trow:not(.head) {
+    display: block;
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid var(--color-rule);
+    border-radius: 16px;
+    background: var(--color-sheet);
   }
   .room {
-    padding: 12px 0 8px;
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding: 0;
+  }
+  .thumb {
+    width: 56px;
+    height: 42px;
+    border-radius: 10px;
+  }
+  .names .kh {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .names .sub {
+    font-size: 12.5px;
   }
   .status-cell {
-    padding: 12px 0 8px 12px;
+    padding: 12px 0 0;
+  }
+  .status {
+    font-size: 12.5px;
+    font-weight: 500;
   }
   .lane {
-    grid-column: 1 / -1;
-    margin: 0 0 12px;
+    height: var(--size-touch);
+    margin: 10px 0 0;
   }
-  .group {
-    padding: 18px 0 8px;
+  .now-line,
+  .at-line {
+    top: -4px;
+    bottom: -4px;
   }
-  /* Every other hour, so the hours never touch on a small phone; 17:00 would run past the edge. */
-  .hours > span:not(.tag):nth-child(even),
-  .hours > span:not(.tag):nth-child(11) {
+  /* Its hours under the bar: every other one, so they never touch; 17:00 would pass the edge. */
+  .row-hours {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    margin-top: 6px;
+    color: var(--color-ink-off);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .row-hours span:nth-child(even),
+  .row-hours span:nth-child(11) {
     visibility: hidden;
   }
-}
-/* A small phone: Free at gets its own row, so "Any time" is never cut. */
-@media (max-width: 359px) {
-  .row-filters > .free-at {
-    grid-column: 2 / -1;
+  /* A building: a group head in normal case, like the day heads. */
+  .group {
+    padding: 4px 4px 10px;
+    border-bottom: 0;
   }
-  .row-filters > .narrow {
-    grid-column: 1 / -1;
+  .group span,
+  .group span.none {
+    color: var(--color-ink-off);
+    font-size: 13px;
+  }
+  .more {
+    margin: 0 4px;
+  }
+  .legend {
+    gap: 10px 16px;
+    margin: 16px 4px;
+  }
+  /* The Filters sheet: Free at and the building as round pills that wrap. */
+  .sheet-groups {
+    display: grid;
+    gap: 22px;
+  }
+  .sheet-group {
+    display: grid;
+    gap: 10px;
+  }
+  .box-lbl {
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pills .btn {
+    padding: 0 16px;
+  }
+  .sheet-clear {
+    height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--color-intaglio);
+    font: inherit;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .sheet-clear:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .sheet-show {
+    height: 48px;
+    padding: 0 24px;
+    border-radius: 24px;
+    font-size: 14.5px;
+  }
+}
+/* A narrow phone: the search shows only its magnifier (still named "Search rooms"). */
+@media (max-width: 359px) {
+  .phone-bar :deep(.input::placeholder) {
+    color: transparent;
   }
 }
 @media (prefers-reduced-motion: reduce) {
