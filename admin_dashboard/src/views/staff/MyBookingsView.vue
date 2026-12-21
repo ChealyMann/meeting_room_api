@@ -5,9 +5,12 @@
 // (look E) grouped by day; only the rows scroll on a laptop. The row's cream footer says where the
 // booking is and what happens next. A row opens its details; ?booking=<id> opens them too.
 // Status always has an icon, never a dot.
-// On a phone (owner pick B2, 9 Dec 2026; DESIGN.md "Phone"): no title, the tabs Coming up and Past,
-// one row (search, a Status button that opens a sheet, refresh), "Today · 1" heads, and one
-// MyBookingCard per booking. No floating Book a room (owner, 9 Dec 2026): Find a room is a tab.
+// On a phone (owner picks, 21 Dec 2026; DESIGN.md "Phone"): no title, the tabs Coming up and Past,
+// one row (search, a Status button that opens a sheet, refresh). Coming up: a "Next meeting" card
+// with the room's photo, then "After that" with a calendar date column on the left (today in a
+// crimson circle) and one MyBookingCard per booking. Past: newest first under month heads. On both
+// tabs a card shows a status only when it is not plain good. No floating Book a room (owner, 9 Dec
+// 2026): Find a room is a tab.
 import {
   Ban,
   Building2,
@@ -19,6 +22,7 @@ import {
   ListFilter,
   MapPin,
   Monitor,
+  Navigation,
   Plus,
   Radio,
   Search,
@@ -39,9 +43,11 @@ import EmptyState from '../../components/list/EmptyState.vue'
 import ListSearch from '../../components/list/ListSearch.vue'
 import OfflineNote from '../../components/list/OfflineNote.vue'
 import RefreshButton from '../../components/list/RefreshButton.vue'
+import RoomPhoto from '../../components/RoomPhoto.vue'
 import SoftRow from '../../components/SoftRow.vue'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
 import { usePhone } from '../../composables/usePhone'
+import { mapSearchUrl } from '../../utils/mapLink'
 import { startsAt } from '../../utils/reviewQueue'
 import { phnomPenhClock, phnomPenhDate, sentLabel } from '../../utils/time'
 import BookingDetailDialog from './BookingDetailDialog.vue'
@@ -210,31 +216,70 @@ const statusChoices = computed(() => {
   ]
 })
 const showLabel = computed(() => (shownSoon.value.length === 1 ? 'Show 1 booking' : `Show ${shownSoon.value.length} bookings`))
-/** The card's status line: the icon and a short word (the sheet and the panel say the rest). */
-function cardStatus(b: BookingListItem): { tone: State['tone']; icon: CardIcon; word: string; short?: string; said: string } {
+/** The card's status line, or null when the booking is plain good (owner, 21 Dec 2026: "no
+ *  status line = all good"): Confirmed on Coming up, Completed on Past. `said` is the full status
+ *  for a screen reader, which hears it on every card. */
+function cardStatus(b: BookingListItem): { line: { tone: State['tone']; icon: CardIcon; word: string; short?: string } | null; said: string } {
   const s = stateOf(b)
-  if (isLive(b)) return { tone: s.tone, icon: 'live', word: s.word, said: s.word }
-  const icon: Record<string, CardIcon> = {
-    CONFIRMED: 'ok',
-    SETUP_IN_PROGRESS: 'setup',
-    PENDING_PROTOCOL: 'wait',
-    PENDING_OWNER: 'wait',
-    REJECTED: 'bad',
-    CANCELLED: 'cancelled',
-  }
-  const word: Record<string, string> = { PENDING_PROTOCOL: 'Waiting · Protocol', PENDING_OWNER: 'Waiting · room owner' }
-  const short = word[b.display_status] ? 'Waiting' : undefined
-  return { tone: s.tone, icon: icon[b.display_status] ?? 'done', word: word[b.display_status] ?? s.word, short, said: s.word }
+  if (isLive(b)) return { line: { tone: s.tone, icon: 'live', word: s.word }, said: s.word }
+  const icon: Record<string, CardIcon> = { SETUP_IN_PROGRESS: 'setup', PENDING_PROTOCOL: 'wait', PENDING_OWNER: 'wait', REJECTED: 'bad', CANCELLED: 'cancelled' }
+  if (!icon[b.display_status]) return { line: null, said: s.word }
+  const word: Record<string, string> = { PENDING_OWNER: 'Waiting for room owner' }
+  const short = WAITING.includes(b.display_status) ? 'Waiting' : undefined
+  return { line: { tone: s.tone, icon: icon[b.display_status]!, word: word[b.display_status] ?? s.word, short }, said: s.word }
 }
 const roomLine = (b: BookingListItem) => [b.room.name_en, place(b)].filter(Boolean).join(' · ')
-/** How soon today's next booking starts, on the right of Today's head; null when none is to come. */
-const nextUp = computed(() => {
-  const todays = days.value.find((d) => d.isToday)?.list ?? []
-  for (const b of todays) {
-    const text = soonText(b)
-    if (text) return text
+const bookings = (n: number) => (n === 1 ? '1 booking' : `${n} bookings`)
+
+/** Coming up: the first booking to come, as the big card on top. */
+const nextOne = computed(() => (tab.value === 'soon' ? (shownSoon.value[0] ?? null) : null))
+const nextWhen = (b: BookingListItem) => {
+  const d = sessionOf(b).date
+  return `${d === today.value ? 'Today' : longDay(d)} · ${hhmm(sessionOf(b).start_time)}–${hhmm(sessionOf(b).end_time)}`
+}
+/** The words at the right of "Next meeting": under way, or how soon it starts today. */
+const nextSoon = computed(() => {
+  const b = nextOne.value
+  if (!b) return null
+  if (isLive(b)) return { live: true, text: 'Happening now' }
+  const text = soonText(b)
+  return text ? { live: false, text } : null
+})
+
+interface PhoneDay {
+  date: string
+  isToday: boolean
+  list: BookingListItem[]
+}
+function byDay(list: BookingListItem[]): PhoneDay[] {
+  const map = new Map<string, BookingListItem[]>()
+  for (const b of list) {
+    const d = sessionOf(b).date
+    if (!map.has(d)) map.set(d, [])
+    map.get(d)!.push(b)
   }
-  return null
+  return [...map].map(([date, rows]) => ({ date, list: rows, isToday: date === today.value && tab.value === 'soon' }))
+}
+const monthWord = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })
+/** The phone's lists under their heads: "After that" on Coming up, one head a month on Past. */
+const phoneGroups = computed(() => {
+  if (tab.value === 'soon') {
+    const rest = shownSoon.value.slice(1)
+    return rest.length ? [{ key: 'after', title: 'After that', count: bookings(rest.length), days: byDay(rest) }] : []
+  }
+  const map = new Map<string, BookingListItem[]>()
+  for (const b of past.value) {
+    const key = sessionOf(b).date.slice(0, 7)
+    if (!map.has(key)) map.set(key, [])
+    map.get(key)!.push(b)
+  }
+  const year = today.value.slice(0, 4)
+  return [...map].map(([key, list]) => ({
+    key,
+    title: key.startsWith(year) ? monthWord(`${key}-01`) : `${monthWord(`${key}-01`)} ${key.slice(0, 4)}`,
+    count: bookings(list.length),
+    days: byDay(list),
+  }))
 })
 function pickTab(next: 'soon' | 'past') {
   tab.value = next
@@ -333,32 +378,62 @@ function pickTab(next: 'soon' | 'past') {
         </EmptyState>
         <EmptyState v-else-if="loaded && tab === 'past' && !past.length" title="Nothing here yet" text="Past, cancelled and not approved bookings show here." />
         <template v-else-if="loaded && phone">
-          <section v-for="d in days" :key="d.date" class="ph-day" :aria-label="d.isToday ? 'Today' : longDay(d.date)">
-            <h2 class="ph-head" :class="{ today: d.isToday }">
-              {{ d.isToday ? 'Today' : longDay(d.date) }}<span class="n"> · {{ d.list.length }}</span>
-              <span v-if="d.isToday && nextUp" class="next-up"><Clock aria-hidden="true" />{{ nextUp }}</span>
-            </h2>
-            <ul class="ph-list">
-              <MyBookingCard
-                v-for="b in d.list"
-                :key="b.id"
-                :start="hhmm(sessionOf(b).start_time)"
-                :end="hhmm(sessionOf(b).end_time)"
-                :title="b.meeting_title"
-                :room="roomLine(b)"
-                :status="cardStatus(b)"
-                :photo="coverOf(b.room.id)"
-                :photo-alt="b.room.name_en"
-                :is-private="b.room.is_private"
-                :days="moreText(b)"
-                :food="b.has_catering"
-                :it="b.has_it"
-                :live="isLive(b)"
-                :past="tab === 'past'"
-                @prefetch="prefetchBooking(b.id)"
-                @open="openBooking(b.id)"
-              />
-            </ul>
+          <section v-if="nextOne" class="next" aria-labelledby="next-head">
+            <div class="ph-sec first">
+              <h2 id="next-head">Next meeting</h2>
+              <span v-if="nextSoon" class="next-soon" :class="{ live: nextSoon.live }"
+                ><component :is="nextSoon.live ? Radio : Clock" aria-hidden="true" />{{ nextSoon.text }}</span
+              >
+            </div>
+            <article class="next-card" :class="{ live: isLive(nextOne) }">
+              <RoomPhoto class="next-photo" :path="coverOf(nextOne.room.id)" :alt="nextOne.room.name_en" eager />
+              <div class="next-body">
+                <span v-if="!isLive(nextOne) && cardStatus(nextOne).line" class="next-state" :class="cardStatus(nextOne).line!.tone"
+                  ><component :is="stateOf(nextOne).icon" aria-hidden="true" />{{ stateOf(nextOne).word }}</span
+                >
+                <h3 class="next-title">{{ nextOne.meeting_title }}</h3>
+                <ul class="next-facts">
+                  <li><CalendarDays aria-hidden="true" /><span>{{ nextWhen(nextOne) }}</span></li>
+                  <li><MapPin aria-hidden="true" /><span class="cut">{{ roomLine(nextOne) }}</span></li>
+                </ul>
+                <div class="next-actions">
+                  <button type="button" class="btn primary pill" @pointerdown.passive="prefetchBooking(nextOne.id)" @click="openBooking(nextOne.id)">Open booking</button>
+                  <a v-if="mapSearchUrl(nextOne.room.map_query)" class="btn pill" :href="mapSearchUrl(nextOne.room.map_query)!" target="_blank" rel="noopener"
+                    ><Navigation aria-hidden="true" />Get directions</a
+                  >
+                </div>
+              </div>
+            </article>
+          </section>
+          <section v-for="g in phoneGroups" :key="g.key" class="ph-group" :aria-labelledby="`ph-${g.key}`">
+            <div class="ph-sec" :class="{ first: tab === 'past' && g === phoneGroups[0] }">
+              <h2 :id="`ph-${g.key}`">{{ g.title }}</h2>
+              <span class="count">{{ g.count }}</span>
+            </div>
+            <section v-for="d in g.days" :key="d.date" class="ph-day" :aria-label="d.isToday ? 'Today' : longDay(d.date)">
+              <div class="ph-date" :class="{ today: d.isToday }" aria-hidden="true">
+                <small>{{ weekdayShort(d.date).toUpperCase() }}</small><b>{{ dateNumber(d.date) }}</b>
+              </div>
+              <ul class="ph-list">
+                <MyBookingCard
+                  v-for="b in d.list"
+                  :key="b.id"
+                  :start="hhmm(sessionOf(b).start_time)"
+                  :end="hhmm(sessionOf(b).end_time)"
+                  :title="b.meeting_title"
+                  :room="roomLine(b)"
+                  :status="cardStatus(b).line"
+                  :said="cardStatus(b).said"
+                  :is-private="b.room.is_private"
+                  :days="moreText(b)"
+                  :food="b.has_catering"
+                  :it="b.has_it"
+                  :live="isLive(b)"
+                  @prefetch="prefetchBooking(b.id)"
+                  @open="openBooking(b.id)"
+                />
+              </ul>
+            </section>
           </section>
         </template>
         <template v-else-if="loaded">
@@ -928,46 +1003,203 @@ function pickTab(next: 'soon' | 'past') {
   border-radius: 24px;
   font-size: 14.5px;
 }
-/* "Today · 1": normal case, Today in crimson (as the IT pages); not sticky. */
-.ph-head {
+/* Section heads: "Next meeting", "After that", a month on Past (owner picks, 21 Dec 2026). */
+.ph-sec {
   display: flex;
   align-items: baseline;
-  gap: 0;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 26px 4px 4px;
+}
+.ph-sec.first {
+  padding-top: 20px;
+}
+.ph-sec h2 {
   margin: 0;
-  padding: 28px 4px 12px;
   color: var(--color-ink);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
-.ph-day:first-child .ph-head {
-  padding-top: 22px;
-}
-.ph-head.today {
-  color: var(--color-crimson);
-}
-.ph-head .n {
+.ph-sec > .count {
   color: var(--color-ink-off);
-  font-weight: 400;
-  white-space: pre;
+  font-size: 13px;
+  white-space: nowrap;
 }
-.ph-head .next-up {
+.ph-group + .ph-group .ph-sec {
+  padding-top: 30px;
+}
+.next .ph-sec {
+  padding-bottom: 10px;
+}
+.next-soon {
   display: inline-flex;
   align-items: center;
   align-self: center;
-  gap: 5px;
-  margin-left: auto;
+  gap: 6px;
   color: var(--color-crimson);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 }
-.ph-head .next-up svg {
-  width: 14px;
-  height: 14px;
+.next-soon.live {
+  color: var(--color-ok);
 }
-.ph-list {
+.next-soon svg {
+  width: 16px;
+  height: 16px;
+}
+/* The next meeting: the room's photo inset 8px (radius 18 - 8 = 10, concentric), then the
+   meeting, then Open booking and Get directions (stacked under 360px). */
+.next-card {
+  overflow: hidden;
+  border: 1px solid var(--color-rule);
+  border-radius: 18px;
+  background: var(--color-sheet);
+}
+.next-card.live {
+  border-color: color-mix(in srgb, var(--color-ok) 45%, transparent);
+}
+.next-photo {
+  height: 150px;
+  margin: 8px 8px 0;
+  border-radius: 10px;
+}
+.next-body {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+.next-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.next-state svg {
+  width: 16px;
+  height: 16px;
+}
+.next-state.wait {
+  color: var(--color-warn);
+}
+.next-state.ok {
+  color: var(--color-ok);
+}
+.next-title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.next-facts {
+  display: grid;
+  gap: 4px;
   margin: 0;
   padding: 0;
+  color: color-mix(in srgb, var(--color-ink) 84%, transparent);
+  font-size: 15px;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.next-facts li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.next-facts svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--color-ink-off);
+}
+.next-facts .cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.next-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 4px;
+}
+.next-actions .btn {
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.next-actions .btn:only-child {
+  grid-column: 1 / -1;
+}
+/* A day: the date on the left (as a calendar app; today in a crimson circle), its cards on the right. */
+.ph-day {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 14px;
+}
+.ph-date {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-top: 6px;
+}
+.ph-date small {
+  color: var(--color-ink-off);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ph-date b {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-ink);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ph-date.today small {
+  color: var(--color-crimson);
+}
+.ph-date.today b {
+  background: var(--color-crimson);
+  color: #ffffff;
+}
+.ph-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+/* A narrow phone (under 360px): a narrower date, and the two buttons stack. */
+@media (max-width: 359px) {
+  .ph-day {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ph-date small {
+    font-size: 11px;
+  }
+  .ph-date b {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+  .next-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 760px) {
   .my-page {
