@@ -38,11 +38,6 @@ const emit = defineEmits<{ close: []; assign: []; ready: [] }>()
 const b = computed(() => props.ticket.booking)
 const steps = computed(() => (live.value ? buildHistory(live.value).steps : []))
 const isOpen = computed(() => !props.ticket.missed && props.ticket.status !== 'READY')
-/** Where IT goes, on the IT card: "Chinit River · Floor 18", then the building and office. */
-const setupAt = computed(() => {
-  const r = b.value.room
-  return { place: `${r.name_en} · ${r.floor.floor_label}`, area: `${r.building.name_en}, ${r.location.name_en}` }
-})
 /** Staff can be assigned or changed while sessions remain, even on a confirmed booking. */
 const canStaff = computed(() => isOpen.value || hasSessionAhead(props.ticket, new Date()))
 /** IT Staff: only Mark ready, on their own assigned setup (owner, 3 Dec 2026). */
@@ -116,7 +111,7 @@ const tabs = computed(() => {
       </section>
 
       <section v-show="tab === 'services'" id="tabpanel-services" role="tabpanel" aria-labelledby="tab-services">
-        <BookingServices :booking="services" viewer="staff" :food="!!detail" it-first lead="it" :setup-at="setupAt" />
+        <BookingServices :booking="services" viewer="staff" :food="!!detail" it-first lead="it" />
       </section>
 
       <section v-if="files.length && detail" v-show="tab === 'files'" id="tabpanel-files" role="tabpanel" aria-labelledby="tab-files">

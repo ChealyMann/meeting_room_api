@@ -459,7 +459,7 @@ describe('IT setup', () => {
       'Fri 6 Nov 2026 08:00–11:00',
       'Mon 9 Nov 2026 08:00–11:00',
     ])
-    // No IT setup times in Details (the IT card's "Set up at" line names a place, not a time).
+    // No IT setup times in Details, only the meeting times.
     expect(panel()!.querySelector('#tabpanel-details')!.textContent).not.toMatch(/set up/i)
     expect(panel()!.textContent).not.toContain('07:30')
     const facts = [...panel()!.querySelectorAll('#tabpanel-details .details dt')].map((d) => d.textContent?.trim())

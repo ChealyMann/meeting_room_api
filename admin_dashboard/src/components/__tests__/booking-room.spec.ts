@@ -5,13 +5,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useSessionStore } from '../../stores/session'
 import { bookingDetail, bookingItem } from '../../test-utils/staff'
 import BookingDetails from '../BookingDetails.vue'
-import BookingServices from '../BookingServices.vue'
 
 enableAutoUnmount(afterEach)
 
 // The Room section of the booking pop-ups (owner pick, 17 Nov 2026, look A "Rows"; look A "Ticket",
 // 21 Dec 2026: the room's name and place are on the ticket, so the section keeps the office, the
-// seats and the owner), and the "Set up at" line on IT's card.
+// seats and the owner).
 const ROOM = {
   id: 16,
   name_en: 'Chinit River',
@@ -66,20 +65,5 @@ describe('Room section', () => {
   it('says "You" when the reader owns the room', () => {
     useSessionStore().user = { id: OWNER.id } as never
     expect(roomRows(details({ is_private: true, owner: OWNER })).at(-1)).toEqual(['Owner', 'You'])
-  })
-})
-
-describe('Set up at, on the IT card', () => {
-  const booking = { display_status: 'CONFIRMED', sessions: [], catering: null, it: { items: [{ id: 1, name: 'Projector' }], special_requirements: null, staff: [], technician_notes: null, ready_at: null, status: 'RECEIVED' } }
-
-  it('shows where IT sets up when the IT panel gives the place', () => {
-    const w = mount(BookingServices, {
-      props: { booking: booking as never, viewer: 'staff', setupAt: { place: 'Chinit River · Floor 18', area: 'Headquarters Building, Head Office' } },
-    })
-    expect(w.get('.setup-at').text().replace(/\s+/g, ' ')).toBe('Set up at Chinit River · Floor 18Headquarters Building, Head Office')
-  })
-
-  it('is not shown anywhere else', () => {
-    expect(mount(BookingServices, { props: { booking: booking as never, viewer: 'staff' } }).find('.setup-at').exists()).toBe(false)
   })
 })

@@ -8,7 +8,7 @@
 // The same slips in My bookings, To review (Protocol and the room owner), IT setup and Bookings.
 // IT is an add-on since 19 Nov 2026 (owner pick F): the setup goes on after the booking is
 // confirmed, and a setup not ready when the meeting started says "Not marked ready" in crimson.
-import { Check, Clock, MapPin, Minus, X } from 'lucide-vue-next'
+import { Check, Clock, Minus, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import type { BookingDetail } from '../api/types'
@@ -28,10 +28,8 @@ const props = withDefaults(
     itFirst?: boolean
     /** The slip the reader checks stands out: food for Protocol, IT for IT. */
     lead?: 'food' | 'it' | null
-    /** Where to set up, on top of the IT slip (IT's panel only, owner pick 17 Nov 2026). */
-    setupAt?: { place: string; area: string } | null
   }>(),
-  { food: true, itFirst: false, lead: null, setupAt: null },
+  { food: true, itFirst: false, lead: null },
 )
 /** The slips in the order they show (and are read). */
 const order = computed(() => {
@@ -162,10 +160,6 @@ const names = (list: Array<Record<string, unknown>>) => list.map((x) => ({ id: S
             <h3>IT help</h3>
             <span v-if="itPill" class="pill" :class="itPill.tone">{{ itPill.text }}</span>
           </header>
-          <p v-if="setupAt" class="setup-at">
-            <MapPin :size="15" aria-hidden="true" />
-            <span>Set up at {{ setupAt.place }}<span class="area">{{ setupAt.area }}</span></span>
-          </p>
           <ul class="items">
             <li v-for="x in names(booking.it.items)" :key="x.id">
               <span>{{ x.name }}</span><i aria-hidden="true" />
@@ -362,23 +356,6 @@ h3 {
   margin-right: 2px;
   font-weight: 500;
   color: var(--color-intaglio);
-}
-/* "Set up at" on IT's slip, with a pin. */
-.setup-at {
-  display: grid;
-  grid-template-columns: 15px minmax(0, 1fr);
-  gap: 8px;
-  margin: 6px 18px 4px;
-  font-size: 13px;
-  color: var(--color-intaglio);
-  overflow-wrap: anywhere;
-}
-.setup-at svg {
-  margin-top: 2px;
-}
-.area {
-  display: block;
-  font-size: 12.5px;
 }
 .none-line {
   display: flex;
