@@ -35,6 +35,7 @@ import { usePanelParam } from '../composables/usePanelParam'
 import { usePanelRecord } from '../composables/usePanelRecord'
 import { useToast } from '../composables/useToast'
 import { usePhnomPenhToday } from '../composables/usePhnomPenhToday'
+import { usePhone } from '../composables/usePhone'
 import { useSessionStore } from '../stores/session'
 import { FILTER_WORDS } from '../utils/pickerWords'
 import { blockKind, clockLabel, DAY_END, DAY_START, dayStatus, freeAtOptions, freeUntil, lanePct, roomStatus, toMinutes } from '../utils/roomDay'
@@ -47,6 +48,8 @@ import { REVIEWERS } from './review/reviewers'
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
+/** On a phone the refresh sits in the search row, like the other phone pages (DESIGN.md "Phone"). */
+const phone = usePhone()
 
 // --- The day (in the address) and the clock ------------------------------------------------
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -338,11 +341,13 @@ async function decide() {
 </script>
 
 <template>
-  <div class="places-page">
+  <!-- Staff only: the Staff pages' frame (Find a room, My bookings), so the three menu pages
+       line up; Protocol and the Admin keep the list pages' frame, like their other pages. -->
+  <div class="places-page" :class="{ 'staff-frame': !looksAfter }">
     <div class="page-head">
       <h1>Room availability</h1>
       <span class="mono count">{{ formatDay(day) }}</span>
-      <RefreshButton class="new" :live="live" />
+      <RefreshButton v-if="!phone" class="new" :live="live" />
     </div>
 
     <div class="filters row-filters">
@@ -356,7 +361,8 @@ async function decide() {
         :words="FILTER_WORDS.freeAt"
         described-by="free-at-label"
       />
-      <ListSearch :value="q" label="Search rooms" placeholder="Search room or floor" @search="q = $event" />
+      <ListSearch :value="q" :pill="phone" label="Search rooms" placeholder="Search room or floor" @search="q = $event" />
+      <RefreshButton v-if="phone" pill class="phone-refresh" :live="live" />
       <SearchPicker id="room-building" v-model="buildingName" class="narrow" :items="buildingItems" :words="FILTER_WORDS.building" />
       <BaseButton v-if="filtered" variant="quiet" class="clear-filters" @click="clearFilters">Clear filters</BaseButton>
       <!-- The day: one small group on the right instead of a row of buttons (owner, 17 Nov 2026). -->
@@ -964,6 +970,139 @@ async function decide() {
 }
 .room-tip .waits {
   opacity: 1;
+}
+/* Staff only, on a computer: the Staff pages' frame (staff.css .st-page and .st-head): 32px
+ * sides, 28px on top, the 30px title with the day under it, refresh at the right. */
+@media (min-width: 761px) {
+  .staff-frame {
+    padding: 28px 32px 48px;
+  }
+  .staff-frame .page-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 6px 16px;
+  }
+  .staff-frame .page-head h1 {
+    font-size: 30px;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .staff-frame .page-head .count {
+    grid-row: 2;
+    padding: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+  .staff-frame .page-head .new {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+/* A phone (DESIGN.md "Phone"): everything on the page's 12px sides, nothing cut at the right. */
+@media (max-width: 760px) {
+  /* No big title (the top bar names the page; screen readers keep it); the day is in the day row. */
+  .page-head {
+    display: contents;
+  }
+  .page-head h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .page-head .count {
+    display: none;
+  }
+  /* Search + refresh, then Free at + building, then the day: each row the full width. */
+  .row-filters {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) var(--size-touch);
+    align-items: center;
+    gap: 8px;
+    margin-top: 0;
+  }
+  .row-filters > :deep(.search) {
+    grid-column: 1 / 4;
+    grid-row: 1;
+  }
+  .phone-refresh {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .row-filters > .free-at,
+  .row-filters > .narrow {
+    width: auto;
+    min-width: 0;
+  }
+  .row-filters > .narrow {
+    grid-column: 3 / 5;
+  }
+  /* Every control one height: the 44px a finger needs. */
+  .row-filters :deep(.trigger) {
+    height: var(--size-touch);
+    min-height: var(--size-touch);
+  }
+  .row-filters > .clear-filters,
+  .day-nav {
+    grid-column: 1 / -1;
+  }
+  .day-nav {
+    display: flex;
+    margin-left: 0;
+  }
+  .day-nav .date-picker {
+    flex: 1;
+    width: auto;
+  }
+  .day-nav .icon-btn {
+    width: var(--size-touch);
+    height: var(--size-touch);
+  }
+  /* The rooms: no sideways scroll. The room and its status on one line, its day bar under it
+   * at the full width, so the room's name starts on the same line as the filters. */
+  .timeline {
+    min-width: 0;
+  }
+  .trow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .trow.head > div:not(.hcell) {
+    display: none;
+  }
+  .trow.head > .hcell {
+    grid-column: 1 / -1;
+    padding: 10px 0;
+  }
+  .room {
+    padding: 12px 0 8px;
+  }
+  .status-cell {
+    padding: 12px 0 8px 12px;
+  }
+  .lane {
+    grid-column: 1 / -1;
+    margin: 0 0 12px;
+  }
+  .group {
+    padding: 18px 0 8px;
+  }
+  /* Every other hour, so the hours never touch on a small phone; 17:00 would run past the edge. */
+  .hours > span:not(.tag):nth-child(even),
+  .hours > span:not(.tag):nth-child(11) {
+    visibility: hidden;
+  }
+}
+/* A small phone: Free at gets its own row, so "Any time" is never cut. */
+@media (max-width: 359px) {
+  .row-filters > .free-at {
+    grid-column: 2 / -1;
+  }
+  .row-filters > .narrow {
+    grid-column: 1 / -1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .block {
