@@ -23,8 +23,9 @@ describe('BookingTicket', () => {
     expect(w.get('.rel b').text()).toBe('tomorrow')
   })
 
-  it('says the status in the reader’s own words', () => {
-    expect(ticket('CONFIRMED', '2026-11-13').get('.stat.ok').text()).toContain('the room is yours')
+  it('opens the ticket with the status in the reader’s own words, on one line', () => {
+    const w = ticket('CONFIRMED', '2026-11-13')
+    expect(w.get('.ticket > .stat.ok').text()).toBe('Confirmed')
     expect(ticket('PENDING_PROTOCOL', '2026-11-13', {}, 'protocol').get('.stat.wait b').text()).toBe('Waiting for you')
   })
 
@@ -54,12 +55,11 @@ describe('ticket words', () => {
     ])
   })
 
-  it('lets Admin know they can decide for a reviewer', () => {
+  it('says "you" to the reviewer it waits for, and who it waits for to the others', () => {
+    expect(statusWords({ display_status: 'PENDING_OWNER', route: 'R2' }, 'owner')).toEqual({ word: 'Waiting for you', tone: 'wait' })
     expect(statusWords({ display_status: 'PENDING_OWNER', route: 'R2' }, 'admin')).toEqual({
       word: 'Waiting for the room owner',
-      line: 'you can decide for them',
       tone: 'wait',
     })
-    expect(statusWords({ display_status: 'PENDING_OWNER', route: 'R2' }, 'staff').line).toBe('')
   })
 })

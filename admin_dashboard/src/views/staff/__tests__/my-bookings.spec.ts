@@ -255,7 +255,6 @@ describe('My bookings', () => {
     expect(panel()!.querySelector('.panel-head .room-thumb img')?.getAttribute('src')).toContain('/uploads/rooms/12/a.jpg')
     expect(panel()!.querySelector('.panel-cover')).toBeNull()
     expect(panel()!.querySelector('.stat.ok b')?.textContent).toBe('Confirmed')
-    expect(panel()!.querySelector('.stat.ok .line')?.textContent).toBe('the room is yours')
     expect(panel()!.querySelector('.ticket .date')?.textContent).toBe('FRI13NOV')
     // The top is the title and the code only; the room is on the ticket (21 Dec 2026).
     expect(panel()!.querySelector('.subtitle')?.textContent?.trim()).toBe('NBC-26-7')
@@ -598,14 +597,14 @@ describe('Tabs on my booking', () => {
     await openCard(w, 'Team sync')
     expect(panel()!.querySelector('.stat b')?.textContent).toBe('Confirmed')
     expect(segs()).toEqual(['done', 'done', 'done', 'now'])
-    expect(itLine()?.textContent?.trim()).toBe('IT setup · Setting up')
+    expect(itLine()?.textContent?.trim()).toBe('IT setting up')
     expect(itLine()?.classList).toContain('wait')
     itLine()!.click()
     await flushPromises()
     expect(tabPanel('services').style.display).toBe('')
   })
 
-  it('says Room ready in green, and Not marked ready in crimson when IT missed it', async () => {
+  it('says Room ready in green, and IT not ready in crimson when IT missed it', async () => {
     detail8 = withIt({})
     let w = await open()
     await openCard(w, 'Team sync')
@@ -618,7 +617,7 @@ describe('Tabs on my booking', () => {
     w = await open()
     await openCard(w, 'Team sync')
     expect(segs()).toEqual(['done', 'done', 'done', 'stop'])
-    expect(itLine()?.textContent?.trim()).toBe('IT setup · Not marked ready')
+    expect(itLine()?.textContent?.trim()).toBe('IT not ready')
     expect(itLine()?.classList).toContain('stop')
   })
 

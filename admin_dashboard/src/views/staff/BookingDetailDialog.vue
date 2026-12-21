@@ -139,12 +139,13 @@ const stopNote = computed(() => {
 // rest is split into Details, Food & IT, Files and History. Files shows while files can still be
 // added, or when there are some. A new booking opens on Details.
 // IT help is an add-on (owner pick F, 19 Nov 2026): on a confirmed booking the step line says
-// where IT is, one icon and word per state (no dots), and a click opens Food & IT.
+// where IT is, one icon and word per state (no dots), and a click opens Food & IT. Short words, so
+// the ticket's status stays one line on a small phone (owner, 21 Dec 2026).
 const IT_LINE: Record<ItState, { text: string; tone: 'wait' | 'ok' | 'stop'; icon: Component }> = {
-  sent: { text: `IT setup · ${IT_WORDS.sent}`, tone: 'wait', icon: Send },
-  setting: { text: `IT setup · ${IT_WORDS.setting}`, tone: 'wait', icon: Wrench },
+  sent: { text: IT_WORDS.sent, tone: 'wait', icon: Send },
+  setting: { text: 'IT setting up', tone: 'wait', icon: Wrench },
   ready: { text: IT_WORDS.ready, tone: 'ok', icon: CircleCheck },
-  missed: { text: `IT setup · ${IT_WORDS.missed}`, tone: 'stop', icon: TriangleAlert },
+  missed: { text: 'IT not ready', tone: 'stop', icon: TriangleAlert },
 }
 const itLine = computed(() => {
   const b = booking.value
@@ -328,7 +329,7 @@ async function reload() {
       <BookingTicket :booking="booking" viewer="booker" :steps="history.steps">
         <template v-if="itLine" #right>
           <button type="button" class="it-line" :class="itLine.tone" title="See the IT help" @click="tab = 'services'">
-            <component :is="itLine.icon" :size="14" aria-hidden="true" />{{ itLine.text }}
+            <component :is="itLine.icon" :size="14" aria-hidden="true" /><span>{{ itLine.text }}</span>
           </button>
         </template>
       </BookingTicket>
@@ -447,41 +448,45 @@ async function reload() {
   display: grid;
   gap: 18px;
 }
-/* The IT setup words at the status line's right (owner pick F): a soft button to Food & IT. */
+/* The IT setup words at the right of the ticket's status (owner, 21 Dec 2026): words in their tone,
+   the strip's full height to tap, underlined on hover; a click opens Food & IT. */
 .it-line {
-  --tone: var(--color-warn);
   display: inline-flex;
+  align-self: stretch;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 10px;
+  min-width: 0;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--tone) 10%, var(--color-sheet));
+  background: none;
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
   cursor: pointer;
-  transition: background-color 120ms ease;
+}
+.it-line span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+}
+.it-line svg {
+  flex: none;
 }
 .it-line.wait {
   color: var(--color-warn);
 }
 .it-line.ok {
-  --tone: var(--color-ok);
   color: var(--color-ok);
 }
 .it-line.stop {
-  --tone: var(--color-crimson);
   color: var(--color-crimson);
 }
 .it-line:focus-visible {
+  border-radius: 4px;
   outline: 2px solid var(--color-crimson);
   outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .it-line:hover {
-    background: color-mix(in srgb, var(--tone) 16%, var(--color-sheet));
+  .it-line:hover span {
+    text-decoration: underline;
   }
 }
 .callout {

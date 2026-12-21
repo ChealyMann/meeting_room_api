@@ -100,7 +100,7 @@ const tabs = computed(() => {
     <div class="it-panel">
       <!-- The row's booking shows at once; the steps come with the full booking (their space is kept). -->
       <BookingTicket :booking="live ?? b" viewer="it" :steps="steps">
-        <template #right><span class="it-state" :class="subtitle.tone">{{ subtitle.text }}</span></template>
+        <template #right><span class="it-state" :class="subtitle.tone" :title="subtitle.text">{{ subtitle.text }}</span></template>
       </BookingTicket>
 
       <BookingTabs v-model="tab" :tabs="tabs" class="tab-bar" />
@@ -154,12 +154,11 @@ const tabs = computed(() => {
 .tab-bar {
   margin-block: 0 -4px;
 }
-/* The ticket's place while the booking loads (status line, ticket, steps), so the tabs do not
-   move when it comes. */
-/* Where the setup is, at the right of the status line: words in their tone, no pill. */
+/* Where the setup is, at the right of the ticket's status: words in their tone, no pill, ending in
+   "…" when the names do not fit. */
 .it-state {
-  font-size: 12.5px;
-  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .it-state.wait {
   color: var(--color-warn);

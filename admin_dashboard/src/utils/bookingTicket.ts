@@ -1,5 +1,5 @@
-// The top of every booking panel (owner pick, 21 Dec 2026, look A "Ticket"): one status line in
-// the reader's own words, then a ticket with the day, the time and the room. The same ticket in My
+// The top of every booking panel (owner pick, 21 Dec 2026, look A "Ticket"): a ticket that opens
+// with a one-line status in the reader's own words, then the day, the time and the room. The same ticket in My
 // bookings, To review, IT setup and the Admin's Bookings; only the words change by who reads it.
 import type { BookingDetail } from '../api/types'
 import { phnomPenhDate } from './time'
@@ -69,36 +69,30 @@ export function ticketWhen(b: Pick<BookingDetail, 'first_session' | 'session_cou
 }
 
 export interface StatusWords {
-  /** "Confirmed", "Waiting for you" */
+  /** "Confirmed", "Waiting for you": one short word group, never a sentence (owner, 21 Dec 2026:
+   *  the status is one line at the top of the ticket). */
   word: string
-  /** The few words after it: "the room is yours"; may be empty. */
-  line: string
   tone: Tone
 }
 
-/** The status line in the reader's own words. */
+/** The status at the top of the ticket, in the reader's own words. */
 export function statusWords(b: Pick<BookingDetail, 'display_status' | 'route'>, viewer: Viewer): StatusWords {
   switch (b.display_status) {
     case 'PENDING_PROTOCOL':
-      // No "decide before" for Protocol (owner, 19 Nov 2026: the row's "Starts in" pill says it).
-      if (viewer === 'protocol') return { word: 'Waiting for you', line: '', tone: 'wait' }
-      if (viewer === 'admin') return { word: 'Waiting for Protocol', line: 'you can decide for them', tone: 'wait' }
-      return { word: 'Waiting for Protocol', line: viewer === 'booker' ? 'they decide before it starts' : '', tone: 'wait' }
+      return { word: viewer === 'protocol' ? 'Waiting for you' : 'Waiting for Protocol', tone: 'wait' }
     case 'PENDING_OWNER':
-      if (viewer === 'owner') return { word: 'Waiting for you', line: 'Protocol said yes', tone: 'wait' }
-      if (viewer === 'admin') return { word: 'Waiting for the room owner', line: 'you can decide for them', tone: 'wait' }
-      return { word: 'Waiting for the room owner', line: viewer === 'booker' ? 'Protocol said yes' : '', tone: 'wait' }
+      return { word: viewer === 'owner' ? 'Waiting for you' : 'Waiting for the room owner', tone: 'wait' }
     case 'SETUP_IN_PROGRESS':
-      return { word: 'IT setup', line: 'IT is getting the room ready', tone: 'wait' }
+      return { word: 'IT setup', tone: 'wait' }
     case 'CONFIRMED':
-      return { word: 'Confirmed', line: viewer === 'booker' ? 'the room is yours' : '', tone: 'ok' }
+      return { word: 'Confirmed', tone: 'ok' }
     case 'COMPLETED':
-      return { word: 'Completed', line: 'the meeting is over', tone: 'ok' }
+      return { word: 'Completed', tone: 'ok' }
     case 'REJECTED':
-      return { word: 'Not approved', line: '', tone: 'bad' }
+      return { word: 'Not approved', tone: 'bad' }
     case 'CANCELLED':
-      return { word: 'Cancelled', line: '', tone: 'off' }
+      return { word: 'Cancelled', tone: 'off' }
     default:
-      return { word: String(b.display_status), line: '', tone: 'off' }
+      return { word: String(b.display_status), tone: 'off' }
   }
 }

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// The top of every booking panel (owner pick, 21 Dec 2026, look A "Ticket"): the status in the
-// reader's own words with an icon (never a dot), then a ticket with the date tile, the time, how
-// far away it is and the room, then the steps with their names. My bookings, To review, IT setup
-// and the Admin's Bookings all show it; the `right` slot holds the IT setup words where they are
-// shown (a click opens Food & IT).
+// The top of every booking panel (owner pick, 21 Dec 2026, look A "Ticket"): a ticket that opens
+// with the status, then the date tile, the time, how far away it is and the room, then the steps
+// with their names. My bookings, To review, IT setup and the Admin's Bookings all show it.
+// The status is one line in its tone (owner, 21 Dec 2026, "A · One line"): an icon (never a dot)
+// and a short word at the left; the `right` slot holds the IT setup words after a thin line where
+// they are shown. Too long for the width, a side ends in "…" instead of taking a second line.
 import { Ban, Check, Clock, ExternalLink, MapPin, UserLock, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 
@@ -38,15 +39,12 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
 
 <template>
   <div class="booking-ticket">
-    <div class="stat" :class="status.tone">
-      <span class="say">
-        <span class="ic"><component :is="ICONS[status.tone]" aria-hidden="true" /></span>
-        <b>{{ status.word }}</b><span v-if="status.line" class="line">{{ status.line }}</span>
-      </span>
-      <slot name="right" />
-    </div>
-
     <div class="ticket" :class="{ stopped }">
+      <div class="stat" :class="status.tone">
+        <component :is="ICONS[status.tone]" class="ic" aria-hidden="true" />
+        <b :title="status.word">{{ status.word }}</b>
+        <span v-if="$slots.right" class="right"><slot name="right" /></span>
+      </div>
       <div class="when">
         <div class="date" aria-hidden="true">
           <small>{{ when.dow }}</small><b>{{ when.day }}</b><span>{{ when.month }}</span>
@@ -84,13 +82,24 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
   display: grid;
   gap: 14px;
 }
+.ticket {
+  border: 1px solid var(--color-rule);
+  border-radius: 16px;
+  background: var(--color-paper);
+}
+/* The status: one line in its tone across the top of the ticket, its corners inside the ticket's
+   (16 − 1). */
 .stat {
   --tone: var(--color-ok);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 15px 15px 0 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--tone) 18%, var(--color-rule));
+  background: color-mix(in srgb, var(--tone) 9%, var(--color-paper));
+  white-space: nowrap;
 }
 .stat.wait {
   --tone: var(--color-warn);
@@ -101,38 +110,37 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
 .stat.off {
   --tone: var(--color-intaglio);
 }
-.say {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 13.5px;
+.ic {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.25;
+  color: var(--tone);
 }
-.say b {
+.stat b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--tone);
 }
-.say .line {
-  color: var(--color-intaglio);
+/* IT at the right, after a thin line; it gives up its room before the status word does. */
+.right {
+  display: flex;
+  flex: 0 3 auto;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  margin-left: auto;
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--tone) 22%, var(--color-rule));
+  font-size: 12.5px;
+  font-weight: 500;
 }
-.ic {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--tone) 14%, var(--color-sheet));
-  color: var(--tone);
-}
-.ic svg {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.5;
-}
-.ticket {
-  border: 1px solid var(--color-rule);
-  border-radius: 16px;
-  background: var(--color-paper);
+.right > :deep(*) {
+  min-width: 0;
 }
 .when {
   display: grid;
@@ -252,12 +260,16 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
-.ticket.stopped {
+.ticket.stopped .when,
+.ticket.stopped .room {
   opacity: 0.7;
 }
 /* A phone: 16px inside, like the Details cards and the Food & IT slips; Maps is a 44px tap target
    that takes no more room than its words. */
 @media (max-width: 760px) {
+  .stat {
+    padding: 0 16px;
+  }
   .when {
     padding: 16px;
   }

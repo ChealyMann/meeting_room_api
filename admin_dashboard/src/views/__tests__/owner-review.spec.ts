@@ -152,7 +152,6 @@ describe('Owner To review', () => {
     await flushPromises()
     // The status in the owner's own words (look A, 21 Dec 2026).
     expect(panel()?.querySelector('.stat b')?.textContent).toBe('Waiting for you')
-    expect(panel()?.querySelector('.stat .line')?.textContent).toBe('Protocol said yes')
     expect(panel()?.textContent).toContain('The Protocol wrote: “Check the projector”')
   })
 

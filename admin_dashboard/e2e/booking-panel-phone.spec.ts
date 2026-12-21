@@ -61,6 +61,11 @@ async function check(page: Page, width: number) {
   }))
   expect(rel).toBeLessThanOrEqual(ticket.x + ticket.width)
 
+  // The status at the top of the ticket is one line, inside the ticket (owner, 21 Dec 2026).
+  const stat = (await panel.locator('.ticket > .stat').boundingBox())!
+  expect(stat.height).toBeLessThanOrEqual(46)
+  expect(stat.x + stat.width).toBeLessThanOrEqual(ticket.x + ticket.width)
+
   // One row of buttons, every one inside the screen, each 44px high for a finger.
   const foot = await panel.locator('.panel-foot button').evaluateAll((all) =>
     all.map((b) => { const r = b.getBoundingClientRect(); return { left: r.left, right: r.right, top: Math.round(r.top), height: r.height } }),
