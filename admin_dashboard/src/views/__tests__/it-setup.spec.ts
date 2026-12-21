@@ -550,28 +550,53 @@ describe('IT setup on a phone', () => {
     expect(row(wrapper, 7).get('.crew-names').text()).toBe('Sok Pisey')
   })
 
-  it('puts search, days and refresh in one row; the days open on press', async () => {
+  it('puts one round Filter button at the right of the tabs, in the same row (owner pick A, 21 Dec 2026)', async () => {
     onAPhone()
     const { wrapper } = await mountAt()
-    const bar = wrapper.get('[role="search"]')
-    expect(bar.get('input').attributes('placeholder')).toBe('Search')
-    expect(bar.find('#filter-from').exists()).toBe(false)
-    expect(bar.find('[aria-label="Refresh"]').exists()).toBe(true)
-    const days = bar.get('.days-button')
-    expect(days.text()).toBe('Pick days: Any day')
-    expect(days.attributes('aria-expanded')).toBe('false')
-    await days.trigger('click')
-    expect(days.attributes('aria-expanded')).toBe('true')
-    expect(bar.find('#filter-from').exists()).toBe(true)
+    const head = wrapper.get('.review-head')
+    expect(head.find('.tab-switch').exists()).toBe(true)
+    const btn = head.get('.filters-btn')
+    expect(btn.attributes('aria-label')).toBe('Filters')
+    expect(btn.attributes('aria-haspopup')).toBe('dialog')
+    expect(btn.find('.badge').exists()).toBe(false)
+    // No search box, days or refresh on the page itself: they are in the sheet.
+    expect(wrapper.find('input[type="search"]').exists()).toBe(false)
+    expect(wrapper.find('#filter-from').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Refresh"]').exists()).toBe(false)
   })
 
-  it('names the picked days on the day button, marks it, and opens the days at once', async () => {
+  it('opens a sheet with the search, the two days, the refresh and "Show 2 setups"', async () => {
     onAPhone()
-    const { wrapper } = await mountAt('/it-setup?from=2026-11-05&to=2026-11-09')
-    const days = wrapper.get('.days-button')
-    expect(days.text()).toBe('Pick days: 5 Nov – 9 Nov')
-    expect(days.classes()).toContain('on')
-    expect(wrapper.find('#filter-from').exists()).toBe(true)
+    const { wrapper } = await mountAt()
+    await wrapper.get('.filters-btn').trigger('click')
+    await flushPromises()
+    const sheet = document.body.querySelector<HTMLElement>('.sheet-layer .bottom-sheet')!
+    expect(sheet.querySelector('h2')!.textContent).toBe('Filters')
+    expect(sheet.querySelector<HTMLInputElement>('input[type="search"]')!.placeholder).toBe('Title or reference')
+    expect(sheet.querySelector('#filter-from')).not.toBeNull()
+    expect(sheet.querySelector('#filter-to')).not.toBeNull()
+    expect(sheet.querySelector('.sheet-refresh')!.textContent).toContain('The list updates by itself.')
+    expect(sheet.querySelector<HTMLButtonElement>('.sheet-clear')!.disabled).toBe(true)
+    const show = sheet.querySelector<HTMLButtonElement>('.sheet-show')!
+    expect(show.textContent).toBe('Show 2 setups')
+    show.click()
+    await flushPromises()
+    await new Promise((r) => setTimeout(r, 300))
+    expect(document.body.querySelector('.sheet-layer .bottom-sheet')).toBeNull()
+  })
+
+  it('counts what is set on the Filter button, and Clear empties it', async () => {
+    onAPhone()
+    const { wrapper, router } = await mountAt('/it-setup?q=train&from=2026-11-05&to=2026-11-09')
+    const btn = wrapper.get('.filters-btn')
+    expect(btn.classes()).toContain('on')
+    expect(btn.get('.badge').text()).toBe('2')
+    expect(btn.attributes('aria-label')).toBe('Filters, 2 set')
+    await btn.trigger('click')
+    await flushPromises()
+    document.body.querySelector<HTMLButtonElement>('.sheet-layer .sheet-clear')!.click()
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
   })
 
   it('says only Today and Yesterday in the Ready heads; the date column says the day', async () => {

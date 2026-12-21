@@ -13,6 +13,7 @@ import OfflineNote from '../components/list/OfflineNote.vue'
 import RefreshButton from '../components/list/RefreshButton.vue'
 import QueueHead, { type HeadTab } from '../components/QueueHead.vue'
 import { usePhnomPenhToday } from '../composables/usePhnomPenhToday'
+import { usePhone } from '../composables/usePhone'
 import { reportWaiting } from '../composables/useWaitingCounts'
 import { myTasksLine, type SetupRow } from '../utils/itQueue'
 import ITFilters from './it/ITFilters.vue'
@@ -42,7 +43,12 @@ const tabs = computed<HeadTab[]>(() => [
   { key: 'todo', label: 'To do', count: todo.value },
   { key: 'done', label: 'Done', count: null },
 ])
+// A phone (owner pick A, 21 Dec 2026): the Filter button sits in the tabs' row, and its sheet says
+// how many setups the list shows.
+const phone = usePhone()
+const shown = ref<number | null>(null)
 function onLoaded(items: SetupRow[], total: number) {
+  shown.value = items.length
   if (tab.value !== 'todo') return
   line.value = myTasksLine(items, today.value)
   todo.value = total
@@ -72,11 +78,14 @@ const live = computed(() => queue.value?.live ?? null)
       :tab="tab"
       @select="selectTab"
     >
-      <template #actions><RefreshButton v-if="live" class="head-refresh" :live="live" /></template>
+      <template #actions>
+        <ITFilters v-if="phone" search-label="Search my setups" :live="live" :shown="shown" />
+        <RefreshButton v-else-if="live" class="head-refresh" :live="live" />
+      </template>
     </QueueHead>
     <OfflineNote v-if="live" :live="live" class="offline" />
 
-    <ITFilters search-label="Search my setups" :live="live" />
+    <ITFilters v-if="!phone" search-label="Search my setups" :live="live" />
 
     <ITQueue
       ref="queue"
