@@ -8,8 +8,8 @@
 // On a phone (owner picks, 21 Dec 2026; DESIGN.md "Phone"): no title, the tabs Coming up and Past,
 // one row (search, a Status button that opens a sheet, refresh). Coming up: a "Next meeting" card
 // with the room's photo, then "After that" with a calendar date column on the left (today in a
-// crimson circle) and one MyBookingCard per booking. Past: newest first under month heads. On both
-// tabs a card shows a status only when it is not plain good. No floating Book a room (owner, 9 Dec
+// crimson circle) and one MyBookingCard per booking. Past: newest first under month heads. Every
+// card says its status with its icon (owner, 21 Dec 2026). No floating Book a room (owner, 9 Dec
 // 2026): Find a room is a tab.
 import {
   Ban,
@@ -216,17 +216,23 @@ const statusChoices = computed(() => {
   ]
 })
 const showLabel = computed(() => (shownSoon.value.length === 1 ? 'Show 1 booking' : `Show ${shownSoon.value.length} bookings`))
-/** The card's status line, or null when the booking is plain good (owner, 21 Dec 2026: "no
- *  status line = all good"): Confirmed on Coming up, Completed on Past. `said` is the full status
- *  for a screen reader, which hears it on every card. */
-function cardStatus(b: BookingListItem): { line: { tone: State['tone']; icon: CardIcon; word: string; short?: string } | null; said: string } {
+/** The card's status line (owner, 21 Dec 2026: every card says its status, so a new user never has
+ *  to open a booking to know it): Confirmed in green, Waiting in amber, Completed and Cancelled in
+ *  grey, Rejected in crimson. `said` is the full status for a screen reader. */
+function cardStatus(b: BookingListItem): { line: { tone: State['tone']; icon: CardIcon; word: string; short?: string }; said: string } {
   const s = stateOf(b)
   if (isLive(b)) return { line: { tone: s.tone, icon: 'live', word: s.word }, said: s.word }
-  const icon: Record<string, CardIcon> = { SETUP_IN_PROGRESS: 'setup', PENDING_PROTOCOL: 'wait', PENDING_OWNER: 'wait', REJECTED: 'bad', CANCELLED: 'cancelled' }
-  if (!icon[b.display_status]) return { line: null, said: s.word }
+  const icon: Record<string, CardIcon> = {
+    CONFIRMED: 'ok',
+    SETUP_IN_PROGRESS: 'setup',
+    PENDING_PROTOCOL: 'wait',
+    PENDING_OWNER: 'wait',
+    REJECTED: 'bad',
+    CANCELLED: 'cancelled',
+  }
   const word: Record<string, string> = { PENDING_OWNER: 'Waiting for room owner' }
   const short = WAITING.includes(b.display_status) ? 'Waiting' : undefined
-  return { line: { tone: s.tone, icon: icon[b.display_status]!, word: word[b.display_status] ?? s.word, short }, said: s.word }
+  return { line: { tone: s.tone, icon: icon[b.display_status] ?? 'done', word: word[b.display_status] ?? s.word, short }, said: s.word }
 }
 const roomLine = (b: BookingListItem) => [b.room.name_en, place(b)].filter(Boolean).join(' · ')
 const bookings = (n: number) => (n === 1 ? '1 booking' : `${n} bookings`)
@@ -388,7 +394,7 @@ function pickTab(next: 'soon' | 'past') {
             <article class="next-card" :class="{ live: isLive(nextOne) }">
               <RoomPhoto class="next-photo" :path="coverOf(nextOne.room.id)" :alt="nextOne.room.name_en" eager />
               <div class="next-body">
-                <span v-if="!isLive(nextOne) && cardStatus(nextOne).line" class="next-state" :class="cardStatus(nextOne).line!.tone"
+                <span v-if="!isLive(nextOne)" class="next-state" :class="cardStatus(nextOne).line.tone"
                   ><component :is="stateOf(nextOne).icon" aria-hidden="true" />{{ stateOf(nextOne).word }}</span
                 >
                 <h3 class="next-title">{{ nextOne.meeting_title }}</h3>

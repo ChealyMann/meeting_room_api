@@ -848,7 +848,8 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
     expect(next(w).get('.next-title').text()).toBe('Budget review')
     expect(next(w).findAll('.next-facts li').map((li) => li.text())).toEqual(['Fri 13 Nov · 09:00–10:00', 'Mekong Room · 2nd floor · A'])
     expect(next(w).get('.next-photo img').attributes('src')).toContain('/media/rooms/12.jpg')
-    expect(next(w).find('.next-state').exists()).toBe(false) // confirmed: no status line
+    expect(next(w).get('.next-state').text()).toBe('Confirmed') // a new user sees it without opening the booking
+    expect(next(w).get('.next-state').classes()).toContain('ok')
     expect(w.find('.next-soon').exists()).toBe(false) // not today
     expect(cardTitles(w)).toEqual(['Team sync'])
   })
@@ -879,7 +880,7 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
     expect(next(w).get('a.btn').attributes('href')).toBe('https://www.google.com/maps/search/?api=1&query=11.5564%2C104.9282')
   })
 
-  it('a card: the time, the title and the room; a status only when it waits', async () => {
+  it('a card: the time, the title, the room and its status, Confirmed in green', async () => {
     mine = [SOON, { ...WAITING, room: { ...WAITING.room, is_private: true }, has_catering: true, has_it: true, session_count: 3 }, bookingItem(12, 'Year plan', 'CONFIRMED', '2026-11-20')]
     const w = await open()
     const [waiting, confirmed] = cards(w)
@@ -889,7 +890,8 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
     expect(waiting!.get('.state').classes()).toContain('wait')
     expect(waiting!.get('.state-word.long').text()).toBe('Waiting for Protocol')
     expect(waiting!.get('.state-word.short').text()).toBe('Waiting') // a narrow phone
-    expect(confirmed!.find('.state').exists()).toBe(false) // no status line = all good
+    expect(confirmed!.get('.state').text()).toBe('Confirmed')
+    expect(confirmed!.get('.state').classes()).toContain('ok')
     // Long text is cut on the card, so its button says it all, the status too.
     expect(waiting!.get('button.card').attributes('aria-label')).toBe('09:00 to 10:00, Waiting for Protocol, Team sync, Mekong Room · 2nd floor · A, Private, 3 days, Food, IT help')
     expect(confirmed!.get('button.card').attributes('aria-label')).toBe('09:00 to 10:00, Confirmed, Year plan, Mekong Room · 2nd floor · A')
@@ -933,7 +935,7 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
     expect(cardTitles(w)).toEqual(['Team sync'])
   })
 
-  it('Past: newest first under month heads, no next meeting, and only Cancelled and Rejected say so', async () => {
+  it('Past: newest first under month heads, no next meeting, and each card says how it ended', async () => {
     mine = [...mine, bookingItem(13, 'Last year', 'REJECTED', '2025-10-20')]
     const w = await open()
     await w.findAll('.ph-tabs [role="tab"]')[1]!.trigger('click')
@@ -944,8 +946,8 @@ describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
     const [gone, done, rejected] = cards(w)
     expect(gone!.get('.state').classes()).toContain('off')
     expect(gone!.get('.state').text()).toBe('Cancelled')
-    expect(done!.find('.state').exists()).toBe(false) // Completed: no status line
-    expect(done!.get('button.card').attributes('aria-label')).toContain('Completed')
+    expect(done!.get('.state').classes()).toContain('off')
+    expect(done!.get('.state').text()).toBe('Completed')
     expect(rejected!.get('.state').classes()).toContain('bad')
     expect(rejected!.get('.state').text()).toBe('Rejected')
     expect(w.findAll('.ph-date.today')).toHaveLength(0)

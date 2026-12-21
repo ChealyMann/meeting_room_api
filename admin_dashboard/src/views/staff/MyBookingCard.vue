@@ -2,9 +2,9 @@
 // One booking on My bookings on a phone (owner picks, 21 Dec 2026; DESIGN.md "Phone"): the
 // "Apple Calendar line" card. The start over the end on the left, a thin soft grey line in the
 // same place on every card (the time column has a fixed width), then the title (2 lines at most)
-// and the room. The status line shows only when something is not plain good (owner, 21 Dec 2026:
-// "no status line = all good"): Waiting, IT setup and Happening now on Coming up; Cancelled and
-// Rejected on Past. The line is the same grey for every status.
+// and the room, then the status with its icon on every card (owner, 21 Dec 2026: a new user must
+// not have to open a booking to know it): Confirmed green, Waiting amber, Completed and Cancelled
+// grey, Rejected crimson. The line is the same grey for every status.
 // Long text is cut: a tap opens every detail, and the button says it all to a screen reader.
 import { Ban, Check, CircleCheck, CircleX, Clock, Radio, Wrench } from 'lucide-vue-next'
 import { computed, type Component } from 'vue'
@@ -18,10 +18,10 @@ const props = defineProps<{
   title: string
   /** "Mekong Room · Floor 2 · A" */
   room: string
-  /** The status line, or null when the booking is plain good (Confirmed, Completed).
-   *  `short`: the word on a narrow phone (under 360px), e.g. "Waiting" for "Waiting for Protocol". */
-  status: { tone: CardTone; icon: CardIcon; word: string; short?: string } | null
-  /** What a screen reader hears for the status, in full, even when no line shows ("Confirmed"). */
+  /** The status line. `short`: the word on a narrow phone (under 360px), e.g. "Waiting" for
+   *  "Waiting for Protocol". */
+  status: { tone: CardTone; icon: CardIcon; word: string; short?: string }
+  /** What a screen reader hears for the status, in full ("Waiting for the room owner"). */
   said: string
   isPrivate: boolean
   /** "3 days" when it has several sessions, else null. */
@@ -60,7 +60,7 @@ const spoken = computed(() => {
       <span class="info">
         <span class="title">{{ title }}</span>
         <span class="room">{{ room }}</span>
-        <span v-if="status" class="state" :class="status.tone"
+        <span class="state" :class="status.tone"
           ><component :is="ICONS[status.icon]" aria-hidden="true" /><span class="state-word" :class="{ long: status.short }">{{ status.word }}</span
           ><span v-if="status.short" class="state-word short">{{ status.short }}</span></span
         >
@@ -189,7 +189,7 @@ const spoken = computed(() => {
 .state.wait {
   color: var(--color-warn);
 }
-/* Rejected is the one colour on Past (taste: the accent once); Cancelled is grey, never faded. */
+/* Rejected in crimson; Completed and Cancelled in grey, never faded. */
 .state.bad {
   color: var(--color-crimson);
 }
