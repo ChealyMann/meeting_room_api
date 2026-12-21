@@ -581,21 +581,54 @@ describe('RoomAvailabilityView on a phone (DESIGN.md "Phone")', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
   })
+  const tabWords = (w: Awaited<ReturnType<typeof mountAt>>['wrapper']) => w.findAll('[role="tab"]').map((t) => t.text().trim())
   const radio = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.bottom-sheet [role="radio"]')].find((b) => b.textContent?.trim() === name)!
 
-  it('has one row of round controls, the day row and a day line, like Find a room', async () => {
+  it('has one row of round controls, the day row and the tabs, like Find a room', async () => {
     const { wrapper } = await mountAt('/room-availability?date=2026-11-05')
 
     expect(wrapper.find('.row-filters').exists()).toBe(false)
     expect(wrapper.find('.phone-bar [aria-label="Filters"]').exists()).toBe(true)
     expect(wrapper.find('.phone-bar .refresh').exists()).toBe(true)
     expect(wrapper.find('.page-head .refresh').exists()).toBe(false)
-    expect(wrapper.get('.day-head').text()).toContain('Thu 5 Nov · 2 rooms')
+    // Another day, Any time: Free (all day), Booked, and All is open.
+    expect(tabWords(wrapper)).toEqual([expect.stringMatching(/^Free\d$/), expect.stringMatching(/^Booked\d$/), 'All2'])
+    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe('All2')
 
     await wrapper.get('.back-today').trigger('click')
     await flushPromises()
-    expect(wrapper.get('.day-head').text()).toMatch(/^Today · \d of 2 free now/)
+    // Today: Free now is open, and only the rooms free now show.
+    expect(tabWords(wrapper)[0]).toMatch(/^Free now\d$/)
+    expect(wrapper.get('[role="tab"][aria-selected="true"]').attributes('data-tab')).toBe('free')
     expect(wrapper.find('.back-today').exists()).toBe(false)
+    expect(wrapper.find('.more').exists()).toBe(false)
+  })
+
+  it('the tabs show the free rooms, the busy ones, or all; an empty tab says so', async () => {
+    const { wrapper } = await mountAt('/room-availability')
+
+    await wrapper.get('.phone-bar [aria-label="Filters"]').trigger('click')
+    await flushPromises()
+    radio('14:00').click()
+    await flushPromises()
+    expect(tabWords(wrapper)).toEqual(['Free at 14:001', 'Busy1', 'All2'])
+    expect(rowIds(wrapper)).toEqual([12]) // Board Room waits for approval 14:00–16:00
+
+    await wrapper.get('[data-tab="busy"]').trigger('click')
+    expect(rowIds(wrapper)).toEqual([13])
+    await wrapper.get('[data-tab="all"]').trigger('click')
+    expect(rowIds(wrapper)).toEqual([12, 13])
+    expect(wrapper.find('.tab-empty').exists()).toBe(false)
+  })
+
+  it('the colour key is behind an i button, not at the end of the page', async () => {
+    const { wrapper } = await mountAt('/room-availability')
+
+    expect(wrapper.find('.legend').exists()).toBe(false)
+    await wrapper.get('.tab-row [aria-label="What the colours mean"]').trigger('click')
+    await flushPromises()
+    const words = [...document.querySelectorAll('.bottom-sheet .key-list b')].map((b) => b.textContent)
+    expect(words).toEqual(['Free', 'Booked', 'Waiting for approval', 'Closed', 'Past', 'Now'])
   })
 
   it('each room card has its own hours, and its status an icon, never a dot', async () => {
@@ -615,9 +648,8 @@ describe('RoomAvailabilityView on a phone (DESIGN.md "Phone")', () => {
     radio('14:00').click()
     await flushPromises()
     expect(rowIds(wrapper)).toEqual([12]) // Board Room waits for approval 14:00–16:00
-    expect(wrapper.get('.day-head').text()).toContain('1 of 2 free at 14:00')
     expect(wrapper.find('.phone-bar [aria-label="Filters, 1 set"]').exists()).toBe(true)
-    expect(document.querySelector('.sheet-show')?.textContent).toBe('Show 1 room')
+    expect(document.querySelector('.sheet-show')?.textContent).toBe('Show 2 rooms')
 
     ;(document.querySelector('.sheet-clear') as HTMLButtonElement).click()
     await flushPromises()

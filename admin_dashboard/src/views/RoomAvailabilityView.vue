@@ -11,7 +11,7 @@
 // drawer, like the Food list. Only a booking the reader may open opens (the API says so per block,
 // `can_open`); a tap on any other shows its title, times and booker, as a hover does. A Staff
 // user's own booking opens in My bookings, where they can cancel it and see the door pass.
-import { Ban, CalendarClock, CalendarX, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Hourglass, SlidersHorizontal, UserLock } from 'lucide-vue-next'
+import { Ban, CalendarClock, CalendarX, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Hourglass, Info, SlidersHorizontal, UserLock } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -201,30 +201,54 @@ const notFreeLine = computed(() => `${notFree.value} ${notFree.value === 1 ? 'ro
 const STATUS_ICONS = { free: CircleCheck, booked: CalendarX, waiting: Hourglass, closed: Ban, some: CalendarClock }
 
 // --- A phone (DESIGN.md "Phone"): one row of round controls (search, Filters, refresh), the day
-// row under it, Free at and the building in a Filters sheet, then a day line over the room cards.
-const sheet = ref(false)
+// row under it, Free at and the building in a Filters sheet, then the tabs over the room cards;
+// the colour key opens from an i button (owner picks A and A, 21 Dec 2026).
+const sheet = ref<'filters' | 'key' | null>(null)
 /** How many filters differ from the day's own (Free at, the building): the Filters badge. */
 const filterCount = computed(() => Number(freeAt.value !== defaultFreeAt.value) + Number(!!buildingName.value))
 function clearSheet() {
   freeAt.value = defaultFreeAt.value
   buildingName.value = null
 }
-const showLabel = computed(() => `Show ${shown.value.length} room${shown.value.length === 1 ? '' : 's'}`)
-/** "Today · 2 of 3 free now", like Find a room's day line. */
-const dayHead = computed(() => {
-  const all = rows.value.length
-  const free = rows.value.filter((r) => r.until !== null).length
-  return {
-    today: isToday.value,
-    day: isToday.value ? 'Today' : formatDay(day.value).replace(/ \d{4}$/, ''),
-    rest: at.value === null ? `${all} room${all === 1 ? '' : 's'}` : `${free} of ${all} free ${whenWords.value}`,
-  }
+const showLabel = computed(() => `Show ${rows.value.length} room${rows.value.length === 1 ? '' : 's'}`)
+// --- The phone's tabs (owner pick, 21 Dec 2026): Free now · Busy · All, like My bookings' Coming
+// up · Past; they take the place of the "not free" line. Any time: Free · Booked · All (free all
+// day, or with a booking), short so Today and the i button fit beside them at 320px.
+type Tab = 'free' | 'busy' | 'all'
+const tab = ref<Tab>('free')
+/** Free then (Free at), or free all day (Any time). */
+const isFree = (r: { until: number | null; items: unknown[] }) => (at.value === null ? !r.items.length : r.until !== null)
+// A new day or time starts on Free; Any time starts on All, since a room with one booking is
+// still free most of the day.
+watch([freeAt, day], () => (tab.value = at.value === null ? 'all' : 'free'), { immediate: true })
+const tabs = computed(() => {
+  const free = rows.value.filter(isFree).length
+  return [
+    { key: 'free' as Tab, word: at.value === null ? 'Free' : `Free ${whenWords.value}`, count: free },
+    { key: 'busy' as Tab, word: at.value === null ? 'Booked' : 'Busy', count: rows.value.length - free },
+    { key: 'all' as Tab, word: 'All', count: rows.value.length },
+  ]
 })
+const tabRows = computed(() => rows.value.filter((r) => tab.value === 'all' || (tab.value === 'free') === isFree(r)))
+const tabEmpty = computed(() =>
+  tab.value === 'free' ? `No room is free ${at.value === null ? 'all day' : whenWords.value}.` : tab.value === 'busy' ? 'No room is busy.' : 'No room.',
+)
+/** The colour key's rows (the sheet behind the i button). */
+const KEY = [
+  { swatch: 'f', word: 'Free', line: 'No booking. You can book it.' },
+  { swatch: 'b', word: 'Booked', line: 'Approved. Tap it to see more.' },
+  { swatch: 'w', word: 'Waiting for approval', line: 'Asked for, not approved yet.' },
+  { swatch: 'c', word: 'Closed', line: 'The room is not open then.' },
+  { swatch: 'x', word: 'Past', line: 'This time has gone today.' },
+  { swatch: 'n', word: 'Now', line: 'The red line is the time now.' },
+]
 
 /** All buildings: a heading per building with how many of its rooms are free then (or how many
  * rooms on Any time), its rooms below. One building: no heading (the picker says which). */
 const grouped = computed(() => !buildingName.value && buildingItems.value.length > 1)
 const groups = computed(() => {
+  // A phone: the tab's rooms, as cards with no building heads.
+  if (phone.value) return [{ name: null as string | null, words: '', none: false, rows: tabRows.value }]
   if (!grouped.value) return [{ name: null as string | null, words: '', none: false, rows: shown.value }]
   return [...new Set(rows.value.map((r) => r.room.building.name_en))].sort().map((name) => {
     const all = rows.value.filter((r) => r.room.building.name_en === name)
@@ -385,7 +409,7 @@ async function decide() {
           :class="{ on: filterCount > 0 }"
           :aria-label="filterCount ? `Filters, ${filterCount} set` : 'Filters'"
           aria-haspopup="dialog"
-          @click="sheet = true"
+          @click="sheet = 'filters'"
         >
           <SlidersHorizontal aria-hidden="true" /><span v-if="filterCount" class="badge" aria-hidden="true">{{ filterCount }}</span>
         </button>
@@ -400,7 +424,7 @@ async function decide() {
           <ChevronRight aria-hidden="true" />
         </button>
       </div>
-      <BottomSheet :open="sheet" title="Filters" @close="sheet = false">
+      <BottomSheet :open="sheet === 'filters'" title="Filters" @close="sheet = null">
         <div class="sheet-groups">
           <div class="sheet-group">
             <span id="free-at-pills" class="box-lbl">Free at</span>
@@ -445,8 +469,16 @@ async function decide() {
         </div>
         <template #foot>
           <button type="button" class="sheet-clear" :disabled="!filterCount" @click="clearSheet">Clear</button>
-          <button type="button" class="btn primary sheet-show" @click="sheet = false">{{ showLabel }}</button>
+          <button type="button" class="btn primary sheet-show" @click="sheet = null">{{ showLabel }}</button>
         </template>
+      </BottomSheet>
+      <BottomSheet :open="sheet === 'key'" title="What the colours mean" @close="sheet = null">
+        <ul class="key-list">
+          <li v-for="k in KEY" :key="k.swatch">
+            <i class="key-swatch" :class="k.swatch" aria-hidden="true" />
+            <div><b>{{ k.word }}</b><span>{{ k.line }}</span></div>
+          </li>
+        </ul>
       </BottomSheet>
     </template>
     <div v-else class="filters row-filters">
@@ -477,10 +509,26 @@ async function decide() {
     </div>
 
     <OfflineNote :live="live" />
-    <h2 v-if="phone && rooms && !error && myRooms.length" class="day-head" :class="{ today: dayHead.today }">
-      {{ dayHead.day }}<span> · {{ dayHead.rest }}</span>
-      <button v-if="!isToday" type="button" class="back-today" @click="go(today)">Back to today</button>
-    </h2>
+    <div v-if="phone && rooms && !error && myRooms.length" class="tab-row">
+      <div class="tab-switch" role="tablist" aria-label="Rooms">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          type="button"
+          role="tab"
+          :data-tab="t.key"
+          :aria-selected="tab === t.key"
+          :class="{ on: tab === t.key }"
+          @click="tab = t.key"
+        >
+          {{ t.word }}<em>{{ t.count }}</em>
+        </button>
+      </div>
+      <button v-if="!isToday" type="button" class="back-today" @click="go(today)">Today</button>
+      <button type="button" class="key-btn" aria-label="What the colours mean" aria-haspopup="dialog" @click="sheet = 'key'">
+        <Info aria-hidden="true" />
+      </button>
+    </div>
     <div class="sheet">
       <div v-if="error" class="summary load-error" role="alert">
         <CircleAlert aria-hidden="true" />
@@ -494,7 +542,7 @@ async function decide() {
       <EmptyState v-else-if="rooms && !rows.length" title="No room matches these filters." text="Try another search or building.">
         <BaseButton @click="clearFilters">Clear filters</BaseButton>
       </EmptyState>
-      <EmptyState v-else-if="rooms && !shown.length" :title="`No room is free ${whenWords}.`" text="Try another time, or see every room.">
+      <EmptyState v-else-if="rooms && !phone && !shown.length" :title="`No room is free ${whenWords}.`" text="Try another time, or see every room.">
         <BaseButton class="show-all" @click="showAll = true">Show all rooms</BaseButton>
       </EmptyState>
       <div v-else-if="rooms" class="table-scroll" :aria-busy="loading || undefined">
@@ -567,16 +615,17 @@ async function decide() {
             </div>
           </div>
           </template>
+          <p v-if="phone && !tabRows.length" class="tab-empty">{{ tabEmpty }}</p>
         </div>
       </div>
     </div>
 
-    <p v-if="rooms && shown.length && notFree" class="more">
+    <p v-if="rooms && !phone && shown.length && notFree" class="more">
       <span>{{ notFreeLine }}</span>
       <button type="button" class="show-all" @click="showAll = !showAll">{{ showAll ? 'Hide them' : 'Show them' }}</button>
     </p>
 
-    <div v-if="rooms && shown.length" class="legend">
+    <div v-if="rooms && shown.length && !phone" class="legend">
       <span><i class="f" />Free</span>
       <span><i class="b" />Booked</span>
       <span><i class="w" />Waiting for approval</span>
@@ -1161,19 +1210,6 @@ async function decide() {
     line-height: 18px;
     text-align: center;
   }
-  /* Another day: a way back to today at the end of the day line (44px tall for a finger). */
-  .back-today {
-    margin: -14px -4px -14px auto;
-    min-height: var(--size-touch);
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: var(--color-crimson);
-    font: inherit;
-    font-weight: 500;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
   /* The day: a round pill like the buttons beside it. */
   .day-row .date-picker {
     flex: 1;
@@ -1187,22 +1223,180 @@ async function decide() {
     border-radius: calc(var(--size-touch) / 2);
     font-size: 14px;
   }
-  .day-head {
+  /* The tabs (owner pick, 21 Dec 2026): the phone tabs (words 22px apart, a 2px crimson line
+   * under the open one, the count after), then Today on another day and the i button. */
+  .tab-row {
     display: flex;
-    align-items: baseline;
-    gap: 4px;
-    margin: 0;
-    padding: 20px 4px 10px;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 0 16px;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .tab-switch {
+    display: flex;
+    flex: 1;
+    gap: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab-switch::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-switch button {
+    flex: none;
+    height: 44px;
+    margin-bottom: -1px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
     color: var(--color-ink);
-    font-size: 13px;
-    font-weight: 600;
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
   }
-  .day-head.today {
-    color: var(--color-crimson);
+  .tab-switch button.on {
+    border-bottom-color: var(--color-crimson);
+    font-weight: 500;
   }
-  .day-head span {
+  .tab-switch em {
+    margin-left: 5px;
     color: var(--color-ink-off);
-    font-weight: 400;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  .tab-switch button.on em {
+    color: inherit;
+  }
+  .tab-switch button:focus-visible {
+    outline: 2px solid var(--color-crimson);
+    outline-offset: -2px;
+  }
+  .tab-empty {
+    margin: 24px 0;
+    color: var(--color-ink-off);
+    text-align: center;
+  }
+  .back-today {
+    position: relative;
+    flex: none;
+    height: 36px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--color-crimson);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform 120ms var(--ease-out-quint);
+  }
+  /* 44px to a finger, 36px to the eye. */
+  .back-today::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+  }
+  .back-today:active,
+  .key-btn:active {
+    transform: scale(0.96);
+  }
+  .key-btn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-intaglio);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 120ms var(--ease-out-quint);
+  }
+  .key-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .back-today:focus-visible,
+  .key-btn:focus-visible {
+    outline: 2px solid var(--color-crimson);
+    outline-offset: 2px;
+  }
+  /* The colour key sheet: each colour with one short line. */
+  .key-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .key-list li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 11px 0;
+    border-top: 1px solid var(--color-rule);
+  }
+  .key-list li:first-child {
+    border-top: 0;
+  }
+  .key-list b {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .key-list span {
+    display: block;
+    color: var(--color-ink-off);
+    font-size: 12.5px;
+  }
+  .key-swatch {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 24px;
+    border-radius: 6px;
+  }
+  .key-swatch.f,
+  .key-swatch.n {
+    background: color-mix(in srgb, var(--color-ok) 14%, var(--color-sheet));
+  }
+  .key-swatch.b {
+    background: color-mix(in srgb, var(--color-crimson) 18%, var(--color-sheet));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-crimson) 30%, transparent);
+  }
+  .key-swatch.w {
+    outline: 1px dashed color-mix(in srgb, var(--color-warn) 70%, transparent);
+    outline-offset: -1px;
+    background: color-mix(in srgb, var(--color-warn) 20%, var(--color-sheet));
+  }
+  .key-swatch.c {
+    background: var(--color-rule-strong);
+  }
+  .key-swatch.x {
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-ink) 14%, transparent) 0 4px, transparent 4px 8px);
+  }
+  .key-swatch.n::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: 19px;
+    width: 2px;
+    background: var(--color-crimson);
   }
   /* The rooms: cards, no table lines and no sideways scroll. */
   /* The page scrolls, not the list: the list grows with its cards, so nothing lies on them. */
@@ -1284,11 +1478,7 @@ async function decide() {
     font-size: 13px;
   }
   .more {
-    margin: 0 4px;
-  }
-  .legend {
-    gap: 10px 16px;
-    margin: 16px 4px;
+    margin: 0 4px 16px;
   }
   /* The Filters sheet: Free at and the building as round pills that wrap. */
   .sheet-groups {
@@ -1335,8 +1525,12 @@ async function decide() {
     font-size: 14.5px;
   }
 }
-/* A narrow phone: the search shows only its magnifier (still named "Search rooms"). */
+/* A narrow phone: the search shows only its magnifier (still named "Search rooms"); the tabs sit
+ * a little closer. */
 @media (max-width: 359px) {
+  .tab-switch {
+    gap: 16px;
+  }
   .phone-bar :deep(.input::placeholder) {
     color: transparent;
   }
