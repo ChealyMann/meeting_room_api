@@ -481,12 +481,15 @@ describe('IT setup on a phone', () => {
     expect(r.find('.ref').exists()).toBe(false)
     expect(r.find('.photo').exists()).toBe(false)
     expect([r.get('.start').text(), r.get('.end').text()]).toEqual(['08:00', '11:00'])
-    expect(r.find('.when-day').exists()).toBe(false) // the group head says Today
     expect(r.get('.title').text()).toBe('Training 5')
     expect(r.get('.where').text()).toContain(' · Building A, Floor 2')
-    expect(r.find('.rail .rail-dot').exists()).toBe(true)
-    expect(r.findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', 'Note'])
+    // A thin line between the time and the words, like My bookings (owner, 21 Dec 2026).
+    expect(r.find('.line').exists()).toBe(true)
+    // What to set up is one quiet line; the booker's name under it (owner, 21 Dec 2026).
+    expect(r.get('.needs').text()).toBe('To set up: Projector setup · Microphones · Note')
+    expect(r.get('.booker').text()).toBe('Booked by Sok Dara')
     expect(r.get('.nobody').text()).toBe('No staff yet')
+    expect(r.find('.nobody svg').exists()).toBe(true)
     // How soon it starts is not on the phone card for now (owner, 7 Dec 2026).
     expect(r.text()).not.toContain('Starts in')
     expect(r.find('.state-word').exists()).toBe(false)
@@ -522,18 +525,29 @@ describe('IT setup on a phone', () => {
     expect(router.currentRoute.value.query.id).toBeUndefined()
   })
 
-  it('shows two need pills and +N for the rest', async () => {
+  it('names every need in the one line, the note last', async () => {
     onAPhone()
     TO_ASSIGN = [ticket(5, '2026-11-05', { items: [{ id: 1, name: 'Projector setup' }, { id: 2, name: 'Microphones' }, { id: 3, name: 'Video call' }] })]
     const { wrapper } = await mountAt()
-    expect(row(wrapper, 5).findAll('.pill').map((p) => p.text())).toEqual(['Projector setup', 'Microphones', '+2'])
+    expect(row(wrapper, 5).get('.needs .cut').text()).toBe('To set up: Projector setup · Microphones · Video call · Note')
   })
 
-  it('says the day under the time in This week and Later', async () => {
+  it('shows the date in a column on the left, today in a circle', async () => {
     onAPhone()
-    TO_ASSIGN = [ticket(5, '2026-11-07')]
+    TO_ASSIGN = [ticket(5, '2026-11-05'), ticket(6, '2026-11-07')]
     const { wrapper } = await mountAt()
-    expect(row(wrapper, 5).get('.when-day').text()).toBe('Sat 7 Nov')
+    const dates = wrapper.findAll('.ph-date')
+    expect(dates.map((d) => d.get('small').text() + d.get('b').text())).toEqual(['THU5', 'SAT7'])
+    expect(dates[1]!.get('.sr-only').text()).toBe('Sat 7 Nov')
+    expect(dates[0]!.classes()).toContain('today')
+    expect(dates[1]!.classes()).not.toContain('today')
+  })
+
+  it('names the staff in words, no faces', async () => {
+    onAPhone()
+    const { wrapper } = await mountAt('/it-setup?tab=in_progress')
+    expect(row(wrapper, 7).find('.staff-avatar').exists()).toBe(false)
+    expect(row(wrapper, 7).get('.crew-names').text()).toBe('Sok Pisey')
   })
 
   it('puts search, days and refresh in one row; the days open on press', async () => {
@@ -558,6 +572,13 @@ describe('IT setup on a phone', () => {
     expect(days.text()).toBe('Pick days: 5 Nov – 9 Nov')
     expect(days.classes()).toContain('on')
     expect(wrapper.find('#filter-from').exists()).toBe(true)
+  })
+
+  it('says only Today and Yesterday in the Ready heads; the date column says the day', async () => {
+    onAPhone()
+    const { wrapper } = await mountAt('/it-setup?tab=ready')
+    expect(wrapper.findAll('.group-head h2').map((h) => h.text())).toEqual(['Today', 'Yesterday'])
+    expect(wrapper.findAll('.ph-date').length).toBe(2)
   })
 
   it('keeps the computer look off a phone', async () => {
