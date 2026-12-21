@@ -19,7 +19,7 @@ import BookingTabs from '../../components/BookingTabs.vue'
 import BookingTicket from '../../components/BookingTicket.vue'
 import PanelSection from '../../components/PanelSection.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
-import RoomPhoto from '../../components/RoomPhoto.vue'
+import HeadPhoto from '../../components/HeadPhoto.vue'
 import { buildHistory } from '../../utils/bookingHistory'
 import { hasSessionAhead } from '../../utils/itQueue'
 import { useSessionStore } from '../../stores/session'
@@ -95,8 +95,8 @@ const tabs = computed(() => {
 </script>
 
 <template>
-  <SidePanel :open="true" :title="b.meeting_title" :serial="b.reference_code" @close="emit('close')">
-    <template #lead><RoomPhoto class="room-thumb" :path="photo" :alt="b.room.name_en" eager /></template>
+  <SidePanel copy-serial :open="true" :title="b.meeting_title" :serial="b.reference_code" @close="emit('close')">
+    <template #lead><HeadPhoto :path="photo" :alt="b.room.name_en" eager /></template>
     <div class="it-panel">
       <!-- The row's booking shows at once; the steps come with the full booking (their space is kept). -->
       <BookingTicket :booking="live ?? b" viewer="it" :steps="steps">
@@ -140,13 +140,6 @@ const tabs = computed(() => {
 </template>
 
 <style scoped>
-/* Look B (owner pick, 16 Nov 2026): a small photo by the title. */
-.room-thumb {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-}
 .it-panel {
   display: grid;
   gap: 18px;

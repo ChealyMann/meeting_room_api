@@ -298,7 +298,7 @@ describe('Review panel and decisions', () => {
     await flushPromises()
 
     const p = panel()!
-    expect(p.querySelector('.panel-head .room-thumb img')?.getAttribute('src')).toBe('http://localhost:8000/uploads/rooms/12/a.jpg')
+    expect(p.querySelector('.panel-head button.head-photo img')?.getAttribute('src')).toBe('http://localhost:8000/uploads/rooms/12/a.jpg')
     expect(p.querySelector('.panel-cover')).toBeNull()
     expect(p.textContent).toContain('Payment systems workshop')
     // The status in the Protocol's own words.

@@ -12,6 +12,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
 import { adminApprove, adminCancel, adminReject, getAdminActions, getBooking, getBookingIcs, getDoorPass } from '../../api/bookings'
 import { ApiError } from '../../api/errors'
+import { getRoom } from '../../api/rooms'
 import { SLIP_KIND, SLIP_LABEL, SLIP_NAME, useRequestSlip } from '../../composables/useRequestSlip'
 import { downloadBlob } from '../../utils/download'
 import type { AdminActionsOut, BookingDetail, DoorPassOut } from '../../api/types'
@@ -24,7 +25,7 @@ import BookingTabs from '../../components/BookingTabs.vue'
 import BookingTicket from '../../components/BookingTicket.vue'
 import PanelMoreMenu, { type MenuItem } from '../../components/PanelMoreMenu.vue'
 import PanelSection from '../../components/PanelSection.vue'
-import RoomPhoto from '../../components/RoomPhoto.vue'
+import HeadPhoto from '../../components/HeadPhoto.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
 import BookingActionDialog, { type BookingAction } from './BookingActionDialog.vue'
 import { useToast } from '../../composables/useToast'
@@ -34,11 +35,29 @@ import { confirmText } from '../../utils/reviewQueue'
 import { formatDay } from '../../utils/time'
 
 // `adminActions` false (a Protocol): no Admin actions are asked for or shown.
-// `photoPath`: the room's cover, when the page has it (Room availability); else the door tile.
+// `photoPath`: the room's cover, when the page has it (Room availability). Without it (Bookings,
+// Food list) the panel asks for the room's cover itself; the door tile shows until it comes, or
+// when the room has none.
 const props = withDefaults(defineProps<{ booking: BookingDetail; adminActions?: boolean; photoPath?: string | null }>(), {
   adminActions: true,
-  photoPath: null,
+  photoPath: undefined,
 })
+const loadedCover = ref<string | null>(null)
+const cover = computed(() => (props.photoPath !== undefined ? props.photoPath : loadedCover.value))
+watch(
+  () => props.booking.room.id,
+  (roomId) => {
+    if (props.photoPath !== undefined) return
+    loadedCover.value = null
+    // A photo is a nice extra: the panel works without it.
+    getRoom(api, roomId)
+      .then((room) => {
+        if (room.id === props.booking.room.id) loadedCover.value = room.cover_photo?.url ?? null
+      })
+      .catch(() => undefined)
+  },
+  { immediate: true },
+)
 const emit = defineEmits<{ close: []; changed: [booking: BookingDetail] }>()
 
 const history = computed(() => buildHistory(props.booking))
@@ -213,13 +232,13 @@ const footError = computed(() => icsError.value || slip.error.value || passError
 </script>
 
 <template>
-  <SidePanel
+  <SidePanel copy-serial
     :open="true"
     :title="booking.meeting_title"
     :serial="booking.reference_code"
     @close="emit('close')"
   >
-    <template #lead><RoomPhoto class="room-thumb" :path="photoPath ?? null" :alt="booking.room.name_en" /></template>
+    <template #lead><HeadPhoto :path="cover" :alt="booking.room.name_en" /></template>
     <div class="booking-panel">
       <BookingTicket :booking="booking" :viewer="adminActions ? 'admin' : 'staff'" :steps="history.steps" />
 
@@ -297,13 +316,6 @@ const footError = computed(() => icsError.value || slip.error.value || passError
 </template>
 
 <style scoped>
-/* Look A "Ticket" (owner pick, 21 Dec 2026): the same as My bookings, To review and IT setup. */
-.room-thumb {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-}
 .booking-panel {
   display: grid;
   gap: 18px;

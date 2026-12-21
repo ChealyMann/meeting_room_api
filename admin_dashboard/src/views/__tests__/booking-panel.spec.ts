@@ -82,6 +82,7 @@ beforeEach(() => {
       if (url.pathname === '/api/v1/bookings/12/request-slip') return new Response('docx', { headers: { 'Content-Type': 'application/octet-stream' } })
       if (url.pathname === '/api/v1/bookings/12/ics') return new Response('BEGIN:VCALENDAR', { headers: { 'Content-Type': 'text/calendar' } })
       if (url.pathname === '/api/v1/bookings/12') return json(current)
+      if (url.pathname === '/api/v1/rooms/12') return json({ id: 12, cover_photo: { url: '/uploads/rooms/12/a.jpg', thumbnail_url: '/uploads/rooms/12/a-t.jpg' } })
       if (url.pathname === '/api/v1/bookings') return json({ items: [listItem(12)], page: 1, size: 20, total: 1 })
       return json({ items: [], page: 1, size: 100, total: 0 })
     }),
@@ -154,15 +155,17 @@ describe('BookingPanel', () => {
     expect(panel()?.textContent).toContain('Budget review')
     expect(panel()?.textContent).toContain('NBC-26-48213')
     expect(panel()?.textContent).toContain('Private room, owner approves')
-    // A booking reference has no "·": the head must not add a stray one after it.
-    expect(panel()!.querySelector('.subtitle')!.textContent!.trim()).toMatch(/NBC-26-48213$/)
+    // The reference is a chip that copies it, with no stray "·" after it.
+    expect(panel()!.querySelector('.panel-head .ref-chip')!.textContent!.trim()).toBe('NBC-26-48213')
     expect(panel()?.textContent).toContain('NBC0042')
   })
 
   it('has the same look as the other booking panels: photo, ticket, steps and tabs', async () => {
     await mountAt('/bookings?id=12')
 
-    expect(panel()!.querySelector('.panel-head .room-thumb')).not.toBeNull()
+    // The Bookings page has no room photos: the panel asks for the room's cover itself.
+    expect(calls).toContain('GET /api/v1/rooms/12')
+    expect(panel()!.querySelector('.panel-head button.head-photo img')?.getAttribute('src')).toContain('/uploads/rooms/12/a.jpg')
     expect(panel()!.querySelector('.ticket')!.textContent).toContain('09:00–10:30')
     expect(panel()!.querySelector('.stat')!.textContent).toContain('Confirmed')
     expect(steps().length).toBeGreaterThan(0)

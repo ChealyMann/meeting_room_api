@@ -5,9 +5,18 @@ import { X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onUnmounted, ref, useId, watch } from 'vue'
 
 import { useConfirm } from '../../composables/useConfirm'
+import RefChip from '../RefChip.vue'
 import { noteLeaving, panelIn, panelOut, scrimIn, scrimOut, slideOutRemoved } from './panelMotion'
 
-const props = defineProps<{ open: boolean; title: string; subtitle?: string; serial?: string }>()
+const props = defineProps<{
+  open: boolean
+  title: string
+  subtitle?: string
+  serial?: string
+  /** A booking's head (owner pick, 21 Dec 2026, look A "Slim"): the serial is a chip under the
+   *  title that copies it, and the photo, title and X sit on one centre line. */
+  copySerial?: boolean
+}>()
 /** `opened`: the slide in has ended, so heavy content can be drawn without stopping it. */
 const emit = defineEmits<{ close: []; opened: [] }>()
 
@@ -105,11 +114,12 @@ defineExpose({ focusFirst })
         <div v-if="$slots.cover" class="panel-cover">
           <slot name="cover" />
         </div>
-        <header class="panel-head" :class="{ 'on-cover': $slots.cover }">
+        <header class="panel-head" :class="{ 'on-cover': $slots.cover, slim: copySerial }">
           <slot name="lead" />
           <div class="titles">
             <h2 :id="titleId">{{ title }}</h2>
-            <span v-if="subtitle || serial" class="subtitle">
+            <RefChip v-if="copySerial && serial" :value="serial" class="ref" />
+            <span v-else-if="subtitle || serial" class="subtitle">
               <template v-if="subtitle">{{ subtitle }}</template>
               <template v-if="subtitle && serial"> · </template>
               <span v-if="serialParts" class="serial">
@@ -185,6 +195,34 @@ h2 {
   display: block;
   font-size: 12.5px;
   color: var(--color-intaglio);
+}
+/* A booking: the photo, the title over its reference chip, and X on one centre line. */
+.panel-head.slim {
+  align-items: center;
+  padding-block: 12px;
+}
+.slim .titles {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.slim h2 {
+  font-size: 16.5px;
+  line-height: 1.28;
+  text-wrap: balance;
+}
+.slim .head-actions {
+  align-self: center;
+}
+.slim .icon-btn {
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.slim .icon-btn:active {
+  transform: scale(0.92);
 }
 /* Small buttons beside the X (e.g. a booking's calendar file), then the X itself. */
 .head-actions {
@@ -284,6 +322,9 @@ h2 {
   .panel-head {
     padding-top: max(16px, env(safe-area-inset-top));
     padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .panel-head.slim {
+    padding-top: max(12px, env(safe-area-inset-top));
   }
   .panel-head.on-cover {
     padding-top: max(16px, env(safe-area-inset-top));

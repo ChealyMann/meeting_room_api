@@ -35,7 +35,7 @@ import BookingServices from '../../components/BookingServices.vue'
 import BookingTabs from '../../components/BookingTabs.vue'
 import BookingTicket from '../../components/BookingTicket.vue'
 import PanelSection from '../../components/PanelSection.vue'
-import RoomPhoto from '../../components/RoomPhoto.vue'
+import HeadPhoto from '../../components/HeadPhoto.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
 import { SLIP_KIND, SLIP_LABEL, SLIP_NAME, useRequestSlip } from '../../composables/useRequestSlip'
@@ -316,14 +316,14 @@ async function reload() {
 </script>
 
 <template>
-  <SidePanel
+  <SidePanel copy-serial
     :open="ready"
     :title="booking?.meeting_title ?? preview?.title ?? ''"
     :serial="booking?.reference_code ?? preview?.reference"
     @close="emit('close')"
     @opened="slid = true"
   >
-    <template v-if="booking || preview" #lead><RoomPhoto class="room-thumb" :path="cover" :alt="booking?.room.name_en ?? preview?.room ?? ''" eager /></template>
+    <template v-if="booking || preview" #lead><HeadPhoto :path="cover" :alt="booking?.room.name_en ?? preview?.room ?? ''" eager /></template>
     <p v-if="failed" class="msg" role="alert">{{ failed }}</p>
     <div v-else-if="booking && (withData || slid)" class="bd" :class="{ late: !withData }">
       <BookingTicket :booking="booking" viewer="booker" :steps="history.steps">
@@ -437,13 +437,6 @@ async function reload() {
 </template>
 
 <style scoped>
-/* Look B: a small photo by the title (the door tile when the room has none). */
-.room-thumb {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-}
 .bd {
   display: grid;
   gap: 18px;

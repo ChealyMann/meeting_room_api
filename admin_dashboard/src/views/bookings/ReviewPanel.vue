@@ -20,7 +20,7 @@ import BookingTicket from '../../components/BookingTicket.vue'
 import PanelSection from '../../components/PanelSection.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
 import { SLIP_KIND, SLIP_LABEL, SLIP_NAME, useRequestSlip } from '../../composables/useRequestSlip'
-import RoomPhoto from '../../components/RoomPhoto.vue'
+import HeadPhoto from '../../components/HeadPhoto.vue'
 import { buildHistory } from '../../utils/bookingHistory'
 import type { HolidayMap } from '../../utils/holidays'
 
@@ -69,13 +69,13 @@ const tabs = computed(() => {
 </script>
 
 <template>
-  <SidePanel
+  <SidePanel copy-serial
     :open="true"
     :title="booking.meeting_title"
     :serial="booking.reference_code"
     @close="emit('close')"
   >
-    <template #lead><RoomPhoto class="room-thumb" :path="photoPath" :alt="booking.room.name_en" /></template>
+    <template #lead><HeadPhoto :path="photoPath" :alt="booking.room.name_en" /></template>
     <div class="review-panel">
       <BookingTicket :booking="booking" :viewer="viewer" :steps="steps" />
 
@@ -129,13 +129,6 @@ const tabs = computed(() => {
 </template>
 
 <style scoped>
-/* Look B (owner pick, 16 Nov 2026): a small photo by the title, and a one-line warning. */
-.room-thumb {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-}
 .warn {
   display: flex;
   align-items: flex-start;

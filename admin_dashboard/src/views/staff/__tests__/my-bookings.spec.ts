@@ -252,19 +252,19 @@ describe('My bookings', () => {
     ]
     const w = await open()
     await openCard(w, 'Budget review')
-    expect(panel()!.querySelector('.panel-head .room-thumb img')?.getAttribute('src')).toContain('/uploads/rooms/12/a.jpg')
+    expect(panel()!.querySelector('.panel-head button.head-photo img')?.getAttribute('src')).toContain('/uploads/rooms/12/a.jpg')
     expect(panel()!.querySelector('.panel-cover')).toBeNull()
     expect(panel()!.querySelector('.stat.ok b')?.textContent).toBe('Confirmed')
     expect(panel()!.querySelector('.ticket .date')?.textContent).toBe('FRI13NOV')
     // The top is the title and the code only; the room is on the ticket (21 Dec 2026).
-    expect(panel()!.querySelector('.subtitle')?.textContent?.trim()).toBe('NBC-26-7')
+    expect(panel()!.querySelector('.panel-head .ref-chip')?.textContent?.trim()).toBe('NBC-26-7')
     expect(panel()!.querySelectorAll('.step-progress li')).toHaveLength(3)
   })
 
   it('shows the door tile by the title, and the status, when the room has no photo', async () => {
     const w = await open()
     await openCard(w, 'Team sync')
-    expect(panel()!.querySelector('.panel-head .room-thumb.none')).not.toBeNull()
+    expect(panel()!.querySelector('.panel-head .head-photo.none')).not.toBeNull()
     expect(panel()!.querySelector('.stat.wait b')?.textContent).toBe('Waiting for Protocol')
   })
 
