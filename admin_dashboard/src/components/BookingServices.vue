@@ -341,6 +341,26 @@ h3 {
   font-weight: 400;
   color: var(--color-ink-off);
 }
+/* A phone: the stub reads like a receipt, one row each, the label at the left and the value at
+   the right, so "Every session (2 times)" and two staff names keep their line. */
+@media (max-width: 760px) {
+  .stub {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .stub div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .stub dt {
+    flex: none;
+  }
+  .stub dd {
+    text-align: right;
+  }
+}
 .notes {
   display: grid;
   gap: 6px;

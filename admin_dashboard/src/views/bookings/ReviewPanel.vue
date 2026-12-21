@@ -19,7 +19,7 @@ import BookingTabs from '../../components/BookingTabs.vue'
 import BookingTicket from '../../components/BookingTicket.vue'
 import PanelSection from '../../components/PanelSection.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
-import { SLIP_LABEL, useRequestSlip } from '../../composables/useRequestSlip'
+import { SLIP_KIND, SLIP_LABEL, SLIP_NAME, useRequestSlip } from '../../composables/useRequestSlip'
 import RoomPhoto from '../../components/RoomPhoto.vue'
 import { buildHistory } from '../../utils/bookingHistory'
 import type { HolidayMap } from '../../utils/holidays'
@@ -115,7 +115,9 @@ const tabs = computed(() => {
       <div class="foot">
         <p v-if="slip.error.value" class="slip-error" role="alert">{{ slip.error.value }}</p>
         <div class="panel-foot-row">
-          <BaseButton v-if="slip.hasSlip.value" variant="ink" class="kh" :busy="slip.busy.value" @click="slip.download"><FileText aria-hidden="true" />{{ SLIP_LABEL }}</BaseButton>
+          <BaseButton v-if="slip.hasSlip.value" variant="ink" class="kh slip-btn" :busy="slip.busy.value" :aria-label="SLIP_LABEL" @click="slip.download">
+            <FileText aria-hidden="true" /><span class="slip-name">{{ SLIP_NAME }}</span><span class="slip-kind">{{ ` ${SLIP_KIND}` }}</span>
+          </BaseButton>
           <template v-if="!readOnly">
             <BaseButton variant="danger" @click="emit('reject')">Reject</BaseButton>
             <BaseButton variant="ink" @click="emit('approve')"><Check aria-hidden="true" />Approve</BaseButton>

@@ -116,8 +116,17 @@ li.stop::before {
   color: var(--color-crimson);
   font-weight: 500;
 }
+/* Names break only between words ("Room / owner"), never inside one ("Confirm / ed"). A word a
+   little wider than its step stays centred under its circle. */
 .name {
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+@media (max-width: 360px) {
+  li {
+    padding: 0 1px;
+    font-size: 10.5px;
+  }
 }
 .sr-only {
   position: absolute;

@@ -54,19 +54,19 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
         <div>
           <div class="time">{{ when.time }}</div>
           <div class="rel">
-            {{ when.weekday }} · <span class="nw">{{ when.length }}</span> · <b class="nw">{{ when.rel }}</b>
-            <template v-if="when.more"> · <span class="nw">+{{ when.more }} more {{ when.more === 1 ? 'day' : 'days' }}</span></template>
+            <!-- One line on purpose: Vue drops the space at a line break between tags. -->
+            <span class="nw">{{ when.weekday }} ·</span> <span class="nw">{{ when.length }} ·</span> <span class="nw"><b>{{ when.rel }}</b>{{ when.more ? ' ·' : '' }}</span> <span v-if="when.more" class="nw">+{{ when.more }} more {{ when.more === 1 ? 'day' : 'days' }}</span>
           </div>
         </div>
       </div>
       <div class="room">
         <MapPin class="pin" aria-hidden="true" />
-        <div>
+        <div class="name">
           <span class="kh">{{ room.name_kh }}</span>
           <span v-if="room.is_private" class="private"><UserLock aria-hidden="true" />Private</span>
-          <span class="en">{{ roomPlace }}</span>
         </div>
         <a v-if="mapUrl" class="map" :href="mapUrl" target="_blank" rel="noopener">Maps<ExternalLink aria-hidden="true" /></a>
+        <span class="en">{{ roomPlace }}</span>
       </div>
     </div>
 
@@ -75,7 +75,8 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
 </template>
 
 <style scoped>
-/* A few words that never break apart: "1 h 30 min", "+2 more days". */
+/* A few words that never break apart, each with the dot after it ("1 h 30 min ·"), so a line may
+   end with a dot but never starts with one. */
 .nw {
   white-space: nowrap;
 }
@@ -185,12 +186,13 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
 .room {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 0 10px;
   align-items: start;
   padding: 12px 14px;
   border-top: 1px dashed var(--color-rule-strong);
 }
 .pin {
+  grid-row: span 2;
   width: 16px;
   height: 16px;
   margin-top: 3px;
@@ -201,17 +203,26 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
   font-size: 14px;
   font-weight: 500;
 }
+/* The English name and the place take the whole width under the name and Maps. */
 .en {
+  grid-column: 2 / -1;
   display: block;
   font-size: 12.5px;
   color: var(--color-intaglio);
 }
 /* "Private": the person-and-lock icon, as everywhere (owner, 20 Nov 2026). */
+/* The Khmer name, then Private; Private goes under the name when the line is full. */
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
 .private {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-left: 8px;
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--color-field-disabled);
@@ -243,6 +254,14 @@ const stopped = computed(() => ['CANCELLED', 'REJECTED'].includes(props.booking.
 }
 .ticket.stopped {
   opacity: 0.7;
+}
+/* A phone: Maps is a 44px tap target that takes no more room than its words. */
+@media (max-width: 760px) {
+  .map {
+    min-height: var(--size-touch);
+    margin: -11px -8px -11px 0;
+    padding: 0 8px;
+  }
 }
 .ticket.stopped .time {
   text-decoration: line-through;

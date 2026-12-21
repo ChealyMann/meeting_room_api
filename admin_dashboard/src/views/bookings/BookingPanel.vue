@@ -12,7 +12,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
 import { adminApprove, adminCancel, adminReject, getAdminActions, getBooking, getBookingIcs, getDoorPass } from '../../api/bookings'
 import { ApiError } from '../../api/errors'
-import { SLIP_LABEL, useRequestSlip } from '../../composables/useRequestSlip'
+import { SLIP_KIND, SLIP_LABEL, SLIP_NAME, useRequestSlip } from '../../composables/useRequestSlip'
 import { downloadBlob } from '../../utils/download'
 import type { AdminActionsOut, BookingDetail, DoorPassOut } from '../../api/types'
 import BaseButton from '../../components/base/BaseButton.vue'
@@ -263,8 +263,8 @@ const footError = computed(() => icsError.value || slip.error.value || passError
           </template>
           <template v-else>
             <BaseButton variant="ink" :busy="icsBusy" @click="downloadIcs"><CalendarArrowDown aria-hidden="true" />Calendar file</BaseButton>
-            <BaseButton v-if="slip.hasSlip.value" class="kh" :busy="slip.busy.value" :aria-label="SLIP_LABEL" @click="slip.download">
-              <FileText aria-hidden="true" />{{ SLIP_LABEL }}
+            <BaseButton v-if="slip.hasSlip.value" class="kh slip-btn compact" :busy="slip.busy.value" :aria-label="SLIP_LABEL" @click="slip.download">
+              <FileText aria-hidden="true" /><span class="slip-name">{{ SLIP_NAME }}</span><span class="slip-kind">{{ ` ${SLIP_KIND}` }}</span>
             </BaseButton>
           </template>
           <PanelMoreMenu :items="menu" />

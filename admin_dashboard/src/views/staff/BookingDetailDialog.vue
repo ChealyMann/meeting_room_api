@@ -38,10 +38,9 @@ import PanelSection from '../../components/PanelSection.vue'
 import RoomPhoto from '../../components/RoomPhoto.vue'
 import SidePanel from '../../components/base/SidePanel.vue'
 import { useLiveRefresh } from '../../composables/useLiveRefresh'
-import { SLIP_LABEL, useRequestSlip } from '../../composables/useRequestSlip'
+import { SLIP_KIND, SLIP_LABEL, SLIP_NAME, useRequestSlip } from '../../composables/useRequestSlip'
 
 /** "ប័ណ្ណស្នើ" and "(Word)": on a phone the button shows only the name, so the foot fits. */
-const [SLIP_NAME, SLIP_KIND] = [SLIP_LABEL.replace(/\s*\(.*\)$/, ''), SLIP_LABEL.match(/\(.*\)$/)?.[0] ?? '']
 import { useToast } from '../../composables/useToast'
 import { buildHistory, ROLE_LABELS, type HistoryEvent } from '../../utils/bookingHistory'
 import { downloadBlob } from '../../utils/download'
@@ -399,13 +398,13 @@ async function reload() {
           <button
             v-if="slip.hasSlip.value"
             type="button"
-            class="kh"
-            :class="open ? 'cal' : 'main'"
+            class="kh slip-btn"
+            :class="open ? 'cal compact' : 'main'"
             :aria-label="SLIP_LABEL"
             :disabled="slip.busy.value"
             @click="slip.download"
           >
-            <FileText :size="16" aria-hidden="true" />{{ SLIP_NAME }}<span class="slip-kind">{{ ` ${SLIP_KIND}` }}</span>
+            <FileText :size="16" aria-hidden="true" /><span class="slip-name">{{ SLIP_NAME }}</span><span class="slip-kind">{{ ` ${SLIP_KIND}` }}</span>
           </button>
           <div ref="moreBox" class="more" @keydown.esc.prevent="closeMenu(true)">
             <button
@@ -781,6 +780,23 @@ async function reload() {
   }
   .slip-kind {
     display: none;
+  }
+}
+/* A small phone (320px): beside Add to calendar the slip is a 44px square with its icon, like ⋯,
+   so ⋯ stays on the screen. Its name stays for screen readers. */
+@media (max-width: 360px) {
+  .bar .slip-btn.compact {
+    flex: none;
+    width: var(--size-touch);
+    padding: 0;
+  }
+  .slip-btn.compact .slip-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 /* A booking that took longer than the wait shows as the slide ends: a short fade, not a pop

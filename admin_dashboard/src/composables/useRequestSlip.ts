@@ -9,6 +9,9 @@ import { ApiError } from '../api/errors'
 import { downloadBlob } from '../utils/download'
 
 export const SLIP_LABEL = 'ប័ណ្ណស្នើ (Word)'
+/** The two parts of the label: the name is always shown; "(Word)" only on a computer. */
+export const SLIP_NAME = 'ប័ណ្ណស្នើ'
+export const SLIP_KIND = '(Word)'
 
 interface SlipBooking {
   id: number
