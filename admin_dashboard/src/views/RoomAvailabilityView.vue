@@ -1,14 +1,17 @@
 <script setup lang="ts">
 // Room availability (spec 2026-11-17-room-availability-design, owner pick 17 Nov 2026): every
-// room's day on one page for the Protocol (their province) and the Admin (every room). Calm look A
+// room's day on one page for the Protocol (their province) and the Admin (every room); since 21 Dec
+// 2026 also for every Staff user, to see which rooms are free now or later (owner). Calm look A
 // (owner, 17 Nov 2026: "clean and minimal", photos kept, no note or guide on top): the Food list's
 // day buttons, one filter row (Free at, search, building), then one row per room: photo and name,
 // one status said once, and its day bar (white open hours, grey past, blank closed, a red Now line). No summary numbers above the table (owner,
 // twice). The day lives in the address (?date=2026-11-04; none = today).
 // Hover a booking for its title, times and booker; click it for its drawer (?booking=ID): a booking
 // waiting for Protocol opens the To review panel with Approve and Reject, anything else the Bookings
-// drawer, like the Food list.
-import { ChevronLeft, ChevronRight, CircleAlert, UserLock } from 'lucide-vue-next'
+// drawer, like the Food list. Only a booking the reader may open opens (the API says so per block,
+// `can_open`); a tap on any other shows its title, times and booker, as a hover does. A Staff
+// user's own booking opens in My bookings, where they can cancel it and see the door pass.
+import { Ban, CalendarClock, CalendarX, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Hourglass, Info, SlidersHorizontal, UserLock } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -19,6 +22,7 @@ import { listAllRooms } from '../api/references'
 import { getDaySchedule } from '../api/staff'
 import type { BookingDetail, RoomDaySchedule, RoomListItem } from '../api/types'
 import BaseButton from '../components/base/BaseButton.vue'
+import BottomSheet from '../components/base/BottomSheet.vue'
 import DatePicker from '../components/base/DatePicker.vue'
 import EmptyState from '../components/list/EmptyState.vue'
 import ListSearch from '../components/list/ListSearch.vue'
@@ -32,6 +36,7 @@ import { usePanelParam } from '../composables/usePanelParam'
 import { usePanelRecord } from '../composables/usePanelRecord'
 import { useToast } from '../composables/useToast'
 import { usePhnomPenhToday } from '../composables/usePhnomPenhToday'
+import { usePhone } from '../composables/usePhone'
 import { useSessionStore } from '../stores/session'
 import { FILTER_WORDS } from '../utils/pickerWords'
 import { blockKind, clockLabel, DAY_END, DAY_START, dayStatus, freeAtOptions, freeUntil, lanePct, roomStatus, toMinutes } from '../utils/roomDay'
@@ -44,6 +49,8 @@ import { REVIEWERS } from './review/reviewers'
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
+/** On a phone the refresh sits in the search row, like the other phone pages (DESIGN.md "Phone"). */
+const phone = usePhone()
 
 // --- The day (in the address) and the clock ------------------------------------------------
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -95,11 +102,13 @@ const loading = ref(false)
 const error = ref('')
 let latest = 0
 
-/** Active rooms the reader looks after: the Protocol's province, or every room for the Admin. */
-const myRooms = computed(() => {
-  const province = session.user?.province?.code ?? null
-  return (rooms.value ?? []).filter((r) => r.is_active && (session.isAdmin || r.province.code === province))
-})
+/** The Admin and the Protocol look after the rooms here; everyone else (Staff, and a room owner or
+ *  IT user who is also Staff) comes to find a free room. */
+const looksAfter = computed(() => session.isAdmin || session.roleCodes.includes('PROTOCOL'))
+/** The rooms to show. The API already gives only the rooms the reader may see (their province, a
+ *  room owner's own rooms, every room for the Admin). The Admin and the Protocol see every active
+ *  room; the others only rooms they can book (owner, 21 Dec 2026), as on Find a room. */
+const myRooms = computed(() => (rooms.value ?? []).filter((r) => r.is_active && (looksAfter.value || r.is_bookable)))
 
 /** `quiet` (only a real `true`): the live refresh — no spinner, a failure keeps what is shown. */
 async function load(quietRefresh?: unknown) {
@@ -188,10 +197,58 @@ const shown = computed(() => (at.value === null || showAll.value ? rows.value : 
 const whenWords = computed(() => (freeAt.value === 'now' ? 'now' : at.value === null ? '' : `at ${clockLabel(at.value)}`))
 const notFreeLine = computed(() => `${notFree.value} ${notFree.value === 1 ? 'room is' : 'rooms are'} not free ${whenWords.value}`)
 
+/** Each status with its icon, never a coloured dot (owner rule). */
+const STATUS_ICONS = { free: CircleCheck, booked: CalendarX, waiting: Hourglass, closed: Ban, some: CalendarClock }
+
+// --- A phone (DESIGN.md "Phone"): one row of round controls (search, Filters, refresh), the day
+// row under it, Free at and the building in a Filters sheet, then the tabs over the room cards;
+// the colour key opens from an i button (owner picks A and A, 21 Dec 2026).
+const sheet = ref<'filters' | 'key' | null>(null)
+/** How many filters differ from the day's own (Free at, the building): the Filters badge. */
+const filterCount = computed(() => Number(freeAt.value !== defaultFreeAt.value) + Number(!!buildingName.value))
+function clearSheet() {
+  freeAt.value = defaultFreeAt.value
+  buildingName.value = null
+}
+const showLabel = computed(() => `Show ${rows.value.length} room${rows.value.length === 1 ? '' : 's'}`)
+// --- The phone's tabs (owner pick, 21 Dec 2026): Free now · Busy · All, like My bookings' Coming
+// up · Past; they take the place of the "not free" line. Any time: Free · Booked · All (free all
+// day, or with a booking), short so Today and the i button fit beside them at 320px.
+type Tab = 'free' | 'busy' | 'all'
+const tab = ref<Tab>('free')
+/** Free then (Free at), or free all day (Any time). */
+const isFree = (r: { until: number | null; items: unknown[] }) => (at.value === null ? !r.items.length : r.until !== null)
+// A new day or time starts on Free; Any time starts on All, since a room with one booking is
+// still free most of the day.
+watch([freeAt, day], () => (tab.value = at.value === null ? 'all' : 'free'), { immediate: true })
+const tabs = computed(() => {
+  const free = rows.value.filter(isFree).length
+  return [
+    { key: 'free' as Tab, word: at.value === null ? 'Free' : `Free ${whenWords.value}`, count: free },
+    { key: 'busy' as Tab, word: at.value === null ? 'Booked' : 'Busy', count: rows.value.length - free },
+    { key: 'all' as Tab, word: 'All', count: rows.value.length },
+  ]
+})
+const tabRows = computed(() => rows.value.filter((r) => tab.value === 'all' || (tab.value === 'free') === isFree(r)))
+const tabEmpty = computed(() =>
+  tab.value === 'free' ? `No room is free ${at.value === null ? 'all day' : whenWords.value}.` : tab.value === 'busy' ? 'No room is busy.' : 'No room.',
+)
+/** The colour key's rows (the sheet behind the i button). */
+const KEY = [
+  { swatch: 'f', word: 'Free', line: 'No booking. You can book it.' },
+  { swatch: 'b', word: 'Booked', line: 'Approved. Tap it to see more.' },
+  { swatch: 'w', word: 'Waiting for approval', line: 'Asked for, not approved yet.' },
+  { swatch: 'c', word: 'Closed', line: 'The room is not open then.' },
+  { swatch: 'x', word: 'Past', line: 'This time has gone today.' },
+  { swatch: 'n', word: 'Now', line: 'The red line is the time now.' },
+]
+
 /** All buildings: a heading per building with how many of its rooms are free then (or how many
  * rooms on Any time), its rooms below. One building: no heading (the picker says which). */
 const grouped = computed(() => !buildingName.value && buildingItems.value.length > 1)
 const groups = computed(() => {
+  // A phone: the tab's rooms, as cards with no building heads.
+  if (phone.value) return [{ name: null as string | null, words: '', none: false, rows: tabRows.value }]
   if (!grouped.value) return [{ name: null as string | null, words: '', none: false, rows: shown.value }]
   return [...new Set(rows.value.map((r) => r.room.building.name_en))].sort().map((name) => {
     const all = rows.value.filter((r) => r.room.building.name_en === name)
@@ -235,6 +292,9 @@ const WAITING_FOR: Record<string, string> = { PENDING_PROTOCOL: 'Waiting for Pro
 const tip = ref<{ item: Item; left: number; top: number; below: boolean } | null>(null)
 function showTip(item: Item, event: Event) {
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  tipFor(item, box)
+}
+function tipFor(item: Item, box: DOMRect) {
   const below = box.top < 90
   tip.value = { item, left: Math.max(8, Math.min(box.left, window.innerWidth - 268)), top: below ? box.bottom + 8 : box.top - 8, below }
 }
@@ -242,11 +302,31 @@ const hideTip = () => (tip.value = null)
 
 // --- The drawer (?booking=ID) -------------------------------------------------------------
 const panel = usePanelParam('booking')
-const { record: openBooking, load: loadOpen } = usePanelRecord(panel.id, (id) => getBooking(api, id))
-function open(item: Item) {
+const { record: openBooking, error: openError, load: loadOpen } = usePanelRecord(panel.id, (id) => getBooking(api, id))
+function open(item: Item, event: Event) {
+  // A phone has no hover: a booking that does not open shows its card on a tap instead.
+  if (item.booking_id === null || !item.can_open) {
+    tipFor(item, (event.currentTarget as HTMLElement).getBoundingClientRect())
+    // A phone does not move focus on a tap, so blur never hides it: the next tap or scroll does.
+    setTimeout(() => {
+      document.addEventListener('pointerdown', hideTip, { once: true, capture: true })
+      document.addEventListener('scroll', hideTip, { once: true, capture: true })
+    })
+    return
+  }
   hideTip()
-  if (item.booking_id !== null && !item.is_masked) panel.open(item.booking_id)
+  if (item.is_mine && !looksAfter.value) {
+    void router.push({ name: 'my-bookings', query: { booking: String(item.booking_id) } })
+    return
+  }
+  panel.open(item.booking_id)
 }
+// A link to a booking the reader may not open (or one that is gone): say so, and close it.
+watch(openError, (message) => {
+  if (!message) return
+  toast.show("You can't open this booking", 'It is not yours, or it was removed.')
+  panel.close()
+})
 /** A Protocol decides a booking waiting for Protocol right here; anything else is read in the drawer. */
 const canDecide = computed(() => openBooking.value?.display_status === 'PENDING_PROTOCOL' && session.roleCodes.includes('PROTOCOL'))
 const coverOf = (roomId: number) => rooms.value?.find((r) => r.id === roomId)?.cover_photo?.url ?? null
@@ -310,14 +390,98 @@ async function decide() {
 </script>
 
 <template>
-  <div class="places-page">
+  <!-- Staff only: the Staff pages' frame (Find a room, My bookings), so the three menu pages
+       line up; Protocol and the Admin keep the list pages' frame, like their other pages. -->
+  <div class="places-page" :class="{ 'staff-frame': !looksAfter }">
     <div class="page-head">
       <h1>Room availability</h1>
       <span class="mono count">{{ formatDay(day) }}</span>
-      <RefreshButton class="new" :live="live" />
+      <RefreshButton v-if="!phone" class="new" :live="live" />
     </div>
 
-    <div class="filters row-filters">
+    <!-- A phone: one row of round controls; Free at and the building open in a sheet. -->
+    <template v-if="phone">
+      <div class="phone-bar" role="search">
+        <ListSearch pill :value="q" label="Search rooms" placeholder="Search" @search="q = $event" />
+        <button
+          type="button"
+          class="btn pill filters-btn"
+          :class="{ on: filterCount > 0 }"
+          :aria-label="filterCount ? `Filters, ${filterCount} set` : 'Filters'"
+          aria-haspopup="dialog"
+          @click="sheet = 'filters'"
+        >
+          <SlidersHorizontal aria-hidden="true" /><span v-if="filterCount" class="badge" aria-hidden="true">{{ filterCount }}</span>
+        </button>
+        <RefreshButton pill :live="live" />
+      </div>
+      <div class="day-row" role="group" aria-label="Day">
+        <button type="button" class="btn pill round" aria-label="Previous day" @click="go(addDays(day, -1))">
+          <ChevronLeft aria-hidden="true" />
+        </button>
+        <DatePicker id="rooms-day" label="Day" :model-value="day" @update:model-value="$event && go($event)" />
+        <button type="button" class="btn pill round" aria-label="Next day" @click="go(addDays(day, 1))">
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </div>
+      <BottomSheet :open="sheet === 'filters'" title="Filters" @close="sheet = null">
+        <div class="sheet-groups">
+          <div class="sheet-group">
+            <span id="free-at-pills" class="box-lbl">Free at</span>
+            <div class="pills" role="radiogroup" aria-labelledby="free-at-pills">
+              <button type="button" role="radio" class="btn pill" :class="{ on: freeAt === null }" :aria-checked="freeAt === null" @click="freeAt = null">
+                Any time
+              </button>
+              <button
+                v-for="o in freeAtItems"
+                :key="o.value"
+                type="button"
+                role="radio"
+                class="btn pill"
+                :class="{ on: freeAt === o.value }"
+                :aria-checked="freeAt === o.value"
+                @click="freeAt = String(o.value)"
+              >
+                {{ o.label }}
+              </button>
+            </div>
+          </div>
+          <div v-if="buildingItems.length > 1" class="sheet-group">
+            <span id="building-pills" class="box-lbl">Building</span>
+            <div class="pills" role="radiogroup" aria-labelledby="building-pills">
+              <button type="button" role="radio" class="btn pill" :class="{ on: !buildingName }" :aria-checked="!buildingName" @click="buildingName = null">
+                All buildings
+              </button>
+              <button
+                v-for="b in buildingItems"
+                :key="b.value"
+                type="button"
+                role="radio"
+                class="btn pill"
+                :class="{ on: buildingName === b.value }"
+                :aria-checked="buildingName === b.value"
+                @click="buildingName = String(b.value)"
+              >
+                {{ b.label }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <template #foot>
+          <button type="button" class="sheet-clear" :disabled="!filterCount" @click="clearSheet">Clear</button>
+          <button type="button" class="btn primary sheet-show" @click="sheet = null">{{ showLabel }}</button>
+        </template>
+      </BottomSheet>
+      <BottomSheet :open="sheet === 'key'" title="What the colours mean" @close="sheet = null">
+        <ul class="key-list">
+          <li v-for="k in KEY" :key="k.swatch">
+            <i class="key-swatch" :class="k.swatch" aria-hidden="true" />
+            <div><b>{{ k.word }}</b><span>{{ k.line }}</span></div>
+          </li>
+        </ul>
+      </BottomSheet>
+    </template>
+    <div v-else class="filters row-filters">
       <span id="free-at-label" class="free-at-label">Free at</span>
       <SearchPicker
         id="free-at"
@@ -345,6 +509,26 @@ async function decide() {
     </div>
 
     <OfflineNote :live="live" />
+    <div v-if="phone && rooms && !error && myRooms.length" class="tab-row">
+      <div class="tab-switch" role="tablist" aria-label="Rooms">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          type="button"
+          role="tab"
+          :data-tab="t.key"
+          :aria-selected="tab === t.key"
+          :class="{ on: tab === t.key }"
+          @click="tab = t.key"
+        >
+          {{ t.word }}<em>{{ t.count }}</em>
+        </button>
+      </div>
+      <button v-if="!isToday" type="button" class="back-today" @click="go(today)">Today</button>
+      <button type="button" class="key-btn" aria-label="What the colours mean" aria-haspopup="dialog" @click="sheet = 'key'">
+        <Info aria-hidden="true" />
+      </button>
+    </div>
     <div class="sheet">
       <div v-if="error" class="summary load-error" role="alert">
         <CircleAlert aria-hidden="true" />
@@ -358,7 +542,7 @@ async function decide() {
       <EmptyState v-else-if="rooms && !rows.length" title="No room matches these filters." text="Try another search or building.">
         <BaseButton @click="clearFilters">Clear filters</BaseButton>
       </EmptyState>
-      <EmptyState v-else-if="rooms && !shown.length" :title="`No room is free ${whenWords}.`" text="Try another time, or see every room.">
+      <EmptyState v-else-if="rooms && !phone && !shown.length" :title="`No room is free ${whenWords}.`" text="Try another time, or see every room.">
         <BaseButton class="show-all" @click="showAll = true">Show all rooms</BaseButton>
       </EmptyState>
       <div v-else-if="rooms" class="table-scroll" :aria-busy="loading || undefined">
@@ -398,7 +582,7 @@ async function decide() {
               </div>
             </div>
             <div class="status-cell" role="cell">
-              <span class="status" :class="`s-${row.status.kind}`"><i aria-hidden="true" />{{ row.status.text }}</span>
+              <span class="status" :class="`s-${row.status.kind}`"><component :is="STATUS_ICONS[row.status.kind]" aria-hidden="true" />{{ row.status.text }}</span>
             </div>
             <div class="lane" role="cell" :title="`Open ${hhmm(row.room.start_time)}–${hhmm(row.room.end_time)}`">
               <span v-if="isToday" class="past" :style="{ width: `${lanePct(now)}%` }" />
@@ -411,13 +595,13 @@ async function decide() {
                 :class="[blockKind(it), { done: ended(it) }]"
                 :style="span(it)"
                 :data-booking="it.booking_id ?? undefined"
-                :aria-disabled="it.is_masked || undefined"
+                :aria-disabled="!it.can_open || undefined"
                 :aria-describedby="tip && tip.item === it ? 'room-tip' : undefined"
                 @mouseenter="showTip(it, $event)"
                 @mouseleave="hideTip"
                 @focus="showTip(it, $event)"
                 @blur="hideTip"
-                @click="open(it)"
+                @click="open(it, $event)"
               >
                 <b>{{ it.is_masked ? 'Private booking' : it.title }}</b>
                 <span class="when mono">{{ hhmm(it.start_time) }}–{{ hhmm(it.end_time) }}</span>
@@ -425,18 +609,23 @@ async function decide() {
               <span v-if="isToday" class="now-line" :style="{ left: `${lanePct(now)}%` }" />
               <span v-if="at !== null && freeAt !== 'now'" class="at-line" :style="{ left: `${lanePct(at)}%` }" />
             </div>
+            <!-- A phone: each card has its own hours under its bar (the table's head is hidden). -->
+            <div v-if="phone" class="row-hours" aria-hidden="true">
+              <span v-for="(h, i) in HOURS" :key="i">{{ h }}</span>
+            </div>
           </div>
           </template>
+          <p v-if="phone && !tabRows.length" class="tab-empty">{{ tabEmpty }}</p>
         </div>
       </div>
     </div>
 
-    <p v-if="rooms && shown.length && notFree" class="more">
+    <p v-if="rooms && !phone && shown.length && notFree" class="more">
       <span>{{ notFreeLine }}</span>
       <button type="button" class="show-all" @click="showAll = !showAll">{{ showAll ? 'Hide them' : 'Show them' }}</button>
     </p>
 
-    <div v-if="rooms && shown.length" class="legend">
+    <div v-if="rooms && shown.length && !phone" class="legend">
       <span><i class="f" />Free</span>
       <span><i class="b" />Booked</span>
       <span><i class="w" />Waiting for approval</span>
@@ -626,8 +815,10 @@ async function decide() {
 .trow.head > .hcell {
   padding: 10px 16px 10px 0;
 }
-.trow:not(.head):hover {
-  background: var(--color-row-hover);
+@media (hover: hover) and (pointer: fine) {
+  .trow:not(.head):hover {
+    background: var(--color-row-hover);
+  }
 }
 .hours {
   position: relative;
@@ -704,7 +895,7 @@ async function decide() {
   margin-right: 3px;
   vertical-align: -1px;
 }
-/* One status per row, said once: a dot and its words. */
+/* One status per row, said once: an icon and its words (never a coloured dot). */
 .status-cell {
   padding: 12px;
   min-width: 0;
@@ -712,43 +903,26 @@ async function decide() {
 .status {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-size: 13px;
   color: var(--color-intaglio);
 }
-.status i {
+.status svg {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-rule-strong);
+  width: 15px;
+  height: 15px;
 }
 .status.s-free {
   color: var(--color-ok);
 }
-.status.s-free i {
-  background: var(--color-ok);
-}
 .status.s-booked {
   color: var(--color-crimson);
-}
-.status.s-booked i {
-  background: var(--color-crimson);
 }
 .status.s-waiting {
   color: var(--color-warn);
 }
-.status.s-waiting i {
-  width: 6px;
-  height: 6px;
-  border: 1.5px dashed var(--color-warn);
-  background: none;
-}
 .status.s-closed {
   color: var(--color-ink-off);
-}
-.status.s-some i {
-  background: var(--color-intaglio);
 }
 /* The day bar, in the old colors (owner, 17 Nov 2026): green = free, hatched = past, grey = closed. */
 .lane {
@@ -801,11 +975,28 @@ async function decide() {
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
   transition:
     transform 160ms var(--ease-out-quint),
     box-shadow 160ms ease;
 }
-.block:not(.masked):hover,
+/* A booking the reader may not open does not lift: a tap only shows its card. The lift is only
+ * for a mouse; a finger gets the press (DESIGN.md "Phone", Touch). */
+@media (hover: hover) and (pointer: fine) {
+  .block:not([aria-disabled='true']):hover {
+    z-index: 3;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(42, 28, 19, 0.12);
+  }
+}
+.block:not([aria-disabled='true']):active {
+  transform: scale(0.98);
+}
+.block[aria-disabled='true'] {
+  cursor: default;
+}
 .block:focus-visible {
   z-index: 3;
   transform: translateY(-1px);
@@ -932,6 +1123,417 @@ async function decide() {
 }
 .room-tip .waits {
   opacity: 1;
+}
+/* Staff only, on a computer: the Staff pages' frame (staff.css .st-page and .st-head): 32px
+ * sides, 28px on top, the 30px title with the day under it, refresh at the right. */
+@media (min-width: 761px) {
+  .staff-frame {
+    padding: 28px 32px 48px;
+  }
+  .staff-frame .page-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 6px 16px;
+  }
+  .staff-frame .page-head h1 {
+    font-size: 30px;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .staff-frame .page-head .count {
+    grid-row: 2;
+    padding: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+  .staff-frame .page-head .new {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+.row-hours {
+  display: none;
+}
+/* A phone (DESIGN.md "Phone"), like Find a room and My bookings: the page's 12px sides, one row of
+ * round 44px controls, the day row, a day line, then one white card per room. */
+@media (max-width: 760px) {
+  /* No big title (the top bar names the page; screen readers keep it). */
+  .page-head {
+    display: contents;
+  }
+  .page-head h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .page-head .count {
+    display: none;
+  }
+  .phone-bar,
+  .day-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .phone-bar {
+    margin: 14px 0 8px;
+  }
+  .filters-btn,
+  .round {
+    position: relative;
+    flex: none;
+    width: var(--size-touch);
+    padding: 0;
+  }
+  .filters-btn svg,
+  .round svg {
+    width: 18px;
+    height: 18px;
+  }
+  .badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: var(--color-crimson-fill);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+  }
+  /* The day: a round pill like the buttons beside it. */
+  .day-row .date-picker {
+    flex: 1;
+    min-width: 0;
+  }
+  .day-row :deep(.trigger) {
+    justify-content: center;
+    gap: 8px;
+    height: var(--size-touch);
+    padding: 0 16px;
+    border-radius: calc(var(--size-touch) / 2);
+    font-size: 14px;
+  }
+  /* The tabs (owner pick, 21 Dec 2026): the phone tabs (words 22px apart, a 2px crimson line
+   * under the open one, the count after), then Today on another day and the i button. */
+  .tab-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 0 16px;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .tab-switch {
+    display: flex;
+    flex: 1;
+    gap: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab-switch::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-switch button {
+    flex: none;
+    height: 44px;
+    margin-bottom: -1px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .tab-switch button.on {
+    border-bottom-color: var(--color-crimson);
+    font-weight: 500;
+  }
+  .tab-switch em {
+    margin-left: 5px;
+    color: var(--color-ink-off);
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  .tab-switch button.on em {
+    color: inherit;
+  }
+  .tab-switch button:focus-visible {
+    outline: 2px solid var(--color-crimson);
+    outline-offset: -2px;
+  }
+  .tab-empty {
+    margin: 24px 0;
+    color: var(--color-ink-off);
+    text-align: center;
+  }
+  .back-today {
+    position: relative;
+    flex: none;
+    height: 36px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--color-crimson);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform 120ms var(--ease-out-quint);
+  }
+  /* 44px to a finger, 36px to the eye. */
+  .back-today::after {
+    content: '';
+    position: absolute;
+    inset: -4px -2px;
+  }
+  .back-today:active,
+  .key-btn:active {
+    transform: scale(0.96);
+  }
+  .key-btn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--size-touch);
+    height: var(--size-touch);
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-intaglio);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 120ms var(--ease-out-quint);
+  }
+  .key-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .back-today:focus-visible,
+  .key-btn:focus-visible {
+    outline: 2px solid var(--color-crimson);
+    outline-offset: 2px;
+  }
+  /* The colour key sheet: each colour with one short line. */
+  .key-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .key-list li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 11px 0;
+    border-top: 1px solid var(--color-rule);
+  }
+  .key-list li:first-child {
+    border-top: 0;
+  }
+  .key-list b {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .key-list span {
+    display: block;
+    color: var(--color-ink-off);
+    font-size: 12.5px;
+  }
+  .key-swatch {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 24px;
+    border-radius: 6px;
+  }
+  .key-swatch.f,
+  .key-swatch.n {
+    background: color-mix(in srgb, var(--color-ok) 14%, var(--color-sheet));
+  }
+  .key-swatch.b {
+    background: color-mix(in srgb, var(--color-crimson) 18%, var(--color-sheet));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-crimson) 30%, transparent);
+  }
+  .key-swatch.w {
+    outline: 1px dashed color-mix(in srgb, var(--color-warn) 70%, transparent);
+    outline-offset: -1px;
+    background: color-mix(in srgb, var(--color-warn) 20%, var(--color-sheet));
+  }
+  .key-swatch.c {
+    background: var(--color-rule-strong);
+  }
+  .key-swatch.x {
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-ink) 14%, transparent) 0 4px, transparent 4px 8px);
+  }
+  .key-swatch.n::after {
+    content: '';
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: 19px;
+    width: 2px;
+    background: var(--color-crimson);
+  }
+  /* The rooms: cards, no table lines and no sideways scroll. */
+  /* The page scrolls, not the list: the list grows with its cards, so nothing lies on them. */
+  .sheet {
+    flex: none;
+    border-top: 0;
+  }
+  .table-scroll {
+    flex: none;
+    overflow: visible;
+  }
+  .timeline {
+    min-width: 0;
+  }
+  .trow.head {
+    display: none;
+  }
+  .trow:not(.head) {
+    display: block;
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid var(--color-rule);
+    border-radius: 16px;
+    background: var(--color-sheet);
+  }
+  .room {
+    grid-template-columns: 56px minmax(0, 1fr);
+    padding: 0;
+  }
+  .thumb {
+    width: 56px;
+    height: 42px;
+    border-radius: 10px;
+  }
+  .names .kh {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .names .sub {
+    font-size: 12.5px;
+  }
+  .status-cell {
+    padding: 12px 0 0;
+  }
+  .status {
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .lane {
+    height: var(--size-touch);
+    margin: 10px 0 0;
+  }
+  .now-line,
+  .at-line {
+    top: -4px;
+    bottom: -4px;
+  }
+  /* Its hours under the bar: every other one, so they never touch; 17:00 would pass the edge. */
+  .row-hours {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    margin-top: 6px;
+    color: var(--color-ink-off);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .row-hours span:nth-child(even),
+  .row-hours span:nth-child(11) {
+    visibility: hidden;
+  }
+  /* A building: a group head in normal case, like the day heads. */
+  .group {
+    padding: 4px 4px 10px;
+    border-bottom: 0;
+  }
+  .group span,
+  .group span.none {
+    color: var(--color-ink-off);
+    font-size: 13px;
+  }
+  .more {
+    margin: 0 4px 16px;
+  }
+  /* The Filters sheet: Free at and the building as round pills that wrap. */
+  .sheet-groups {
+    display: grid;
+    gap: 22px;
+  }
+  .sheet-group {
+    display: grid;
+    gap: 10px;
+  }
+  .box-lbl {
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pills .btn {
+    padding: 0 16px;
+  }
+  .sheet-clear {
+    height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--color-intaglio);
+    font: inherit;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .sheet-clear:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .sheet-show {
+    height: 48px;
+    padding: 0 24px;
+    border-radius: 24px;
+    font-size: 14.5px;
+  }
+}
+/* A narrow phone: the search shows only its magnifier (still named "Search rooms"); the tabs sit
+ * a little closer. */
+@media (max-width: 359px) {
+  .tab-switch {
+    gap: 16px;
+  }
+  .phone-bar :deep(.input::placeholder) {
+    color: transparent;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .block {

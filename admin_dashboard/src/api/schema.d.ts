@@ -671,7 +671,8 @@ export interface paths {
         /**
          * List rooms
          * @description All filters combine with AND. Search matches English name, Khmer name and short
-         *     description. Sorted by English name.
+         *     description. Sorted by English name. Only the Admin sees every room; others see the rooms
+         *     of their own province, and a room owner also the rooms they own (owner, 7 Dec 2026).
          *
          *     `free_dates` + `free_from` + `free_to` (all three or none): only rooms open at that time
          *     and with no blocking booking meeting it on any of those dates.
@@ -693,7 +694,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** See one room, with its photos and equipment */
+        /**
+         * See one room, with its photos and equipment
+         * @description 404 for a room of another province, as for one that does not exist.
+         */
         get: operations["get_room_api_v1_rooms__room_id__get"];
         put?: never;
         post?: never;
@@ -3795,6 +3799,16 @@ export interface components {
             status: string;
             /** Is Masked */
             is_masked: boolean;
+            /**
+             * Can Open
+             * @description The viewer may open this booking (GET /bookings/{id}): the same rule as there.
+             */
+            can_open: boolean;
+            /**
+             * Is Mine
+             * @description The viewer booked it.
+             */
+            is_mine: boolean;
         };
         /**
          * SessionIn
