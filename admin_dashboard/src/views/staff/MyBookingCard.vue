@@ -1,15 +1,13 @@
 <script setup lang="ts">
-// One booking on My bookings on a phone (owner pick B2, 9 Dec 2026; DESIGN.md "Phone"): the time
-// on the left of the IT pages' line with a hollow ring, then a white card with room to breathe.
-// In the card: the status on its own small line (never among Food and IT: owner, 9 Dec 2026), the
-// title (2 lines at most), with the room's photo at their right (as tall as the two, so no gap
-// opens under a short title), then the room under the photo with the full width (1 line) and
-// what comes with it as quiet words with icons (1 line).
-// Long text is cut: a tap opens every detail.
-import { Ban, CalendarDays, Check, CircleCheck, CircleX, Clock, Monitor, Radio, UserLock, Utensils, Wrench } from 'lucide-vue-next'
+// One booking on My bookings on a phone (owner picks, 21 Dec 2026; DESIGN.md "Phone"): the
+// "Apple Calendar line" card. The start over the end on the left, a thin soft grey line in the
+// same place on every card (the time column has a fixed width), then the title (2 lines at most)
+// and the room, then the status with its icon on every card (owner, 21 Dec 2026: a new user must
+// not have to open a booking to know it): Confirmed green, Waiting amber, Completed and Cancelled
+// grey, Rejected crimson. The line is the same grey for every status.
+// Long text is cut: a tap opens every detail, and the button says it all to a screen reader.
+import { Ban, Check, CircleCheck, CircleX, Clock, Radio, Wrench } from 'lucide-vue-next'
 import { computed, type Component } from 'vue'
-
-import RoomPhoto from '../../components/RoomPhoto.vue'
 
 export type CardTone = 'ok' | 'wait' | 'off' | 'bad'
 export type CardIcon = 'live' | 'ok' | 'setup' | 'wait' | 'bad' | 'cancelled' | 'done'
@@ -20,18 +18,17 @@ const props = defineProps<{
   title: string
   /** "Mekong Room · Floor 2 · A" */
   room: string
-  /** `short`: the word on a narrow phone (under 360px), e.g. "Waiting" for "Waiting · Protocol";
-   *  `said`: what a screen reader hears, in full ("Waiting for Protocol"). */
-  status: { tone: CardTone; icon: CardIcon; word: string; short?: string; said?: string }
-  photo: string | null
-  photoAlt: string
+  /** The status line. `short`: the word on a narrow phone (under 360px), e.g. "Waiting" for
+   *  "Waiting for Protocol". */
+  status: { tone: CardTone; icon: CardIcon; word: string; short?: string }
+  /** What a screen reader hears for the status, in full ("Waiting for the room owner"). */
+  said: string
   isPrivate: boolean
   /** "3 days" when it has several sessions, else null. */
   days: string | null
   food: boolean
   it: boolean
   live?: boolean
-  past?: boolean
 }>()
 /** `prefetch`: a finger or the mouse is down on the card, before the click opens it. */
 const emit = defineEmits<{ open: []; prefetch: [] }>()
@@ -45,39 +42,28 @@ const ICONS: Record<CardIcon, Component> = {
   cancelled: Ban,
   done: Check,
 }
-interface Extra {
-  key: string
-  icon: Component
-  text: string
-}
-const extras = computed(() => {
-  const list: Extra[] = []
-  if (props.isPrivate) list.push({ key: 'private', icon: UserLock, text: 'Private' })
-  if (props.days) list.push({ key: 'days', icon: CalendarDays, text: props.days })
-  if (props.food) list.push({ key: 'food', icon: Utensils, text: 'Food' })
-  if (props.it) list.push({ key: 'it', icon: Monitor, text: 'IT help' })
-  return list
-})
 /** All of it, for a screen reader and the long-press tooltip, since the card cuts long text. */
-const spoken = computed(() =>
-  [`${props.start} to ${props.end}`, props.status.said ?? props.status.word, props.title, props.room, ...extras.value.map((x) => x.text)].join(', '),
-)
+const spoken = computed(() => {
+  const extras = [props.isPrivate && 'Private', props.days, props.food && 'Food', props.it && 'IT help'].filter(Boolean)
+  return [`${props.start} to ${props.end}`, props.said, props.title, props.room, ...extras].join(', ')
+})
 </script>
 
 <template>
-  <li class="mb-line" :class="{ live, past }">
-    <div class="when" aria-hidden="true">
-      <span class="start">{{ start }}</span>
-      <span class="end">{{ end }}</span>
-    </div>
-    <div class="rail" aria-hidden="true"><span class="rail-dot" /><span class="rail-line" /></div>
+  <li class="mb-line" :class="{ live }">
     <button type="button" class="card" :aria-label="spoken" @pointerdown.passive="emit('prefetch')" @click="emit('open')">
-      <RoomPhoto class="photo" :path="photo" :alt="photoAlt" />
-      <span class="state" :class="status.tone"><component :is="ICONS[status.icon]" aria-hidden="true" /><span class="state-word" :class="{ long: status.short }">{{ status.word }}</span><span v-if="status.short" class="state-word short">{{ status.short }}</span></span>
-      <span class="title">{{ title }}</span>
-      <span class="room">{{ room }}</span>
-      <span v-if="extras.length" class="extras">
-        <span v-for="x in extras" :key="x.key" class="extra"><component :is="x.icon" aria-hidden="true" />{{ x.text }}</span>
+      <span class="when" aria-hidden="true">
+        <span class="start">{{ start }}</span>
+        <span class="end">{{ end }}</span>
+      </span>
+      <span class="line" aria-hidden="true" />
+      <span class="info">
+        <span class="title">{{ title }}</span>
+        <span class="room">{{ room }}</span>
+        <span class="state" :class="status.tone"
+          ><component :is="ICONS[status.icon]" aria-hidden="true" /><span class="state-word" :class="{ long: status.short }">{{ status.word }}</span
+          ><span v-if="status.short" class="state-word short">{{ status.short }}</span></span
+        >
       </span>
     </button>
   </li>
@@ -85,57 +71,15 @@ const spoken = computed(() =>
 
 <style scoped>
 .mb-line {
-  display: grid;
-  grid-template-columns: 50px 14px minmax(0, 1fr);
-  column-gap: 8px;
   list-style: none;
 }
-.when {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  padding-top: 17px;
-  font-variant-numeric: tabular-nums;
-}
-.start {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--color-ink);
-}
-.end {
-  font-size: 12px;
-  color: var(--color-ink-off);
-}
-/* The line runs down the gap under each card too, so a day's bookings are joined (as IT). */
-.rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.rail-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 22px;
-  border: 2px solid color-mix(in srgb, var(--color-off-ring) 70%, var(--color-paper));
-  border-radius: 50%;
-  background: var(--color-paper);
-  box-sizing: border-box;
-}
-.rail-line {
-  flex: 1;
-  width: 2px;
-  background: var(--color-rule);
-}
-/* Room to breathe (owner, 9 Dec 2026). The whole card is one button: it opens the booking. */
+/* The whole card is one button: it opens the booking. */
 .card {
-  display: block;
-  /* The photo floats in it, so the text runs beside and under it. */
-  min-width: 0;
-  margin-bottom: 16px;
-  padding: 16px 16px 16px 18px;
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto 1px minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  padding: 14px 14px 14px 12px;
   border: 1px solid var(--color-rule);
   border-radius: 16px;
   background: var(--color-sheet);
@@ -143,13 +87,24 @@ const spoken = computed(() =>
   font: inherit;
   text-align: left;
   cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
   transition:
-    background-color 120ms ease,
+    transform 120ms ease,
     border-color 120ms ease;
 }
 .card:active {
-  background: var(--color-row-hover);
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-rule-strong);
+    transition-duration: 180ms;
+  }
 }
 .card:focus-visible {
   outline: 2px solid var(--color-crimson);
@@ -158,62 +113,37 @@ const spoken = computed(() =>
 .live .card {
   border-color: color-mix(in srgb, var(--color-ok) 45%, transparent);
 }
-.photo {
-  float: right;
-  width: 64px;
-  height: 48px;
-  margin: 0 0 4px 12px;
-  border-radius: 12px;
+/* A fixed width (in the time's own font), so the line sits in the same place on every card
+   (owner, 21 Dec 2026) and the time takes no more room than "16:00" needs. */
+.when {
+  display: grid;
+  align-content: start;
+  width: 4.6ch;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-.past .photo :deep(img) {
-  filter: saturate(0.55);
+.start {
+  font-weight: 600;
 }
-.state,
-.title,
-.room,
-.extras {
-  display: block;
-}
-.state {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-.state-word.short {
-  display: none;
-}
-.state-word {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.state svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-.state.ok {
-  color: var(--color-ok);
-}
-.state.wait {
-  color: var(--color-warn);
-}
-.state.bad {
-  color: var(--color-crimson);
-}
-.state.off {
+.end {
   color: var(--color-ink-off);
+  font-size: 12.5px;
 }
-/* Two lines at most, then "…" (owner, 9 Dec 2026: tap the card to see it all). */
+/* Thin and soft grey, the same for every status (owner, 21 Dec 2026). */
+.line {
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+.info {
+  display: grid;
+  min-width: 0;
+}
+/* Two lines at most, then "…": tap the card to see it all. */
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: break-word;
@@ -222,54 +152,64 @@ const spoken = computed(() =>
   line-clamp: 2;
 }
 .room {
-  clear: right;
-  margin-top: 4px;
+  margin-top: 2px;
   overflow: hidden;
-  color: var(--color-intaglio);
-  font-size: 13px;
+  color: color-mix(in srgb, var(--color-ink) 84%, transparent);
+  font-size: 14.5px;
   line-height: 1.45;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Quiet words with icons, never pill boxes, on one line: what does not fit is left out. */
-.extras {
+.state {
   display: flex;
-  clear: both;
-  gap: 14px;
-  height: 19px;
-  margin-top: 12px;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.state svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.state-word {
+  min-width: 0;
   overflow: hidden;
-  color: var(--color-ink-off);
-  font-size: 12.5px;
-  line-height: 19px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.extra {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 5px;
+.state-word.short {
+  display: none;
 }
-.extra svg {
-  width: 13px;
-  height: 13px;
+.state.ok {
+  color: var(--color-ok);
 }
-/* A narrow phone (under 360px): a smaller photo, so the title keeps whole words. */
+.state.wait {
+  color: var(--color-warn);
+}
+/* Rejected in crimson; Completed and Cancelled in grey, never faded. */
+.state.bad {
+  color: var(--color-crimson);
+}
+.state.off {
+  color: var(--color-ink-off);
+}
+/* A narrow phone (under 360px): tighter, and "Waiting" for the long words. */
 @media (max-width: 359px) {
+  .card {
+    gap: 8px;
+    padding: 12px 12px 12px 10px;
+  }
+  .when {
+    font-size: 13.5px;
+  }
   .state-word.long {
     display: none;
   }
   .state-word.short {
     display: inline;
-  }
-  .photo {
-    width: 52px;
-    height: 40px;
-    margin-left: 10px;
-    border-radius: 10px;
-  }
-  .card {
-    padding: 14px 14px 14px 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

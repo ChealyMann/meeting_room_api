@@ -25,6 +25,7 @@ import { useToast } from '../../composables/useToast'
 import { groupByDoneDay, groupBySetupDay, sessionDate, setupRows, type ItTab, type SetupRow } from '../../utils/itQueue'
 import { startsAt } from '../../utils/reviewQueue'
 import { formatDay } from '../../utils/time'
+import { dateNumber, monthShort, weekdayShort } from '../staff/rules'
 import BookingActionDialog from '../bookings/BookingActionDialog.vue'
 import ITAssignDialog, { type AssignPerson } from './ITAssignDialog.vue'
 import ITPanel from './ITPanel.vue'
@@ -71,11 +72,25 @@ let tick: ReturnType<typeof setInterval> | undefined
 onMounted(() => (tick = setInterval(() => (now.value = new Date()), 60_000)))
 onBeforeUnmount(() => clearInterval(tick))
 
-// A phone: look B's timeline, a small card per setup (owner pick, 7 Dec 2026), and its day head.
+// A phone (owner, 21 Dec 2026: the same look as My bookings): the day head ("Today · 1"), then each
+// day with its date on the left as a calendar app (today in a crimson circle) and its cards.
 const phone = usePhone()
-/** The compact row says its day only in This week and Later, where the group head names no one
- *  day; on Ready the head's day is enough (owner, 7 Dec 2026). */
-const showDayOf = (key: string) => !done && key !== 'today' && key !== 'tomorrow'
+/** The setup's day: its session's, or the booking's first. */
+const rowDate = (t: SetupRow) => (t.session ? sessionDate(t.session) : t.booking.first_session.date)
+/** A group's cards by day, in their order. A computer: one run with no date. */
+function byDay(items: SetupRow[]): { date: string | null; items: SetupRow[] }[] {
+  if (!phone.value) return [{ date: null, items }]
+  const map = new Map<string, SetupRow[]>()
+  for (const t of items) {
+    const d = rowDate(t)
+    if (!map.has(d)) map.set(d, [])
+    map.get(d)!.push(t)
+  }
+  return [...map].map(([date, list]) => ({ date, items: list }))
+}
+/** One head style on every tab: Ready's "Today · Mon 21 Dec" says only "Today" on a phone, as the
+ *  others do; the date column has the date. */
+const headLabel = (label: string) => (phone.value && /^(Today|Yesterday) · /.test(label) ? label.split(' · ')[0]! : label)
 
 // IT sets up before every session: a booking with several is a row per session still to come.
 const rows = computed(() => setupRows(items.value, now.value, done))
@@ -318,34 +333,39 @@ defineExpose({ live })
     <template v-else-if="result">
       <section v-for="group in groups" :key="group.key" :aria-labelledby="`group-${group.key}`">
         <div class="group-head" :class="{ today: group.today }">
-          <h2 :id="`group-${group.key}`">{{ group.label }}</h2>
+          <h2 :id="`group-${group.key}`">{{ headLabel(group.label) }}</h2>
           <span v-if="phone" class="dot" aria-hidden="true">·</span>
           <span class="n mono">{{ group.items.length }}</span>
           <span v-if="group.key === 'today' && nextUp" class="next-up">
             <Clock aria-hidden="true" /><span class="sr-only">Next setup starts </span>{{ nextUp }}
           </span>
         </div>
-        <ul class="timeline">
-          <ITRow
-            v-for="t in group.items"
-            :key="t.rowKey"
-            :ticket="t"
-            :session="t.session"
-            :photo="thumbOf(t)"
-            :now="now"
-            :today="today"
-            :actions="actions"
-            :can-assign="!readyOnly"
-            :current="panel.id.value === t.id"
-            :compact="phone"
-            :place="placeOf(t)"
-            :show-day="showDayOf(group.key)"
-            @open="panel.open(t.id)"
-            @pointerdown.passive="prefetch(t, $event)"
-            @assign="ask('assign', t)"
-            @ready="ask('ready', t)"
-          />
-        </ul>
+        <div v-for="d in byDay(group.items)" :key="d.date ?? 'all'" :class="{ 'it-day': d.date }">
+          <div v-if="d.date" class="ph-date" :class="{ today: d.date === today }">
+            <small aria-hidden="true">{{ weekdayShort(d.date).toUpperCase() }}</small><b aria-hidden="true">{{ dateNumber(d.date) }}</b>
+            <span class="sr-only">{{ weekdayShort(d.date) }} {{ dateNumber(d.date) }} {{ monthShort(d.date) }}</span>
+          </div>
+          <ul class="timeline">
+            <ITRow
+              v-for="t in d.items"
+              :key="t.rowKey"
+              :ticket="t"
+              :session="t.session"
+              :photo="thumbOf(t)"
+              :now="now"
+              :today="today"
+              :actions="actions"
+              :can-assign="!readyOnly"
+              :current="panel.id.value === t.id"
+              :compact="phone"
+              :place="placeOf(t)"
+              @open="panel.open(t.id)"
+              @pointerdown.passive="prefetch(t, $event)"
+              @assign="ask('assign', t)"
+              @ready="ask('ready', t)"
+            />
+          </ul>
+        </div>
       </section>
       <PagingFoot
         v-if="paged && result.total > list.size.value"
@@ -500,7 +520,63 @@ defineExpose({ live })
   height: 14px;
 }
 .phone .timeline {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
   padding: 0;
+}
+/* A day: the date on the left (as My bookings; today in a crimson circle), its cards on the right. */
+.it-day {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+}
+.it-day + .it-day {
+  margin-top: 14px;
+}
+.ph-date {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-top: 6px;
+}
+.ph-date small {
+  color: var(--color-ink-off);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ph-date b {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-ink);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ph-date.today small {
+  color: var(--color-crimson);
+}
+.ph-date.today b {
+  background: var(--color-crimson);
+  color: #ffffff;
+}
+@media (max-width: 359px) {
+  .it-day {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ph-date small {
+    font-size: 11px;
+  }
+  .ph-date b {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
 }
 .load-error {
   display: flex;

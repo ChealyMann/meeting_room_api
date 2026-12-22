@@ -536,7 +536,7 @@ function clearFilters() {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 14px 0 6px;
+  margin: 0 0 6px;
 }
 .when-btn {
   max-width: 42%;
