@@ -19,7 +19,7 @@ test('add a room type and an item with an icon, then turn the item off', async (
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.locator('.count')).toBeVisible()
+  await expect(page.locator('main .count')).toBeVisible()
 
   await openGroup(page, 'Catalog')
   await page.getByRole('link', { name: 'Room types' }).click()

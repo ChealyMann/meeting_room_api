@@ -813,57 +813,109 @@ describe('Finding a booking (owner pick, 20 Nov 2026: layout 2, folders on the l
   })
 })
 
-describe('My bookings on a phone (owner pick B2, 9 Dec 2026)', () => {
+describe('My bookings on a phone (owner picks, 21 Dec 2026)', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 760px)', addEventListener() {}, removeEventListener() {} }))
   })
   const cards = (w: VueWrapper) => w.findAll('.mb-line')
   const cardTitles = (w: VueWrapper) => cards(w).map((c) => c.get('.title').text())
+  const next = (w: VueWrapper) => w.find('.next-card')
+  const heads = (w: VueWrapper) => w.findAll('.ph-sec').map((h) => h.text())
   const sheet = () => document.body.querySelector<HTMLElement>('.sheet-layer .bottom-sheet')
   const typed = () => new Promise((done) => setTimeout(done, 350)) // ListSearch waits 300ms
+  const today = (id: number, title: string, start: string, end: string, status = 'CONFIRMED') => {
+    const s = { id: id * 10, date: '2026-11-12', start_time: start, end_time: end }
+    return bookingItem(id, title, status, '2026-11-12', { first_session: s, next_session: s })
+  }
 
-  it('has no title or folders: the tabs and one row of round controls, and no floating Book a room', async () => {
+  it('has no title or folders: the tabs and round buttons on one row, and no floating Book a room', async () => {
     const w = await open()
     expect(w.get('header.head').classes()).toContain('sr-only') // the top bar names the page
     expect(w.find('.folders').exists()).toBe(false)
     expect(w.findAll('.ph-tabs [role="tab"]').map((t) => t.text())).toEqual(['Coming up2', 'Past2'])
     expect(w.get('.ph-tabs [aria-selected="true"]').text()).toContain('Coming up')
-    expect(w.find('.phone-bar .search.pill').exists()).toBe(true)
-    expect(w.get('.status-btn').text()).toContain('All')
-    expect(w.find('.phone-bar .refresh.pill').exists()).toBe(true)
+    expect(w.get('.ph-top .search-btn').attributes('aria-label')).toBe('Search my bookings')
+    expect(w.get('.ph-top .status-btn').attributes('aria-label')).toBe('Status: All')
+    expect(w.find('.ph-top .status-btn .badge').exists()).toBe(false)
+    expect(w.find('.ph-top .refresh.pill').exists()).toBe(true)
+    expect(w.find('.ph-top input[type="search"]').exists()).toBe(false) // a tap on search opens it
     expect(w.findAll('.soft-row')).toHaveLength(0)
-    expect(cardTitles(w)).toEqual(['Budget review', 'Team sync'])
     expect(w.find('.book-fab').exists()).toBe(false) // owner, 9 Dec 2026: Find a room is a tab
   })
 
-  it('shows a card: the status on its own line, the title, the room, then Food and IT as quiet words', async () => {
-    mine = [{ ...WAITING, room: { ...WAITING.room, is_private: true }, has_catering: true, has_it: true, session_count: 3 }]
+  it('puts the next meeting on top with its photo, then the rest "After that"', async () => {
+    rooms = [{ id: 12, cover_photo: { url: '/media/rooms/12.jpg' } }]
     const w = await open()
-    const card = cards(w)[0]!
-    expect(card.get('.state').classes()).toContain('wait')
-    expect(card.get('.state-word.long').text()).toBe('Waiting · Protocol')
-    expect(card.get('.state-word.short').text()).toBe('Waiting') // a narrow phone
-    expect(card.get('.room').text()).toBe('Mekong Room · 2nd floor · A')
-    expect(card.findAll('.extra').map((x) => x.text())).toEqual(['Private', '3 days', 'Food', 'IT help'])
-    // Long text is cut on the card, so its button says it all.
-    expect(card.get('button.card').attributes('aria-label')).toBe('09:00 to 10:00, Waiting for Protocol, Team sync, Mekong Room · 2nd floor · A, Private, 3 days, Food, IT help')
+    expect(heads(w)).toEqual(['Next meeting', 'After that1 booking'])
+    expect(next(w).get('.next-title').text()).toBe('Budget review')
+    expect(next(w).findAll('.next-facts li').map((li) => li.text())).toEqual(['Fri 13 Nov · 09:00–10:00', 'Mekong Room · 2nd floor · A'])
+    expect(next(w).get('.next-photo img').attributes('src')).toContain('/media/rooms/12.jpg')
+    expect(next(w).get('.next-state').text()).toBe('Confirmed') // a new user sees it without opening the booking
+    expect(next(w).get('.next-state').classes()).toContain('ok')
+    expect(w.find('.next-soon').exists()).toBe(false) // not today
+    expect(cardTitles(w)).toEqual(['Team sync'])
+  })
+
+  it('the next meeting says how soon it starts today, or that it is happening now', async () => {
+    mine = [today(11, 'Morning brief', '14:00', '15:00'), SOON]
+    let w = await open()
+    expect(w.get('.next-soon').text()).toBe('Starts in 4 h')
+    expect(next(w).get('.next-facts li').text()).toBe('Today · 14:00–15:00')
+    w.unmount()
+    mine = [today(11, 'Morning brief', '09:30', '11:00'), SOON] // 10:00 in Phnom Penh
+    w = await open()
+    expect(w.get('.next-soon').text()).toBe('Happening now')
+    expect(w.get('.next-soon').classes()).toContain('live')
+    expect(next(w).classes()).toContain('live')
+  })
+
+  it('Open booking opens the next meeting; Get directions shows only when the office has a map', async () => {
+    let w = await open()
+    expect(next(w).find('a.btn').exists()).toBe(false)
+    // Open booking's tap area covers the whole card (the CSS), so a tap anywhere on it opens the booking.
+    expect(next(w).get('button.btn').classes()).toContain('next-open')
+    await next(w).get('button.btn').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.booking).toBe('7')
+    w.unmount()
+    mine = [{ ...SOON, room: { ...SOON.room, map_query: '11.5564,104.9282' } }]
+    w = await open()
+    expect(next(w).get('a.btn').text()).toBe('Get directions')
+    expect(next(w).get('a.btn').attributes('href')).toBe('https://www.google.com/maps/search/?api=1&query=11.5564%2C104.9282')
+  })
+
+  it('a card: the time, the title, the room and its status, Confirmed in green', async () => {
+    mine = [SOON, { ...WAITING, room: { ...WAITING.room, is_private: true }, has_catering: true, has_it: true, session_count: 3 }, bookingItem(12, 'Year plan', 'CONFIRMED', '2026-11-20')]
+    const w = await open()
+    const [waiting, confirmed] = cards(w)
+    expect(waiting!.get('.start').text()).toBe('09:00')
+    expect(waiting!.get('.end').text()).toBe('10:00')
+    expect(waiting!.get('.room').text()).toBe('Mekong Room · 2nd floor · A')
+    expect(waiting!.get('.state').classes()).toContain('wait')
+    expect(waiting!.get('.state-word.long').text()).toBe('Waiting for Protocol')
+    expect(waiting!.get('.state-word.short').text()).toBe('Waiting') // a narrow phone
+    expect(confirmed!.get('.state').text()).toBe('Confirmed')
+    expect(confirmed!.get('.state').classes()).toContain('ok')
+    // Long text is cut on the card, so its button says it all, the status too.
+    expect(waiting!.get('button.card').attributes('aria-label')).toBe('09:00 to 10:00, Waiting for Protocol, Team sync, Mekong Room · 2nd floor · A, Private, 3 days, Food, IT help')
+    expect(confirmed!.get('button.card').attributes('aria-label')).toBe('09:00 to 10:00, Confirmed, Year plan, Mekong Room · 2nd floor · A')
   })
 
   it('a tap on a card opens the booking', async () => {
     const w = await open()
     await cards(w)[0]!.get('button.card').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query.booking).toBe('7')
+    expect(router.currentRoute.value.query.booking).toBe('8')
   })
 
-  it('heads each day "Today · 1" and says how soon today’s booking starts', async () => {
-    mine = [bookingItem(11, 'Morning brief', 'CONFIRMED', '2026-11-12', { first_session: { id: 110, date: '2026-11-12', start_time: '14:00', end_time: '15:00' }, next_session: { id: 110, date: '2026-11-12', start_time: '14:00', end_time: '15:00' } }), SOON]
+  it('shows the date on the left of each day, today in a crimson circle', async () => {
+    mine = [today(11, 'Morning brief', '14:00', '15:00'), today(12, 'Late call', '16:00', '17:00'), SOON]
     const w = await open()
-    const heads = w.findAll('.ph-head')
-    expect(heads[0]!.text()).toContain('Today · 1')
-    expect(heads[0]!.classes()).toContain('today')
-    expect(heads[0]!.get('.next-up').text()).toContain('Starts in 4 h')
-    expect(heads[1]!.text()).toBe('Fri 13 Nov · 1')
+    const dates = w.findAll('.ph-date')
+    expect(dates.map((d) => d.text())).toEqual(['THU12', 'FRI13'])
+    expect(dates[0]!.classes()).toContain('today')
+    expect(dates[1]!.classes()).not.toContain('today')
+    expect(cardTitles(w)).toEqual(['Late call', 'Budget review'])
   })
 
   it('the Status sheet shows only waiting or confirmed bookings, and Clear shows all again', async () => {
@@ -875,28 +927,52 @@ describe('My bookings on a phone (owner pick B2, 9 Dec 2026)', () => {
     expect(choices.map((c) => c.querySelector('.choice-n')!.textContent)).toEqual(['2', '1', '1'])
     choices[1]!.click()
     await flushPromises()
-    expect(cardTitles(w)).toEqual(['Team sync'])
+    expect(next(w).get('.next-title').text()).toBe('Team sync')
+    expect(next(w).get('.next-state').text()).toBe('Waiting for Protocol')
+    expect(cardTitles(w)).toEqual([])
     expect(sheet()!.querySelector('.sheet-show')!.textContent).toBe('Show 1 booking')
     expect(w.get('.status-btn').classes()).toContain('on')
-    expect(w.get('.status-btn').text()).toContain('Waiting')
+    expect(w.get('.status-btn').attributes('aria-label')).toBe('Status: Waiting')
+    expect(w.get('.status-btn .badge').text()).toBe('1')
     sheet()!.querySelector<HTMLButtonElement>('.sheet-clear')!.click()
     await flushPromises()
-    expect(cardTitles(w)).toEqual(['Budget review', 'Team sync'])
+    expect(next(w).get('.next-title').text()).toBe('Budget review')
+    expect(cardTitles(w)).toEqual(['Team sync'])
   })
 
-  it('the Past tab lists past and cancelled bookings, with no Status button', async () => {
+  it('Past: newest first under month heads, no next meeting, and each card says how it ended', async () => {
+    mine = [...mine, bookingItem(13, 'Last year', 'REJECTED', '2025-10-20')]
     const w = await open()
     await w.findAll('.ph-tabs [role="tab"]')[1]!.trigger('click')
     expect(w.find('.status-btn').exists()).toBe(false)
-    expect(cardTitles(w)).toEqual(['Old plan', 'Kick-off'])
-    expect(cards(w).map((c) => c.get('.state-word').text())).toEqual(['Cancelled', 'Completed'])
-    expect(cards(w)[0]!.classes()).toContain('past')
+    expect(next(w).exists()).toBe(false)
+    expect(heads(w)).toEqual(['November2 bookings', 'October 20251 booking'])
+    expect(cardTitles(w)).toEqual(['Old plan', 'Kick-off', 'Last year'])
+    const [gone, done, rejected] = cards(w)
+    expect(gone!.get('.state').classes()).toContain('off')
+    expect(gone!.get('.state').text()).toBe('Cancelled')
+    expect(done!.get('.state').classes()).toContain('off')
+    expect(done!.get('.state').text()).toBe('Completed')
+    expect(rejected!.get('.state').classes()).toContain('bad')
+    expect(rejected!.get('.state').text()).toBe('Rejected')
+    expect(w.findAll('.ph-date.today')).toHaveLength(0)
   })
 
-  it('searches from the round search box', async () => {
+  it('the search button opens the search box in the tabs’ row; Cancel clears it and brings the tabs back', async () => {
     const w = await open()
-    await w.get('.phone-bar input[type="search"]').setValue('team')
+    await w.get('.search-btn').trigger('click')
+    await flushPromises()
+    expect(w.find('.ph-tabs').exists()).toBe(false)
+    const input = w.get('.ph-search input[type="search"]')
+    expect(document.activeElement).toBe(input.element)
+    await input.setValue('team')
     await typed()
-    expect(cardTitles(w)).toEqual(['Team sync'])
+    expect(next(w).get('.next-title').text()).toBe('Team sync')
+    expect(cardTitles(w)).toEqual([])
+    await w.get('.ph-cancel').trigger('click')
+    await flushPromises()
+    expect(w.find('.ph-search').exists()).toBe(false)
+    expect(w.find('.ph-tabs').exists()).toBe(true)
+    expect(next(w).get('.next-title').text()).toBe('Budget review')
   })
 })

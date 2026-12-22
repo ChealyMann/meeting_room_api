@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// My bookings on a phone (owner pick B2, 9 Dec 2026), with every /api/v1 call answered here (no
+// My bookings on a phone (owner picks, 21 Dec 2026), with every /api/v1 call answered here (no
 // real API) and long worst-case text: nothing goes sideways, the page itself is one screen (only
-// the list scrolls) and long text is cut on the card.
+// the list scrolls) and long text is cut on the card. The first booking is the Next meeting card.
 const me = {
   id: 5,
   name_en: 'Sok Dara',
@@ -65,12 +65,13 @@ async function open(page: Page) {
     return route.fulfill({ json: { items: [], page: 1, size: 100, total: 0 } })
   })
   await page.goto('/my-bookings')
-  await expect(page.locator('.mb-line')).toHaveCount(10)
+  await expect(page.locator('.next-card')).toHaveCount(1)
+  await expect(page.locator('.mb-line')).toHaveCount(9)
 }
 
 test.use({ hasTouch: true, isMobile: true })
 
-for (const width of [390, 330]) {
+for (const width of [390, 320]) {
   test(`at ${width}px the page is one screen, nothing goes sideways, and long text stays inside its card`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 })
     await open(page)
@@ -82,13 +83,22 @@ for (const width of [390, 330]) {
     expect(sizes.taller).toBeLessThanOrEqual(0)
 
     // The long title is cut at two lines, and every line of a card stays inside the card.
-    const card = page.locator('.mb-line .card').first()
+    const card = page.locator('.mb-line .card', { hasText: 'Quarterly planning' }).first()
     const box = (await card.boundingBox())!
     const title = (await card.locator('.title').boundingBox())!
-    expect(title.height).toBeLessThanOrEqual(15 * 1.35 * 2 + 2)
-    for (const part of ['.state', '.title', '.room', '.extras']) {
+    expect(title.height).toBeLessThanOrEqual(16 * 1.35 * 2 + 2)
+    for (const part of ['.state', '.title', '.room']) {
       const b = (await card.locator(part).boundingBox())!
       expect(b.x + b.width, part).toBeLessThanOrEqual(box.x + box.width)
+    }
+    // The time column has one width, so the thin line sits in the same place on every card.
+    const lines = await page.locator('.mb-line .line').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)))
+    expect(new Set(lines).size).toBe(1)
+    // The next meeting card: its title, facts and buttons stay inside it too.
+    const next = (await page.locator('.next-card').boundingBox())!
+    for (const part of ['.next-title', '.next-facts', '.next-actions']) {
+      const b = (await page.locator(`.next-card ${part}`).boundingBox())!
+      expect(b.x + b.width, part).toBeLessThanOrEqual(next.x + next.width)
     }
   })
 }

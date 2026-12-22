@@ -7,11 +7,12 @@
 // (`session`), with that session's time and "Session 2 of 5". Staff are for all of them, and can be
 // assigned or changed while sessions remain, even on a confirmed booking; Mark ready is once, on
 // the first session (owner decisions, 6 Nov 2026), and confirms the booking.
-// On a phone (`compact`, owner pick 7 Dec 2026: look B "Timeline") it is a small card instead,
-// its time on the left, then a thin line with a ring that joins the day's setups: the title, the
-// room, what to set up as small pills, the status when it says more than the button, and a footer
-// with the staff and the text buttons, or the result (Ready, by whom; Missed). No photo, no booker.
-import { CircleAlert, CircleCheck, MapPin } from 'lucide-vue-next'
+// On a phone (`compact`; owner, 21 Dec 2026: the same card as My bookings) it is a white card: the
+// start over the end, a thin soft grey line, then the title, the room, what to set up as quiet
+// words with icons on one line, who booked it, the status when it says more than the button, and
+// a footer across the card with the staff (names, no faces) and the buttons, or the result (Ready,
+// by whom; Missed). The date is on the left of the card, in the list (ITQueue). No photo.
+import { CircleAlert, CircleCheck, MapPin, UserRound, Users, UserX, Wrench } from 'lucide-vue-next'
 import { computed, toRef } from 'vue'
 
 import type { ITSetup, ITTicketItem } from '../../api/types'
@@ -42,8 +43,6 @@ const props = defineProps<{
   compact?: boolean
   /** "Building A, Floor 2" after the room on the compact row, or null. */
   place?: string | null
-  /** The compact row says its day under the time (the group head does not: This week, Later). */
-  showDay?: boolean
 }>()
 const emit = defineEmits<{ open: []; assign: []; ready: [] }>()
 
@@ -105,14 +104,10 @@ const acts = computed<Act[]>(() => {
 })
 
 // --- The compact row (a phone) ---------------------------------------------------------------
-/** What to set up as pills: the first two, then "+2" for the rest (a booker's note counts). */
-const PILLS = 2
-const pillNames = computed(() => [...needs.value.map((n) => n.name), ...(props.ticket.special_requirements ? ['Note'] : [])])
-const pillsMore = computed(() => pillNames.value.length > PILLS + 1)
-const pills = computed(() => {
-  const all = pillNames.value
-  return pillsMore.value ? [...all.slice(0, PILLS), `+${all.length - PILLS}`] : all
-})
+/** What to set up, a booker's note last: one quiet line after a wrench, ending in "…" when it is
+ *  long (owner, 21 Dec 2026: the pills took two or three lines); all of it in the title. */
+const needWords = computed(() => [...needs.value.map((n) => n.name), ...(props.ticket.special_requirements ? ['Note'] : [])])
+const needNames = computed(() => needWords.value.join(', '))
 /** "You" for me, so IT Staff see at once who they share the setup with. */
 const crew = computed(() => props.ticket.staff.map((s) => (s.id === meId ? 'You' : s.name_en)).join(', '))
 /** Ready or missed (not a later session's reminder): said in the footer, where the button was
@@ -144,28 +139,26 @@ const statusShown = computed(
     @click="emit('open')"
     @keydown.enter.self="emit('open')"
   >
-    <div class="when">
-      <span class="start">{{ hhmm(start) }}</span>
-      <span class="end">{{ hhmm(end) }}</span>
-      <span v-if="showDay" class="when-day">{{ day }}</span>
-    </div>
-    <div class="rail" aria-hidden="true"><span class="rail-dot" /><span class="rail-line" /></div>
     <div class="card">
-      <h3 class="title">{{ b.meeting_title }}</h3>
-      <span class="where">
-        {{ b.room.name_en }}<template v-if="place"> · {{ place }}</template><template v-if="more"> · {{ more }}</template>
-      </span>
-      <span v-if="pills.length" class="pills" :title="pillNames.join(', ')">
-        <span v-for="(p, k) in pills" :key="k" class="pill" :class="{ more: pillsMore && k === PILLS }">{{ p }}</span>
-        <span class="sr-only">: {{ pillNames.join(', ') }}</span>
-      </span>
-      <span v-if="statusShown" class="state-word" :class="status.tone">{{ status.text }}</span>
-      <div class="foot">
-        <span v-if="!staffNames.length" class="nobody">No staff yet</span>
-        <span v-else class="crew" :title="`IT Support: ${staffNames.join(', ')}`">
-          <span class="faces"><StaffAvatar v-for="s in ticket.staff" :key="s.id" :name="s.name_en" :photo="s.avatar_url ?? null" :size="20" /></span>
-          <span class="crew-names">{{ crew }}</span>
+      <div class="when">
+        <span class="start">{{ hhmm(start) }}</span>
+        <span class="end">{{ hhmm(end) }}</span>
+      </div>
+      <span class="line" aria-hidden="true" />
+      <div class="info">
+        <h3 class="title">{{ b.meeting_title }}</h3>
+        <span class="where">
+          {{ b.room.name_en }}<template v-if="place"> · {{ place }}</template><template v-if="more"> · {{ more }}</template>
         </span>
+        <span v-if="needWords.length" class="needs" :title="needNames"
+          ><Wrench aria-hidden="true" /><span class="cut"><span class="sr-only">To set up: </span>{{ needWords.join(' · ') }}</span></span
+        >
+        <span class="booker"><UserRound aria-hidden="true" /><span class="cut">Booked by {{ b.requester.name_en }}</span></span>
+        <span v-if="statusShown" class="state-word" :class="status.tone">{{ status.text }}</span>
+      </div>
+      <div class="foot">
+        <span v-if="!staffNames.length" class="nobody"><UserX aria-hidden="true" />No staff yet</span>
+        <span v-else class="crew"><Users aria-hidden="true" /><span class="crew-names">{{ crew }}</span></span>
         <span v-if="acts.length" class="line-acts" @click.stop @keydown.enter.stop>
           <button
             v-for="a in acts"
@@ -285,35 +278,11 @@ const statusShown = computed(
   border-color: transparent;
   background: var(--color-field-disabled);
 }
-/* --- The compact row (a phone): look B "Timeline": time, a line with a ring, the card ------ */
+/* --- The compact row (a phone; owner, 21 Dec 2026): My bookings' card ------------------------ */
 .it-line {
-  display: grid;
-  grid-template-columns: 50px 14px minmax(0, 1fr);
-  column-gap: 8px;
   list-style: none;
   cursor: pointer;
-}
-/* The line runs down the gap under each card too, so a day's setups are joined. */
-.rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-/* Not ".ring": that is a Tailwind class (a dark box-shadow). */
-.rail-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 21px;
-  border: 2px solid color-mix(in srgb, var(--color-off-ring) 70%, var(--color-paper));
-  border-radius: 50%;
-  background: var(--color-paper);
-  box-sizing: border-box;
-}
-.rail-line {
-  flex: 1;
-  width: 2px;
-  background: var(--color-rule);
+  -webkit-tap-highlight-color: transparent;
 }
 .it-line:focus-visible {
   outline: none;
@@ -322,62 +291,69 @@ const statusShown = computed(
   outline: 2px solid var(--color-crimson);
   outline-offset: 2px;
 }
-.when {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  padding-top: 16px;
-  font-variant-numeric: tabular-nums;
-}
-.when .start {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--color-ink);
-}
-.when .end {
-  font-size: 12px;
-  color: var(--color-ink-off);
-}
-/* "Wed 16 Dec" breaks into "Wed" and "16 Dec", so it fits the time's width. */
-.when-day {
-  margin-top: 4px;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--color-intaglio);
-  text-align: right;
-}
-/* Room to breathe (owner, 7 Dec 2026): more space inside the card, between its lines and between
-   cards. */
 .card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  margin-bottom: 16px;
-  padding: 16px 16px 14px;
+  display: grid;
+  grid-template-columns: auto 1px minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 14px 14px 12px 12px;
   border: 1px solid var(--color-rule);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--color-sheet);
-  transition: background-color 120ms ease;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
 }
-/* A press on the card, not on its text button: only what will act lights up. */
+/* A press on the card, not on its buttons: the card presses in; a mouse lifts it. */
 .it-line:active:not(:has(.text-act:active)) .card {
-  background: var(--color-row-hover);
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 90ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .it-line:hover .card {
+    transform: translateY(-2px);
+    border-color: var(--color-rule-strong);
+    transition-duration: 180ms;
+  }
 }
 .it-line.current .card {
   border-color: var(--color-danger-line);
   background: var(--color-crimson-wash);
 }
+/* A fixed width, so the line sits in the same place on every card. */
+.when {
+  display: grid;
+  align-content: start;
+  width: 4.6ch;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.when .start {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.when .end {
+  font-size: 12.5px;
+  color: var(--color-ink-off);
+}
+.line {
+  background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+.info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
 .title {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: 15px;
+  color: var(--color-ink);
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.35;
+  overflow-wrap: break-word;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -387,74 +363,77 @@ const statusShown = computed(
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  color: var(--color-intaglio);
+  color: color-mix(in srgb, var(--color-ink) 84%, transparent);
+  font-size: 14.5px;
 }
-/* One line: long names end in "…", and "+2" always shows. */
-.pills {
+/* One quiet line, never pill boxes: "Projector setup · Microphones · Note", "…" when it is long. */
+.needs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
-  margin-top: 4px;
+  margin-top: 2px;
+  color: var(--color-intaglio);
+  font-size: 13px;
 }
-/* Whole words: the pills go onto a second line rather than end in "…". */
-.pill {
-  flex: 0 1 auto;
+.needs svg,
+.booker svg,
+.nobody svg,
+.crew svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.booker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
-  max-width: 100%;
-  padding: 3px 10px;
+  color: var(--color-intaglio);
+  font-size: 13px;
+}
+.cut {
+  min-width: 0;
   overflow: hidden;
-  border-radius: 99px;
-  background: var(--color-field-disabled);
-  color: var(--color-ink);
-  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pill.more {
-  flex: none;
-}
 .it-line .state-word {
-  font-size: 12px;
+  margin-top: 2px;
+  font-size: 13px;
   white-space: normal;
 }
-/* The staff and the buttons share a line; with two buttons the staff get a line of their own. */
+/* Across the whole card, under a hairline: the staff and the buttons, or the result. */
 .foot {
   display: flex;
   flex-wrap: wrap;
+  grid-column: 1 / -1;
   align-items: center;
   gap: 2px 8px;
-  margin-top: 10px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-rule);
 }
 .nobody,
 .crew {
   display: flex;
-  flex: 1 1 110px;
+  flex: 1 1 120px;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .nobody {
   color: var(--color-warn);
+  font-weight: 500;
 }
 .crew {
   color: var(--color-intaglio);
 }
+/* Names, no faces (owner, 21 Dec 2026: the faces were too small to read); long names wrap. */
 .crew-names {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.crew .faces > :deep(.staff-avatar) {
-  box-shadow: 0 0 0 2px var(--color-sheet);
-}
-.it-line.current .crew .faces > :deep(.staff-avatar) {
-  box-shadow: 0 0 0 2px var(--color-crimson-wash);
-}
-.crew .faces > :deep(.staff-avatar + .staff-avatar) {
-  margin-left: -5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 /* Ready or Missed, on the right of the footer: the word with its icon, then a small line under. */
 .result {
@@ -485,6 +464,15 @@ const statusShown = computed(
 .result-under {
   font-size: 12px;
   color: var(--color-ink-off);
+}
+@media (max-width: 359px) {
+  .card {
+    gap: 0 8px;
+    padding: 12px 12px 10px 10px;
+  }
+  .when {
+    font-size: 13.5px;
+  }
 }
 .line-acts {
   display: flex;

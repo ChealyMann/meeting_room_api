@@ -22,10 +22,10 @@ test('add an office, a building and a floor, then make the office inactive and a
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.locator('.count')).toBeVisible()
+  await expect(page.locator('main .count')).toBeVisible()
 
   await openGroup(page, 'Places')
-  await page.getByRole('link', { name: 'Offices' }).click()
+  await page.getByRole('link', { name: 'Sites', exact: true }).click()
   await page.getByRole('button', { name: 'New site' }).first().click()
   await panel.locator('#name_kh').fill(`ការិយាល័យ ${stamp}`)
   await panel.locator('#name_en').fill(office)
@@ -54,7 +54,7 @@ test('add an office, a building and a floor, then make the office inactive and a
   await expect(page.getByRole('status')).toContainText(`${floor} saved`)
 
   await openGroup(page, 'Places')
-  await page.getByRole('link', { name: 'Offices' }).click()
+  await page.getByRole('link', { name: 'Sites', exact: true }).click()
   await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'All' }).click()
   await page.getByPlaceholder('Search name or address').fill(office)
   await expect(page.locator('tbody tr')).toHaveCount(1)

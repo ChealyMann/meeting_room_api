@@ -4,10 +4,16 @@
 }
 /* A phone (owner pick, 7 Dec 2026: look B "Timeline"): no title (the top bar already says IT setup
    or My tasks; owner, 7 Dec 2026), no ring, the tabs as words with a crimson line under the open
-   one, and the refresh button moves to the filter row. */
+   one. One line (owner pick A, 21 Dec 2026, as My bookings): the round Filter button sits at the
+   right of the tabs, on the same hairline; no refresh button (the list reloads by itself). */
 @media (max-width: 760px) {
   .it-page :deep(.review-head) {
-    gap: 12px;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 50px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--color-rule);
   }
   /* The title stays for screen readers only (the page still has its heading). */
   .it-page :deep(.review-head .title) {
@@ -26,18 +32,17 @@
   }
   .it-page :deep(.tab-switch) {
     display: flex;
-    flex-basis: 100%;
+    flex: 1 1 auto;
+    align-self: stretch;
     gap: 22px;
+    min-width: 0;
     padding: 0;
-    overflow-x: auto;
-    border-bottom: 1px solid var(--color-rule);
     border-radius: 0;
     background: none;
-    scrollbar-width: none;
   }
   .it-page :deep(.tab-switch button) {
     flex: none;
-    height: 40px;
+    height: auto;
     margin-bottom: -1px;
     padding: 0;
     border-bottom: 2px solid transparent;
@@ -59,5 +64,18 @@
   }
   .head-refresh {
     display: none;
+  }
+}
+/* A narrow phone (under 360px): the three tabs sit closer, so the Filter button fits beside them. */
+@media (max-width: 359px) {
+  .it-page :deep(.tab-switch) {
+    gap: 12px;
+  }
+  .it-page :deep(.tab-switch button),
+  .it-page :deep(.tab-switch em) {
+    font-size: 13.5px;
+  }
+  .it-page :deep(.tab-switch em) {
+    margin-left: 4px;
   }
 }

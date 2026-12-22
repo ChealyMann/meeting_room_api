@@ -50,7 +50,9 @@ async function onFiles(event: Event) {
       continue
     }
     try {
-      list.value.push(await uploadRoomPhoto(api, props.roomId, file))
+      // Wait first, then read the list: the room may load again (a new list) during the upload.
+      const photo = await uploadRoomPhoto(api, props.roomId, file)
+      list.value.push(photo)
       added = true
     } catch (err) {
       problems.value.push(`${file.name}: ${messageOf(err)}`)

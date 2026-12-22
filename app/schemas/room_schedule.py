@@ -1,5 +1,7 @@
 from datetime import date
 
+from pydantic import Field
+
 from app.schemas.common import LocalTime, ResponseModel
 
 
@@ -16,6 +18,10 @@ class ScheduleItem(ResponseModel):
     requester_name: str | None
     status: str
     is_masked: bool
+    can_open: bool = Field(
+        description="The viewer may open this booking (GET /bookings/{id}): the same rule as there."
+    )
+    is_mine: bool = Field(description="The viewer booked it.")
 
 
 class RoomDaySchedule(ResponseModel):

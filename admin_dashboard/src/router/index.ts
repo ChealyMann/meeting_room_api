@@ -112,7 +112,7 @@ const router = createRouter({
           path: 'room-availability',
           name: 'room-availability',
           component: () => import('../views/RoomAvailabilityView.vue'),
-          meta: { title: 'Room availability', roles: ['ADMIN', 'PROTOCOL'] },
+          meta: { title: 'Room availability', roles: ['ADMIN', 'PROTOCOL', 'STAFF'] },
         },
         {
           path: 'offices',

@@ -1,26 +1,29 @@
 <script setup lang="ts">
 // The filter bar of IT setup and My tasks: search, the setup day range (From, To) and Clear
 // filters, kept in the address (`q`, `from`, `to`) and read by each tab's list (ITQueue).
-// On a phone (owner pick, 7 Dec 2026: look B "Timeline") it is one row of round controls: the
-// search, a day button ("Any day", or the days picked) that opens the two days under it, and
-// the refresh button.
-import { CalendarDays, X } from 'lucide-vue-next'
+// On a phone (owner pick A, 21 Dec 2026: "one line", as My bookings) the page puts this in the tabs'
+// row: one round Filter button at the right of the tabs, with a crimson count of what is set. It
+// opens a bottom sheet with the search and the two days. No refresh button in the row: the list
+// reloads by itself every 15 s, and the sheet has the refresh.
+import { SlidersHorizontal, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 
 import BaseButton from '../../components/base/BaseButton.vue'
+import BottomSheet from '../../components/base/BottomSheet.vue'
 import DatePicker from '../../components/base/DatePicker.vue'
 import ListSearch from '../../components/list/ListSearch.vue'
 import RefreshButton from '../../components/list/RefreshButton.vue'
 import { useListQuery } from '../../composables/useListQuery'
 import { usePhone } from '../../composables/usePhone'
-import { formatDay } from '../../utils/time'
 import type { LiveRefresh } from '../../composables/useLiveRefresh'
 
-defineProps<{
+const props = defineProps<{
   /** The search box's spoken name: "Search setups". */
   searchLabel: string
-  /** The list's refresh status: on a phone the refresh button sits in this row. */
+  /** The list's refresh status: on a phone the refresh button is in the sheet. */
   live: LiveRefresh | null
+  /** How many setups the list shows, for the sheet's "Show 3 setups"; null while loading. */
+  shown?: number | null
 }>()
 
 const list = useListQuery({ from: 'string', to: 'string', q: 'string' }, { activeFilter: false })
@@ -31,79 +34,106 @@ const dayOf = (key: 'from' | 'to') => {
   const value = f.value[key]
   return typeof value === 'string' && DAY.test(value) ? value : null
 }
-/** A day is picked: the phone's day button is marked. */
-const anyDay = computed(() => !!(dayOf('from') || dayOf('to')))
-/** The phone's day button: "Any day", "From 5 Dec", "To 9 Dec" or "5 Dec – 9 Dec". */
-const short = (day: string) => formatDay(day).slice(4, -5)
-const daysLabel = computed(() => {
-  const from = dayOf('from')
-  const to = dayOf('to')
-  if (from && to) return from === to ? short(from) : `${short(from)} – ${short(to)}`
-  if (from) return `From ${short(from)}`
-  if (to) return `To ${short(to)}`
-  return 'Any day'
-})
+/** What is set, for the Filter button's count: the search, and the days (one for both). */
+const setCount = computed(() => Number(!!f.value.q) + Number(!!(dayOf('from') || dayOf('to'))))
 
 const phone = usePhone()
-/** The phone's days row: open on press, and open at once when a day is already picked. */
-const daysOpen = ref(anyDay.value)
-const showDays = computed(() => !phone.value || daysOpen.value)
+const sheet = ref(false)
+const showLabel = computed(() => {
+  const n = props.shown
+  if (n === null || n === undefined) return 'Show setups'
+  return n === 1 ? 'Show 1 setup' : `Show ${n} setups`
+})
 </script>
 
 <template>
-  <div class="filters" :class="{ phone }" role="search">
-    <ListSearch
-      :value="f.q ?? ''"
-      :label="searchLabel"
-      :placeholder="phone ? 'Search' : 'Search title or reference'"
-      pill
-      @search="list.set({ q: $event })"
-    />
-    <template v-if="phone">
-      <button
-        type="button"
-        class="btn pill days-button"
-        :class="{ on: anyDay }"
-        :aria-expanded="daysOpen"
-        aria-controls="it-days"
-        @click="daysOpen = !daysOpen"
-      >
-        <CalendarDays aria-hidden="true" /><span class="sr-only">Pick days: </span>{{ daysLabel }}
-      </button>
-      <RefreshButton v-if="live" :live="live" pill />
-    </template>
-    <Transition name="days">
-      <div v-if="showDays" id="it-days" class="days">
-        <div class="day">
-          <span class="label" aria-hidden="true">From</span>
-          <DatePicker
-            id="filter-from"
-            label="From"
-            placeholder="Any day"
-            clearable
-            :max="dayOf('to')"
-            :model-value="dayOf('from')"
-            @update:model-value="list.set({ from: $event })"
-          />
+  <template v-if="phone">
+    <button
+      type="button"
+      class="btn pill filters-btn"
+      :class="{ on: setCount > 0 }"
+      :aria-label="setCount ? `Filters, ${setCount} set` : 'Filters'"
+      aria-haspopup="dialog"
+      @click="sheet = true"
+    >
+      <SlidersHorizontal aria-hidden="true" /><span v-if="setCount" class="badge" aria-hidden="true">{{ setCount }}</span>
+    </button>
+    <BottomSheet :open="sheet" title="Filters" @close="sheet = false">
+      <div class="sheet-groups">
+        <div class="sheet-group" role="search">
+          <span class="box-lbl" aria-hidden="true">Search</span>
+          <ListSearch :value="f.q ?? ''" :label="searchLabel" placeholder="Title or reference" pill @search="list.set({ q: $event })" />
         </div>
-        <div class="day">
-          <span class="label" aria-hidden="true">To</span>
-          <DatePicker
-            id="filter-to"
-            label="To"
-            placeholder="Any day"
-            clearable
-            :min="dayOf('from')"
-            :model-value="dayOf('to')"
-            @update:model-value="list.set({ to: $event })"
-          />
+        <div class="sheet-group">
+          <span class="box-lbl" aria-hidden="true">Setup day</span>
+          <div class="sheet-days">
+            <div class="day">
+              <span class="label" aria-hidden="true">From</span>
+              <DatePicker
+                id="filter-from"
+                label="From"
+                placeholder="Any day"
+                clearable
+                :max="dayOf('to')"
+                :model-value="dayOf('from')"
+                @update:model-value="list.set({ from: $event })"
+              />
+            </div>
+            <div class="day">
+              <span class="label" aria-hidden="true">To</span>
+              <DatePicker
+                id="filter-to"
+                label="To"
+                placeholder="Any day"
+                clearable
+                :min="dayOf('from')"
+                :model-value="dayOf('to')"
+                @update:model-value="list.set({ to: $event })"
+              />
+            </div>
+          </div>
         </div>
-        <BaseButton v-if="anyFilter" variant="quiet" class="clear-filters" @click="list.reset()">
-          <X aria-hidden="true" />
-          Clear filters
-        </BaseButton>
+        <div v-if="live" class="sheet-refresh">
+          <span>The list updates by itself.</span>
+          <RefreshButton :live="live" pill />
+        </div>
       </div>
-    </Transition>
+      <template #foot>
+        <button type="button" class="sheet-clear" :disabled="!anyFilter" @click="list.reset()">Clear</button>
+        <button type="button" class="btn primary sheet-show" @click="sheet = false">{{ showLabel }}</button>
+      </template>
+    </BottomSheet>
+  </template>
+  <div v-else class="filters" role="search">
+    <ListSearch :value="f.q ?? ''" :label="searchLabel" placeholder="Search title or reference" pill @search="list.set({ q: $event })" />
+    <div class="day">
+      <span class="label" aria-hidden="true">From</span>
+      <DatePicker
+        id="filter-from"
+        label="From"
+        placeholder="Any day"
+        clearable
+        :max="dayOf('to')"
+        :model-value="dayOf('from')"
+        @update:model-value="list.set({ from: $event })"
+      />
+    </div>
+    <div class="day">
+      <span class="label" aria-hidden="true">To</span>
+      <DatePicker
+        id="filter-to"
+        label="To"
+        placeholder="Any day"
+        clearable
+        :min="dayOf('from')"
+        :model-value="dayOf('to')"
+        @update:model-value="list.set({ to: $event })"
+      />
+    </div>
+    <BaseButton v-if="anyFilter" variant="quiet" class="clear-filters" @click="list.reset()">
+      <X aria-hidden="true" />
+      Clear filters
+    </BaseButton>
   </div>
 </template>
 
@@ -114,10 +144,6 @@ const showDays = computed(() => !phone.value || daysOpen.value)
   align-items: center;
   gap: 8px;
   margin: 20px 0 16px;
-}
-/* A computer: the days sit in the row itself, as before. */
-.days {
-  display: contents;
 }
 .day {
   display: inline-flex;
@@ -133,42 +159,97 @@ const showDays = computed(() => !phone.value || daysOpen.value)
   color: var(--color-crimson);
 }
 
-/* A phone: one row of round controls (search, days, refresh; the shared `pill` look, DESIGN.md
-   "Phone"); the days open under it. */
-.filters.phone {
-  flex-wrap: wrap;
-  margin: 14px 0 10px;
+/* A phone: the round Filter button at the right of the tabs (the page's tab row, itPage.css). */
+.filters-btn {
+  position: relative;
+  flex: none;
+  width: var(--size-touch);
+  padding: 0;
 }
-.phone .days-button {
-  max-width: 50%;
-  overflow: hidden;
+.filters-btn svg {
+  width: 18px;
+  height: 18px;
 }
-.phone .days {
+.badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--color-crimson-fill);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+/* The sheet: Search, then the two days side by side, then the refresh. */
+.sheet-groups {
   display: grid;
-  flex-basis: 100%;
+  gap: 22px;
+}
+.sheet-group {
+  display: grid;
+  gap: 10px;
+}
+.box-lbl {
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sheet-days {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
-.phone .day {
+.sheet-days .day {
   display: grid;
   gap: 4px;
 }
-.phone .day .date-picker {
+.sheet-days .day .date-picker {
   width: auto;
 }
-.phone .clear-filters {
-  grid-column: 1 / -1;
-  justify-self: start;
+.sheet-refresh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-rule);
+  color: var(--color-intaglio);
+  font-size: 13.5px;
 }
-/* The days row comes in with a short fade from just above, so the jump of the cards below has a
-   cause you can see. No height animation (layout). Reduced motion keeps the fade only. */
-.phone .days-enter-active {
-  transition:
-    opacity 150ms var(--ease-out-quint),
-    transform 150ms var(--ease-out-quint);
+.sheet-clear {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--color-intaglio);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
 }
-.phone .days-enter-from {
-  opacity: 0;
-  transform: translateY(-4px);
+.sheet-clear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sheet-show {
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  font-size: 14.5px;
+}
+/* A narrow phone (under 360px): a 40px button, so it fits beside the three tabs. */
+@media (max-width: 359px) {
+  .filters-btn {
+    width: 40px;
+    height: 40px;
+  }
 }
 </style>

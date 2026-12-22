@@ -66,7 +66,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('the bottom bar on a phone', () => {
   it('gives Staff their pages and Me, marks the open one, and has no menu drawer or menu button', async () => {
     const { wrapper } = await mountAs(['STAFF'], '/find-room')
-    expect(tabWords(wrapper)).toEqual(['Find a room', 'My bookings', 'Me'])
+    expect(tabWords(wrapper)).toEqual(['Find a room', 'My bookings', 'Free rooms', 'Me'])
     expect(wrapper.get('.bottom-bar a[aria-current="page"]').text()).toBe('Find a room')
     expect(wrapper.find('aside.rail').exists()).toBe(false)
     expect(wrapper.find('header .menu').exists()).toBe(false)

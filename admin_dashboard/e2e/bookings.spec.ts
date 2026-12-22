@@ -14,7 +14,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.locator('.count')).toBeVisible()
+  await expect(page.locator('main .count')).toBeVisible()
 }
 
 test('add a catering package, then open the bookings list', async ({ page }) => {
@@ -32,20 +32,22 @@ test('add a catering package, then open the bookings list', async ({ page }) => 
   await expect(page.locator('tbody tr')).toHaveCount(1)
 
   await page.getByRole('link', { name: 'Bookings', exact: true }).click()
-  await expect(page.locator('.count')).toBeVisible()
+  await expect(page).toHaveURL(/\/bookings/)
+  await expect(page.locator('main .count')).toBeVisible()
 })
 
-test('open a booking and its sessions', async ({ page }) => {
+test('open a booking and its history', async ({ page }) => {
   const panel = page.getByRole('dialog')
 
   await signIn(page)
   await page.getByRole('link', { name: 'Bookings', exact: true }).click()
-  await expect(page.locator('.count')).toBeVisible()
+  await expect(page).toHaveURL(/\/bookings/)
+  await expect(page.locator('main .count')).toBeVisible()
   const rows = page.locator('tbody tr')
   // eslint-disable-next-line playwright/no-skipped-test -- a new system may have no bookings yet
   test.skip((await rows.count()) === 0, 'No bookings yet.')
 
   await rows.first().click()
-  await panel.getByRole('tab', { name: /Sessions/ }).click()
-  await expect(panel.locator('#tabpanel-sessions li').first()).toBeVisible()
+  await panel.getByRole('tab', { name: 'History' }).click()
+  await expect(panel.locator('#tabpanel-history li').first()).toBeVisible()
 })

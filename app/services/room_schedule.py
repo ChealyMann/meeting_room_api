@@ -34,8 +34,11 @@ def _range(date_from: date | None, date_to: date | None, settings: Settings) -> 
 
 
 def _item(session: Session, current: CurrentUser, row: BookingSession, booking: Booking):
-    """Spec 8.1: `masked` is decided once; the title and the hidden fields follow from it."""
-    masked = booking_access.is_masked(session, current, booking)
+    """Spec 8.1: `masked` is decided once; the title and the hidden fields follow from it.
+    `can_open` tells the page whether a tap may open the booking (Staff see others' bookings on
+    Room availability but may open only their own, owner 21 Dec 2026)."""
+    can_open = booking_access.can_view(session, current, booking)
+    masked = booking_access.is_private_booking(booking) and not can_open
     return ScheduleItem(
         date=row.date,
         start_time=row.start_time,
@@ -46,6 +49,8 @@ def _item(session: Session, current: CurrentUser, row: BookingSession, booking: 
         requester_name=None if masked else booking.requester_info.get("name_en"),
         status=booking.status,
         is_masked=masked,
+        can_open=can_open,
+        is_mine=booking.requester_id == current.id,
     )
 
 

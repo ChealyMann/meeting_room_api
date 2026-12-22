@@ -111,9 +111,10 @@ watch(
     min-height: 0;
   }
   /* Clear of the notch (sideways) and the home bar (viewport-fit=cover in index.html). Thin
-     sides, 12px (owner, 9 Dec 2026), so cards get the width. */
+     sides, 12px (owner, 9 Dec 2026), so cards get the width; 12px under the top bar too (owner,
+     21 Dec 2026: "too much space"), and the first row of a page adds none of its own. */
   .page {
-    padding: 20px max(12px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
+    padding: 12px max(12px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))
       max(12px, env(safe-area-inset-left));
   }
   /* The bottom bar keeps the home bar's room itself, and the list scrolls right up to it: no
