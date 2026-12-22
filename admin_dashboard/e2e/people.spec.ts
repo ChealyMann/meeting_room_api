@@ -20,7 +20,7 @@ test('add a user, give them Staff, set a temporary password; you cannot make you
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.locator('.count')).toBeVisible()
+  await expect(page.locator('main .count')).toBeVisible()
 
   await openGroup(page, 'People')
   await page.getByRole('link', { name: 'Users' }).click()
@@ -29,6 +29,8 @@ test('add a user, give them Staff, set a temporary password; you cannot make you
   await panel.locator('#name_kh').fill(`អ្នកប្រើ ${stamp}`)
   await panel.locator('#name_en').fill(name)
   await panel.locator('#email').fill(`e2e.${stamp}@company.com`)
+  // Staff need a division (their site gives the rooms they can book).
+  await pick(page, 'division_id', { afterNone: true })
   await pick(page, 'position_id', { first: true })
   await panel.getByRole('button', { name: 'Generate' }).click()
   await panel.getByRole('button', { name: 'Create user' }).click()
@@ -53,10 +55,13 @@ test('add a user, give them Staff, set a temporary password; you cannot make you
 
   await panel.getByRole('button', { name: 'Close' }).click()
   await page.getByPlaceholder('Search name, staff ID or email').fill(email!)
+  // The last search also showed one row: wait until it is gone.
+  await expect(page.locator('tbody')).not.toContainText(name)
   await expect(page.locator('tbody tr')).toHaveCount(1)
   await page.locator('tbody tr').first().click()
   await expect(panel.locator('.panel-foot').getByRole('switch', { name: 'Active' })).toHaveAttribute('aria-disabled', 'true')
   await expect(panel).toContainText('You cannot make yourself inactive.')
+  await panel.getByRole('button', { name: 'Close' }).click()
 
   await openGroup(page, 'People')
   await page.getByRole('link', { name: 'Roles' }).click()

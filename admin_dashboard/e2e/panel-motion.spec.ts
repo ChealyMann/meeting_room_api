@@ -56,7 +56,19 @@ const SESSION = { id: 1, date: '2026-11-10', start_time: '09:00', end_time: '10:
 const BOOKING_ITEM = {
   id: 100,
   reference_code: 'NBC-26-10000',
-  room: { id: 12, name_en: 'Mekong Room', name_kh: 'បន្ទប់មេគង្គ', is_private: false, ...NAMED },
+  room: {
+    id: 12,
+    name_en: 'Mekong Room',
+    name_kh: 'បន្ទប់មេគង្គ',
+    is_private: false,
+    ...NAMED,
+    building: { id: 5, name_en: 'Tower A', name_kh: 'អគារ ក', short_name: 'A' },
+    floor: { id: 7, floor_label: '3rd floor' },
+    capacity: 12,
+    category: { id: 2, name_en: 'Meeting room', name_kh: 'បន្ទប់ប្រជុំ' },
+    owner: null,
+    map_query: null,
+  },
   meeting_title: 'Budget review',
   meeting_type: 'INTERNAL',
   route: 'R1',
@@ -85,6 +97,8 @@ const BOOKING = {
   rejection: null,
   cancelled_at: null,
   cancel_reason: null,
+  attachments: [],
+  attachments_open: false,
   updated_at: '2026-11-03T02:00:00Z',
 }
 

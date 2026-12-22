@@ -16,8 +16,8 @@ test('sign in, edit my profile, stay signed in after reload, sign out', async ({
   await page.getByRole('button', { name: 'Sign in' }).click()
 
   const rail = page.getByRole('complementary', { name: 'Main' })
-  await expect(rail.getByRole('link', { name: 'Rooms' })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByText(/Phnom Penh \d\d:\d\d/)).toBeVisible()
+  await expect(rail.getByRole('link', { name: 'Rooms', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByTitle(/^Phnom Penh · .* · \d\d:\d\d$/)).toBeVisible()
 
   await rail.getByRole('button', { name: /Account menu/ }).click()
   await page.getByRole('menuitem', { name: 'My profile' }).click()

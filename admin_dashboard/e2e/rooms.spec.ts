@@ -18,7 +18,7 @@ test('create a room in steps, find it, turn it off', async ({ page }) => {
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.locator('.count')).toBeVisible()
+  await expect(page.locator('main .count')).toBeVisible()
 
   await page.getByRole('button', { name: 'New room' }).first().click()
   const panel = page.getByRole('dialog')
