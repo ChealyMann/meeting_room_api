@@ -21,7 +21,7 @@ const photo = (id: number, sort: number): PhotoOut => ({
 
 const calls: Array<{ method: string; path: string; body?: unknown }> = []
 let nextId = 50
-let uploadAnswer: (file: File) => Response
+let uploadAnswer: (file: File) => Response | Promise<Response>
 let orderAnswer: (ids: number[]) => Response | Promise<Response>
 let serverPhotos: PhotoOut[] = []
 
@@ -107,6 +107,21 @@ describe('RoomPhotos', () => {
     expect(ids(wrapper)).toEqual([50, 51])
     expect(wrapper.get('[role="alert"]').text()).toContain('photo-2.gif: Wrong file type.')
     expect(lastChange(wrapper).map((p) => p.id)).toEqual([50, 51])
+  })
+
+  it('keeps an uploaded photo when the room finishes loading during the upload', async () => {
+    let finish = () => {}
+    uploadAnswer = () => new Promise((done) => (finish = () => done(json(photo(50, 1), 201))))
+    const wrapper = await mountPhotos([])
+
+    await choose(wrapper, [new File(['a'], 'a.png', { type: 'image/png' })])
+    // The panel's own load of the room answers now: a new list, still without the photo.
+    await wrapper.setProps({ photos: [] })
+    finish()
+    await flushPromises()
+
+    expect(ids(wrapper)).toEqual([50])
+    expect(lastChange(wrapper).map((p) => p.id)).toEqual([50])
   })
 
   it('stops adding at 20 photos', async () => {
