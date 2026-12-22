@@ -82,6 +82,7 @@ beforeEach(() => {
       if (url.pathname === '/api/v1/bookings/12/request-slip') return new Response('docx', { headers: { 'Content-Type': 'application/octet-stream' } })
       if (url.pathname === '/api/v1/bookings/12/ics') return new Response('BEGIN:VCALENDAR', { headers: { 'Content-Type': 'text/calendar' } })
       if (url.pathname === '/api/v1/bookings/12') return json(current)
+      if (url.pathname === '/api/v1/rooms/12') return json({ id: 12, cover_photo: { url: '/uploads/rooms/12/a.jpg', thumbnail_url: '/uploads/rooms/12/a-t.jpg' } })
       if (url.pathname === '/api/v1/bookings') return json({ items: [listItem(12)], page: 1, size: 20, total: 1 })
       return json({ items: [], page: 1, size: 100, total: 0 })
     }),
@@ -109,11 +110,23 @@ async function mountAt(path: string) {
 const panel = () => document.body.querySelector('[role="dialog"]') as HTMLElement | null
 const eye = (label: string) => panel()?.querySelector<HTMLElement>(`button[aria-label="${label}"]`) ?? undefined
 const panelButton = (text: string) => [...(panel()?.querySelectorAll('button') ?? [])].find((b) => b.textContent?.trim() === text)
-/** The process bar as "label state" pairs. */
-const steps = () =>
-  [...panel()!.querySelectorAll('#tabpanel-history .steps li')].map(
-    (li) => `${li.querySelector('.n')!.textContent} ${[...li.classList].find((c) => c !== 'step')}`,
+/** The foot's buttons, as their words (the ⋯ button by its label). */
+const footButtons = () =>
+  [...panel()!.querySelectorAll('.panel-foot .panel-foot-row > button, .panel-foot .panel-foot-row > .more > button')].map(
+    (b) => b.textContent?.trim() || b.getAttribute('aria-label'),
   )
+/** Opens the ⋯ menu and gives its items' words. */
+async function openMenu() {
+  await click(panel()!.querySelector<HTMLElement>('button[aria-label="More actions"]')!)
+  return [...panel()!.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent?.trim())
+}
+const menuItem = (text: string) => [...panel()!.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent?.trim() === text)
+async function openTab(id: string) {
+  await click(panel()!.querySelector<HTMLElement>(`#tab-${id}`)!)
+}
+/** The steps under the ticket as "label state" pairs. */
+const steps = () =>
+  [...panel()!.querySelectorAll('.step-progress li')].map((li) => `${li.querySelector('.name')!.textContent} ${li.className}`)
 /** One timeline row, found by its label: who acted, their role, and the note. */
 function historyRow(label: string) {
   const li = [...panel()!.querySelectorAll('#tabpanel-history .timeline li')].find(
@@ -142,23 +155,36 @@ describe('BookingPanel', () => {
     expect(panel()?.textContent).toContain('Budget review')
     expect(panel()?.textContent).toContain('NBC-26-48213')
     expect(panel()?.textContent).toContain('Private room, owner approves')
-    // A booking reference has no "·": the head must not add a stray one after it.
-    expect(panel()!.querySelector('.subtitle')!.textContent!.trim()).toMatch(/NBC-26-48213$/)
+    // The reference is a chip that copies it, with no stray "·" after it.
+    expect(panel()!.querySelector('.panel-head .ref-chip')!.textContent!.trim()).toBe('NBC-26-48213')
     expect(panel()?.textContent).toContain('NBC0042')
   })
 
-  it('lists every session', async () => {
+  it('has the same look as the other booking panels: photo, ticket, steps and tabs', async () => {
     await mountAt('/bookings?id=12')
 
-    await click(panel()!.querySelector<HTMLElement>('#tab-sessions')!)
+    // The Bookings page has no room photos: the panel asks for the room's cover itself.
+    expect(calls).toContain('GET /api/v1/rooms/12')
+    expect(panel()!.querySelector('.panel-head button.head-photo img')?.getAttribute('src')).toContain('/uploads/rooms/12/a.jpg')
+    expect(panel()!.querySelector('.ticket')!.textContent).toContain('09:00–10:30')
+    expect(panel()!.querySelector('.stat')!.textContent).toContain('Confirmed')
+    expect(steps().length).toBeGreaterThan(0)
+    expect([...panel()!.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim())).toEqual(['Details', 'Food & IT', 'History'])
+    // No Close: the X in the head closes the panel.
+    expect(panelButton('Close')).toBeUndefined()
+  })
 
-    expect(panel()!.querySelectorAll('#tabpanel-sessions li')).toHaveLength(3)
-    expect(panel()!.querySelector('#tabpanel-sessions')!.textContent).toContain('Ends Thu 12 Nov 2026 10:30')
+  it('lists every session on Details, and the other days on the ticket', async () => {
+    await mountAt('/bookings?id=12')
+
+    expect(panel()!.querySelectorAll('#tabpanel-details .sessions li')).toHaveLength(3)
+    expect(panel()!.querySelector('.ticket')!.textContent).toContain('+2 more days')
   })
 
   it('says when no food or IT help was asked', async () => {
     await mountAt('/bookings?id=12')
 
+    await openTab('services')
     const services = panel()!.querySelector('#tabpanel-services')!.textContent
     expect(services).toContain('No food ordered.')
     expect(services).toContain('No IT help asked.')
@@ -172,8 +198,9 @@ describe('BookingPanel', () => {
     })
     await mountAt('/bookings?id=12')
 
-    // The bar: sent, Protocol approved, the owner stopped it, never confirmed.
+    // The steps: sent, Protocol approved, the owner stopped it, never confirmed.
     expect(steps()).toEqual(['Sent done', 'Protocol done', 'Room owner stop', 'Confirmed todo'])
+    await openTab('history')
     expect(historyRow('Approved')).toMatchObject({ who: 'Chan Protocol', role: 'Protocol' })
     expect(historyRow('Rejected')).toMatchObject({ who: 'Keo Owner', role: 'Room owner', note: 'Room is closed that day.' })
   })
@@ -190,6 +217,7 @@ describe('BookingPanel', () => {
       rejection: { rejected_by: 'OWNER', actor: { id: 5, name_en: 'Keo Owner' }, reason, decided_at: '2026-11-04T03:00:00Z' },
     })
     await mountAt('/bookings?id=12')
+    await openTab('history')
 
     const history = panel()!.querySelector('#tabpanel-history')!
     expect(history.querySelectorAll('.timeline li')).toHaveLength(3)
@@ -202,12 +230,12 @@ describe('BookingPanel', () => {
     expect(panel()?.textContent).not.toContain('NBC-48213')
     expect(calls).not.toContain('GET /api/v1/bookings/12/door-pass')
 
-    await click(eye('Show door pass'))
+    expect(await openMenu()).toContain('Show door pass')
+    await click(menuItem('Show door pass'))
 
     expect(calls).toContain('GET /api/v1/bookings/12/door-pass')
-    expect(panel()?.querySelector('.door-pass .secret-code')?.textContent).toBe('NBC-48213')
-    expect(panel()?.querySelector('.door-pass')?.textContent).not.toContain('Valid until')
-    expect(panel()?.querySelector('.door-pass')?.textContent).not.toContain('Expired')
+    expect(panel()?.querySelector('.pass .pass-code')?.textContent).toBe('NBC-48213')
+    expect(panel()?.querySelector('.pass')?.textContent).not.toContain('Expired')
 
     await click(eye('Hide door pass'))
     expect(panel()?.textContent).not.toContain('NBC-48213')
@@ -217,16 +245,17 @@ describe('BookingPanel', () => {
     doorPass = { ...doorPass, expired: true }
     await mountAt('/bookings?id=12')
 
-    await click(eye('Show door pass'))
+    await openMenu()
+    await click(menuItem('Show door pass'))
 
-    expect(panel()?.querySelector('.door-pass')?.textContent).toContain('Expired')
+    expect(panel()?.querySelector('.pass')?.textContent).toContain('Expired')
   })
 
   it('has no door pass button before the booking is confirmed', async () => {
     current = detail({ status: 'PENDING_PROTOCOL', display_status: 'PENDING_PROTOCOL' })
     await mountAt('/bookings?id=12')
 
-    expect(eye('Show door pass')).toBeUndefined()
+    expect(await openMenu()).not.toContain('Show door pass')
   })
 
   it('lists the booking files read only, and downloads one', async () => {
@@ -236,6 +265,7 @@ describe('BookingPanel', () => {
     })
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     await mountAt('/bookings?id=12')
+    await openTab('files')
     const name = panel()!.querySelector<HTMLButtonElement>('.att-name')!
     expect(name.textContent).toBe('agenda.pdf')
     expect(panel()!.textContent).not.toContain('Add file')
@@ -251,9 +281,9 @@ describe('BookingPanel', () => {
     })
     await mountAt('/bookings?id=12')
 
-    // In the panel head, next to the X, so the foot keeps one row for the decisions.
-    expect([...panel()!.querySelectorAll('.panel-foot button')].map((b) => b.textContent?.trim())).not.toContain('Calendar file')
-    await click(panel()!.querySelector<HTMLButtonElement>('.panel-head button[aria-label="Calendar file"]')!)
+    // The main button when there is nothing to decide.
+    expect(footButtons()).toEqual(['Calendar file', 'ប័ណ្ណស្នើ (Word)', 'More actions'])
+    await click(panelButton('Calendar file'))
 
     expect(calls).toContain('GET /api/v1/bookings/12/ics')
     expect(URL.createObjectURL).toHaveBeenCalled()
@@ -270,7 +300,7 @@ describe('BookingPanel', () => {
     })
     await mountAt('/bookings?id=12')
 
-    await click(panel()!.querySelector<HTMLButtonElement>('.panel-head button[aria-label="Request slip"]')!)
+    await click(panel()!.querySelector<HTMLButtonElement>('.panel-foot button[aria-label="ប័ណ្ណស្នើ (Word)"]')!)
 
     expect(calls).toContain('GET /api/v1/bookings/12/request-slip')
     expect(names).toEqual(['request-slip-NBC-26-48213.docx'])
@@ -280,11 +310,13 @@ describe('BookingPanel', () => {
     current = detail({ status: 'PENDING_PROTOCOL', display_status: 'PENDING_PROTOCOL' })
     await mountAt('/bookings?id=12')
 
-    expect(panel()!.querySelector('button[aria-label="Request slip"]')).toBeNull()
+    expect(panel()!.querySelector('button[aria-label="ប័ណ្ណស្នើ (Word)"]')).toBeNull()
+    expect(footButtons()).toEqual(['Calendar file', 'More actions'])
   })
 
   it('is read only', async () => {
     await mountAt('/bookings?id=12')
+    await openMenu()
 
     const labels = [...panel()!.querySelectorAll('button')].map((b) => b.textContent?.trim())
     for (const word of ['Save changes', 'Approve', 'Reject', 'Cancel booking', 'Edit']) {
@@ -303,16 +335,17 @@ describe('BookingPanel Admin actions', () => {
     await mountAt('/bookings?id=12')
 
     expect(calls).toContain('GET /api/v1/admin/bookings/12/actions')
-    expect(panelButton('Cancel booking')).toBeDefined()
     expect(panelButton('Approve')).toBeUndefined()
     expect(panelButton('Reject')).toBeUndefined()
+    expect(await openMenu()).toContain('Cancel booking')
   })
 
   it('cancels after a confirm step, with no reason', async () => {
     actions = { cancel: true, approve: false, reject: false, stage: null }
     await mountAt('/bookings?id=12')
 
-    await click(panelButton('Cancel booking'))
+    await openMenu()
+    await click(menuItem('Cancel booking'))
     expect(step()?.textContent).toContain('Cancel this booking?')
     await click(step()!.querySelector<HTMLElement>('button.confirm')!)
 
@@ -328,7 +361,8 @@ describe('BookingPanel Admin actions', () => {
     actionAnswer = () => json({ error: { code: 'INVALID_TRANSITION', message: 'This booking has ended.', fields: {} } }, 409)
     await mountAt('/bookings?id=12')
 
-    await click(panelButton('Cancel booking'))
+    await openMenu()
+    await click(menuItem('Cancel booking'))
     actions = NO_ACTIONS
     await click(step()!.querySelector<HTMLElement>('button.confirm')!)
 
@@ -337,7 +371,7 @@ describe('BookingPanel Admin actions', () => {
     expect(step()!.querySelector<HTMLButtonElement>('button.confirm')!.disabled).toBe(true)
     await click([...step()!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Back'))
     expect(step()).toBeNull()
-    expect([...panel()!.querySelectorAll('.panel-foot button')].map((b) => b.textContent?.trim())).not.toContain('Cancel booking')
+    expect(await openMenu()).not.toContain('Cancel booking')
   })
 
   it('reloads the booking after someone else changed it, so a retry sends the new version', async () => {
@@ -356,7 +390,8 @@ describe('BookingPanel Admin actions', () => {
     const detailReads = () => calls.filter((c) => c === 'GET /api/v1/bookings/12').length
     const before = detailReads()
 
-    await click(panelButton('Cancel booking'))
+    await openMenu()
+    await click(menuItem('Cancel booking'))
     await click(step()!.querySelector<HTMLElement>('button.confirm')!)
     expect(step()?.textContent).toContain('This booking changed. Reload it.')
     expect(detailReads()).toBe(before + 1)
@@ -407,7 +442,8 @@ describe('BookingPanel Admin actions', () => {
     actions = { cancel: true, approve: true, reject: true, stage: null }
     await mountAt('/bookings?id=12')
 
-    await click(panelButton('Cancel booking'))
+    await openMenu()
+    await click(menuItem('Cancel booking'))
     const dialog = step()!
     expect(dialog.getAttribute('role')).toBe('alertdialog')
     expect(dialog.textContent).toContain('Budget review')
@@ -422,12 +458,12 @@ describe('BookingPanel Admin actions', () => {
     expect(calls.some((c) => c.startsWith('POST'))).toBe(false)
   })
 
-  it('keeps the decisions in their own group in the foot', async () => {
+  it('puts Reject and Approve in the foot, and the rest in the ⋯ menu, cancel last', async () => {
     actions = { cancel: true, approve: true, reject: true, stage: 'PROTOCOL' }
     await mountAt('/bookings?id=12')
 
-    const decide = [...panel()!.querySelectorAll('.panel-foot .decide button')].map((b) => b.textContent?.trim())
-    expect(decide).toEqual(['Cancel booking', 'Reject', 'Approve'])
+    expect(footButtons()).toEqual(['Reject', 'Approve', 'More actions'])
+    expect(await openMenu()).toEqual(['Show door pass', 'Calendar file', 'ប័ណ្ណស្នើ (Word)', 'Copy reference', 'Cancel booking'])
   })
 
   it('shows a Protocol no Admin actions and does not ask for them', async () => {
@@ -436,8 +472,8 @@ describe('BookingPanel Admin actions', () => {
     await mountAt('/bookings?id=12')
 
     expect(calls.some((c) => c.endsWith('/actions'))).toBe(false)
-    expect(panelButton('Cancel booking')).toBeUndefined()
     expect(panelButton('Approve')).toBeUndefined()
+    expect(await openMenu()).not.toContain('Cancel booking')
   })
 
   it('names who acted in the history', async () => {
@@ -452,6 +488,7 @@ describe('BookingPanel Admin actions', () => {
       ],
     })
     await mountAt('/bookings?id=12')
+    await openTab('history')
 
     expect(historyRow('Approved')).toMatchObject({ who: 'Chan Admin', role: 'Admin', admin: true, forRole: 'Protocol' })
     expect(historyRow('Cancelled')).toMatchObject({ who: 'Chan Admin', role: 'Admin', admin: true, note: 'Room closed.' })

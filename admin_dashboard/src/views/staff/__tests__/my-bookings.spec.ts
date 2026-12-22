@@ -243,7 +243,7 @@ describe('My bookings', () => {
     })
   })
 
-  it('puts a small room photo by the title, the status band, and a thin step bar', async () => {
+  it('puts a small room photo by the title, the status, the ticket and the steps', async () => {
     rooms = [
       {
         id: 12,
@@ -252,20 +252,20 @@ describe('My bookings', () => {
     ]
     const w = await open()
     await openCard(w, 'Budget review')
-    expect(panel()!.querySelector('.panel-head .room-thumb img')?.getAttribute('src')).toContain('/uploads/rooms/12/a.jpg')
+    expect(panel()!.querySelector('.panel-head button.head-photo img')?.getAttribute('src')).toContain('/uploads/rooms/12/a.jpg')
     expect(panel()!.querySelector('.panel-cover')).toBeNull()
-    expect(panel()!.querySelector('.band.ok .say-status')?.textContent?.trim()).toBe('Confirmed · the room is yours')
-    expect(panel()!.querySelector('.band small')?.textContent?.trim()).toBe('Fri 13 Nov')
-    // The top is the title and the code only; the room is in the Room section (17 Nov 2026).
-    expect(panel()!.querySelector('.subtitle')?.textContent?.trim()).toBe('NBC-26-7')
-    expect(panel()!.querySelector('.step-progress .line')?.textContent?.trim()).toBe('Step 3 of 3')
+    expect(panel()!.querySelector('.stat.ok b')?.textContent).toBe('Confirmed')
+    expect(panel()!.querySelector('.ticket .date')?.textContent).toBe('FRI13NOV')
+    // The top is the title and the code only; the room is on the ticket (21 Dec 2026).
+    expect(panel()!.querySelector('.panel-head .ref-chip')?.textContent?.trim()).toBe('NBC-26-7')
+    expect(panel()!.querySelectorAll('.step-progress li')).toHaveLength(3)
   })
 
-  it('shows the door tile by the title, and the status band, when the room has no photo', async () => {
+  it('shows the door tile by the title, and the status, when the room has no photo', async () => {
     const w = await open()
     await openCard(w, 'Team sync')
-    expect(panel()!.querySelector('.panel-head .room-thumb.none')).not.toBeNull()
-    expect(panel()!.querySelector('.band.wait .say-status')?.textContent?.trim()).toBe('Waiting for Protocol')
+    expect(panel()!.querySelector('.panel-head .head-photo.none')).not.toBeNull()
+    expect(panel()!.querySelector('.stat.wait b')?.textContent).toBe('Waiting for Protocol')
   })
 
   it('keeps the door pass in the ⋯ menu: it shows the code above the buttons, with Copy and Hide', async () => {
@@ -380,7 +380,7 @@ describe('My bookings', () => {
     expect(buttonIn(panel()!, 'Cancel booking')).toBeUndefined()
   })
 
-  it('shows the same Details as Protocol: every session, the meeting, and the booker', async () => {
+  it('shows the same Details as Protocol, less the Booker card: every session, the meeting, the room', async () => {
     detail8 = bookingDetail(WAITING, {
       sessions: [
         { id: 1, date: '2026-11-16', start_time: '12:30', end_time: '18:00' },
@@ -395,11 +395,12 @@ describe('My bookings', () => {
     const rows = [...details.querySelectorAll('.sessions li')].map((li) => [...li.children].map((c) => c.textContent?.trim()).join(' '))
     expect(rows).toEqual(['Mon 16 Nov 2026 12:30–18:00', 'Tue 17 Nov 2026 07:30–18:00'])
     expect(details.querySelector('.sessions-head')?.textContent).toContain('2 sessions')
-    expect([...details.querySelectorAll('.panel-section > h3')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['When · 2 sessions', 'Room', 'Meeting', 'Booker'])
+    expect([...details.querySelectorAll('.panel-section > h3')].map((h) => h.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['When · 2 sessions', 'Meeting', 'Room'])
     const facts = [...details.querySelectorAll('.details dt')].map((d) => d.textContent?.trim())
-    expect(facts).toEqual(['Room', 'Where', 'Site', 'Seats', 'Meeting type', 'Attendees', 'Purpose', 'Route', 'Invited', 'Sent', 'Staff ID', 'Name', 'Position', 'Department', 'Phone', 'Email'])
+    expect(facts).toEqual(['Meeting type', 'Attendees', 'Route', 'Invited', 'Sent', 'Site', 'Seats'])
     expect(details.textContent).toContain('1 by email')
-    expect(details.textContent).toContain('NBC0042')
+    // The empty rows fold into one quiet line.
+    expect(details.querySelector('.folded')?.textContent).toBe('No purpose written · Booked by you')
   })
 
   describe('quiet refresh', () => {
@@ -555,6 +556,9 @@ describe('Tabs on my booking', () => {
     bookingDetail({ ...WAITING, status: 'CONFIRMED', display_status: 'COMPLETED', has_catering: true, has_it: true }, { catering: FOOD, it: IT, reviews: [PROTOCOL_YES] })
   const tabNames = () => [...panel()!.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim())
   const tabPanel = (id: string) => panel()!.querySelector<HTMLElement>(`#tabpanel-${id}`)!
+  /** An Order slip's stub as [label, value] pairs, and its notes as "Who: text". */
+  const stub = (slip: Element) => [...slip.querySelectorAll('.stub > div')].map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent])
+  const notes = (slip: Element) => [...slip.querySelectorAll('.notes p')].map((p) => p.textContent?.replace(/\s+/g, ' ').trim())
   async function pickTab(id: string) {
     panel()!.querySelector<HTMLButtonElement>(`#tab-${id}`)!.click()
     await flushPromises()
@@ -584,24 +588,23 @@ describe('Tabs on my booking', () => {
       { ...WAITING, status: 'CONFIRMED', display_status: 'CONFIRMED', has_it: true, first_session: { id: 80, date: first, start_time: '09:00', end_time: '10:00' } },
       { it: { ...IT, ...it }, reviews: [PROTOCOL_YES], confirmed_at: '2026-11-12T07:05:00Z' },
     )
-  const segs = () => [...panel()!.querySelectorAll('.step-progress .seg')].map((s) => s.className.replace('seg', '').trim())
-  const itLine = () => panel()!.querySelector<HTMLButtonElement>('.step-progress button.it-line')
+  const segs = () => [...panel()!.querySelectorAll('.step-progress li')].map((s) => s.className)
+  const itLine = () => panel()!.querySelector<HTMLButtonElement>('.stat button.it-line')
 
   it('shows IT setup after Confirmed on the step line, and opens Food & IT from it', async () => {
     detail8 = withIt({ status: 'ASSIGNED', ready_at: null })
     const w = await open()
     await openCard(w, 'Team sync')
-    expect(panel()!.querySelector('.band')?.textContent).toContain('Confirmed')
+    expect(panel()!.querySelector('.stat b')?.textContent).toBe('Confirmed')
     expect(segs()).toEqual(['done', 'done', 'done', 'now'])
-    expect(panel()!.querySelector('.step-progress .line span')?.textContent).toBe('Step 4 of 4')
-    expect(itLine()?.textContent?.trim()).toBe('IT setup · Setting up')
+    expect(itLine()?.textContent?.trim()).toBe('IT setting up')
     expect(itLine()?.classList).toContain('wait')
     itLine()!.click()
     await flushPromises()
     expect(tabPanel('services').style.display).toBe('')
   })
 
-  it('says Room ready in green, and Not marked ready in crimson when IT missed it', async () => {
+  it('says Room ready in green, and IT not ready in crimson when IT missed it', async () => {
     detail8 = withIt({})
     let w = await open()
     await openCard(w, 'Team sync')
@@ -614,7 +617,7 @@ describe('Tabs on my booking', () => {
     w = await open()
     await openCard(w, 'Team sync')
     expect(segs()).toEqual(['done', 'done', 'done', 'stop'])
-    expect(itLine()?.textContent?.trim()).toBe('IT setup · Not marked ready')
+    expect(itLine()?.textContent?.trim()).toBe('IT not ready')
     expect(itLine()?.classList).toContain('stop')
   })
 
@@ -631,14 +634,11 @@ describe('Tabs on my booking', () => {
     const w = await open()
     await openCard(w, 'Team sync')
     await pickTab('services')
-    const food = panel()!.querySelector('.svc-card[data-kind="food"]')!
-    expect([...food.querySelectorAll('.svc-items li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Coffee break', 'តែ'])
+    const food = panel()!.querySelector('.slip[data-kind="food"]')!
+    expect([...food.querySelectorAll('.items li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Coffee break', 'តែ'])
     expect(food.querySelector('.pill')?.textContent?.trim()).toBe('Approved')
-    expect(food.textContent).toContain('Mon 16 Nov 2026 · 09:00')
-    expect(food.textContent).toContain('“Less sugar, please.”')
-    expect(food.textContent).toContain('Chan Sophea')
-    expect(food.textContent).toContain('12 Nov 2026, 14:05')
-    expect(food.textContent).toContain('“Food is fine for 8.”')
+    expect(stub(food)).toEqual([['Bring it at', '09:00 · Mon 16 Nov'], ['Checked by', 'Chan Sophea']])
+    expect(notes(food)).toEqual(['You: Less sugar, please.', 'Chan Sophea: Food is fine for 8.'])
   })
 
   it('shows the IT items, the note, the IT staff and when the room was ready', async () => {
@@ -646,14 +646,11 @@ describe('Tabs on my booking', () => {
     const w = await open()
     await openCard(w, 'Team sync')
     await pickTab('services')
-    const it = panel()!.querySelector('.svc-card[data-kind="it"]')!
-    expect([...it.querySelectorAll('.svc-items li')].map((li) => li.textContent?.trim())).toEqual(['Video call', 'Projector setup'])
+    const it = panel()!.querySelector('.slip[data-kind="it"]')!
+    expect([...it.querySelectorAll('.items li')].map((li) => li.textContent?.trim())).toEqual(['Video call', 'Projector setup'])
     expect(it.querySelector('.pill')?.textContent?.trim()).toBe('Room ready')
-    expect(it.textContent).toContain('“Two microphones.”')
-    expect(it.textContent).toContain('Keo Rithy')
-    expect(it.textContent).toContain('16 Nov 2026, 08:40')
-    expect(it.textContent).toContain('IT note')
-    expect(it.textContent).toContain('“Sound tested.”')
+    expect(stub(it)).toEqual([['Ready at', '08:40'], ['IT staff', 'Keo Rithy']])
+    expect(notes(it)).toEqual(['You: Two microphones.', 'Keo Rithy: Sound tested.'])
   })
 
   it('says when no food or IT help was asked, and that food waits for a check', async () => {
@@ -662,7 +659,7 @@ describe('Tabs on my booking', () => {
     await openCard(w, 'Team sync')
     expect(tabNames()).toContain('Food & IT 2')
     await pickTab('services')
-    expect(panel()!.querySelector('.svc-card[data-kind="food"] .pill')?.textContent?.trim()).toBe('Waiting')
+    expect(panel()!.querySelector('.slip[data-kind="food"] .pill')?.textContent?.trim()).toBe('Waiting')
     expect(tabPanel('services').textContent).toContain('No IT help asked.')
   })
 

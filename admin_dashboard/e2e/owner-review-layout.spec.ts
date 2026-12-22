@@ -168,7 +168,7 @@ for (const width of [1366, 900, 390]) {
     await signedIn(page, '/owner-review?id=200')
 
     const panel = page.getByRole('dialog')
-    await expect(panel).toContainText('Waiting for room owner')
+    await expect(panel.locator('.stat b')).toHaveText('Waiting for you')
     await expect(panel).toContainText('The Protocol wrote: “Please check the projector before the Governor arrives”')
     expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
 

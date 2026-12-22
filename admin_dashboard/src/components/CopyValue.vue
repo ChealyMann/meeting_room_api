@@ -7,6 +7,7 @@ import { Check, Copy } from 'lucide-vue-next'
 import { onBeforeUnmount, ref } from 'vue'
 
 import { useToast } from '../composables/useToast'
+import { copyText } from '../utils/copyText'
 
 const props = defineProps<{
   value: string
@@ -18,32 +19,8 @@ const toast = useToast()
 const copied = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
 
-/** The old way, for where the clipboard is off: the app opened by its LAN address over http. */
-function copyByHand(text: string): boolean {
-  const box = document.createElement('textarea')
-  box.value = text
-  box.setAttribute('readonly', '')
-  box.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
-  document.body.appendChild(box)
-  box.select()
-  try {
-    return document.execCommand('copy')
-  } catch {
-    return false
-  } finally {
-    box.remove()
-  }
-}
-
 async function copy() {
-  let done = false
-  try {
-    await navigator.clipboard.writeText(props.value)
-    done = true
-  } catch {
-    done = copyByHand(props.value)
-  }
-  if (!done) {
+  if (!(await copyText(props.value))) {
     toast.show(`Could not copy the ${props.what.toLowerCase()}`, 'Select it and copy it by hand.')
     return
   }

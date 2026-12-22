@@ -80,6 +80,16 @@ function move(event: KeyboardEvent, step: number) {
   outline: 2px solid var(--color-ink);
   outline-offset: -2px;
 }
+/* A phone (DESIGN.md "Phone", Tabs): words 22px apart with no side padding, so the first word
+   starts on the cards' edge and the crimson line is as wide as its word. */
+@media (max-width: 760px) {
+  .tabs {
+    gap: 22px;
+  }
+  .tabs button {
+    padding-inline: 0;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .tabs button:hover {
     color: var(--color-ink);

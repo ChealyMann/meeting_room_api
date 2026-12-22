@@ -149,7 +149,7 @@ describe('My tasks', () => {
     await flushPromises()
     expect(panel()?.textContent).toContain('Bring the long HDMI cable')
     const foot = [...(panel()?.querySelectorAll('.panel-foot button') ?? [])].map((b) => b.textContent?.trim())
-    expect(foot).toEqual(['Close', 'Mark ready'])
+    expect(foot).toEqual(['Mark ready'])
   })
 
   it('marks a setup ready after the confirm, and it leaves My tasks', async () => {

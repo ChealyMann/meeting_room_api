@@ -1,100 +1,132 @@
 <script setup lang="ts">
-// The steps of a booking as a thin bar (owner pick, 16 Nov 2026, look B): one segment per step,
-// green done, amber now, crimson stopped, grey to come; under it "Step 2 of 4" and where it
-// is ("Waiting for Protocol"). Used on top of every booking pop-up. The `right` slot replaces those
-// words (the booker's IT setup words, owner pick F, 19 Nov 2026).
-import { computed } from 'vue'
+// The steps of a booking with their names (owner pick, 21 Dec 2026, look A "Ticket"; it replaces
+// the thin bar of 16 Nov): one circle per step joined by a line, each with its name under it.
+// Done is a filled green circle with a check, the step waiting is a dashed amber ring with a clock
+// (a wrench for IT setup), a stop is a filled crimson circle with an x, and a step to come is an
+// empty ring with its number. The same steps under the ticket in every booking panel.
+import { Check, Clock, Wrench, X } from 'lucide-vue-next'
 
 import type { ProcessStep } from '../utils/bookingHistory'
 
-const props = defineProps<{
-  steps: ProcessStep[]
-  /** The words on the right; empty hides them (the booker's status band says it already). */
-  label?: string
-}>()
+defineProps<{ steps: ProcessStep[] }>()
 
-const NOW_WORDS: Record<string, string> = {
-  Protocol: 'Waiting for Protocol',
-  'Room owner': 'Waiting for the room owner',
-  'IT setup': 'IT is setting up the room',
-}
 const SPOKEN = { done: 'done', stop: 'stopped here', now: 'now', todo: 'not yet' } as const
-
-const where = computed(() => {
-  const steps = props.steps
-  const stop = steps.findIndex((s) => s.state === 'stop')
-  const now = steps.findIndex((s) => s.state === 'now')
-  if (stop >= 0) {
-    const s = steps[stop]!
-    return { at: stop + 1, tone: 'stop', words: s.label === 'Cancelled' ? 'Cancelled' : `Stopped at ${s.label}` }
-  }
-  if (now >= 0) {
-    const s = steps[now]!
-    return { at: now + 1, tone: 'wait', words: NOW_WORDS[s.label] ?? `Waiting for ${s.label}` }
-  }
-  // Nothing waiting: it is at the last step that is done.
-  const last = steps.map((s) => s.state).lastIndexOf('done')
-  return { at: last + 1, tone: 'ok', words: steps[last]?.label ?? '' }
-})
-const words = computed(() => props.label ?? where.value.words)
 </script>
 
 <template>
-  <div class="step-progress">
-    <ol class="bar" aria-label="Steps" :style="{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }">
-      <li v-for="(s, i) in steps" :key="i" class="seg" :class="s.state" :title="s.label">
-        <span class="sr-only">{{ s.label }}, {{ SPOKEN[s.state] }}</span>
-      </li>
-    </ol>
-    <p class="line">
-      <span>Step {{ where.at }} of {{ steps.length }}</span>
-      <slot name="right"><b v-if="words" :class="where.tone">{{ words }}</b></slot>
-    </p>
-  </div>
+  <ol class="step-progress" aria-label="Steps">
+    <li v-for="(s, i) in steps" :key="i" :class="s.state">
+      <span class="c" aria-hidden="true">
+        <Check v-if="s.state === 'done'" />
+        <X v-else-if="s.state === 'stop'" />
+        <Wrench v-else-if="s.state === 'now' && s.label === 'IT setup'" />
+        <Clock v-else-if="s.state === 'now'" />
+        <span v-else class="n">{{ i + 1 }}</span>
+      </span>
+      <span class="name">{{ s.label }}</span>
+      <span class="sr-only">, {{ SPOKEN[s.state] }}</span>
+    </li>
+  </ol>
 </template>
 
 <style scoped>
-.bar {
-  display: grid;
-  gap: 4px;
+.step-progress {
+  display: flex;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.seg {
-  height: 4px;
-  border-radius: 4px;
-  background: var(--color-rule);
-}
-.seg.done {
-  background: var(--color-ok);
-}
-.seg.now {
-  background: var(--color-warn);
-}
-.seg.stop {
-  background: var(--color-crimson);
-}
-.line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 6px 0 0;
-  font-size: 12.5px;
+li {
+  position: relative;
+  display: grid;
+  flex: 1;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 3px;
+  font-size: 11.5px;
+  line-height: 1.25;
+  text-align: center;
   color: var(--color-intaglio);
 }
-.line b {
-  font-weight: 500;
-  text-align: right;
+/* The line from the step before into this one: green once the step before is done. */
+li::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--color-rule-strong);
 }
-.line .ok {
-  color: var(--color-ok);
+li:first-child::before {
+  display: none;
 }
-.line .wait {
+li.done::before,
+li.now::before,
+li.stop::before {
+  background: var(--color-ok);
+}
+.c {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-rule-strong);
+  border-radius: 50%;
+  background: var(--color-sheet);
+  color: var(--color-ink-off);
+}
+.c svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+.n {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.done .c {
+  border-color: var(--color-ok);
+  background: var(--color-ok);
+  color: var(--color-sheet);
+}
+.now .c {
+  border: 1.5px dashed var(--color-warn);
   color: var(--color-warn);
 }
-.line .stop {
+.stop .c {
+  border-color: var(--color-crimson);
+  background: var(--color-crimson);
+  color: var(--color-sheet);
+}
+.done {
+  color: var(--color-ink);
+}
+.now {
+  color: var(--color-warn);
+  font-weight: 500;
+}
+.stop {
   color: var(--color-crimson);
+  font-weight: 500;
+}
+/* Names break only between words ("Room / owner"), never inside one ("Confirm / ed"). A word a
+   little wider than its step stays centred under its circle. */
+.name {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+@media (max-width: 360px) {
+  li {
+    padding: 0 1px;
+    font-size: 10.5px;
+  }
 }
 .sr-only {
   position: absolute;
